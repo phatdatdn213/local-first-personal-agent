@@ -19,7 +19,11 @@ from src.core.approval import (
     ToolExecutionPolicy,
 )
 from src.core.context import ContextBuilder
-from src.core.execution import ExecutionAuthorization, execution_authorization
+from src.core.execution import (
+    ExecutionAuthorization,
+    execution_arguments_fingerprint,
+    execution_authorization,
+)
 from src.core.observability import (
     EventTimer,
     current_context,
@@ -33,6 +37,7 @@ from src.core.types import (
     DataClassification,
     Message,
     Role,
+    SessionMode,
     ToolCall,
     ToolResult,
 )
@@ -82,7 +87,8 @@ class Agent:
         self._state = AgentState()
         self._last_system_prompt = ""
         self._pending_actions: dict[str, PendingAction] = {}
-        self._context_classification = DataClassification.PUBLIC
+        self._session_mode: SessionMode | None = None
+        self._context_classification = DataClassification.LOCAL_ONLY
         self._origin = "interactive"
         self._run_lock = asyncio.Lock()
         self._runtime_gate = runtime_gate or asyncio.Lock()
@@ -94,19 +100,47 @@ class Agent:
         self._run_side_effect_executions: set[str] = set()
 
     async def _build_system_prompt(self, user_input: str) -> str:
+        if self.session_mode == SessionMode.PUBLIC_RESEARCH:
+            return await self._context.build_system_prompt(
+                user_input,
+                include_local_context=False,
+            )
         return await self._context.build_system_prompt(user_input)
 
     def _get_messages_for_llm(self) -> list[Message]:
         system = Message(role=Role.SYSTEM, content=self._last_system_prompt)
         return [system, *self._memory.get_messages()]
 
-    async def run(self, user_input: str, origin: str = "interactive") -> str:
-        return (await self.run_result(user_input, origin)).response
+    def _get_tool_schemas_for_llm(self) -> list[dict[str, Any]] | None:
+        tools = self._tools.list_tools()
+        if self.session_mode == SessionMode.PUBLIC_RESEARCH:
+            tools = [
+                tool for tool in tools if tool.output_classification == DataClassification.PUBLIC
+            ]
+        schemas = [tool.to_schema() for tool in tools]
+        return schemas or None
+
+    async def run(
+        self,
+        user_input: str,
+        origin: str = "interactive",
+        *,
+        session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT,
+    ) -> str:
+        return (
+            await self.run_result(
+                user_input,
+                origin,
+                session_mode=session_mode,
+            )
+        ).response
 
     async def run_result(
         self,
         user_input: str,
         origin: str = "interactive",
+        *,
+        session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT,
     ) -> AgentInteractionResult:
         async with self._run_lock:
             async with self._runtime_gate:
@@ -115,8 +149,16 @@ class Agent:
                 run_id = self._run_id or uuid.uuid4().hex
                 self._run_id = run_id
                 with operation_context(run_id=run_id, session_ref=self._session_ref) as trace:
-                    emit_event("agent.run.start", origin=origin)
-                    response = await self._start_run(user_input, origin)
+                    emit_event(
+                        "agent.run.start",
+                        origin=origin,
+                        requested_mode=(
+                            session_mode.value
+                            if isinstance(session_mode, SessionMode)
+                            else "invalid"
+                        ),
+                    )
+                    response = await self._start_run(user_input, origin, session_mode)
                     result = self._snapshot(response, trace.trace_id)
                     emit_event(
                         "agent.run.end",
@@ -133,18 +175,52 @@ class Agent:
             pending_approvals=tuple(deepcopy(self.pending_approvals)),
             run_id=self._run_id or "",
             trace_id=trace_id,
+            session_mode=self.session_mode,
+            effective_classification=self._context_classification,
         )
 
-    async def _start_run(self, user_input: str, origin: str) -> str:
+    async def _start_run(
+        self,
+        user_input: str,
+        origin: str,
+        session_mode: SessionMode,
+    ) -> str:
         if self._pending_actions:
             return self._format_pending_actions(
                 "Hãy phê duyệt hoặc từ chối các hành động đang chờ trước khi gửi yêu cầu mới."
             )
-        if len(user_input) > self._settings.agent_max_input_chars:
-            self._state = AgentState(finished=True)
-            return "Yêu cầu vượt quá giới hạn kích thước của phiên."
-        self._memory.add_user(user_input)
         self._state = AgentState()
+        if not isinstance(session_mode, SessionMode):
+            self._state.finished = True
+            return "Session mode không hợp lệ; yêu cầu chưa được xử lý."
+        if not isinstance(user_input, str):
+            self._state.finished = True
+            return "Yêu cầu phải là text."
+        if len(user_input) > self._settings.agent_max_input_chars:
+            self._state.finished = True
+            return "Yêu cầu vượt quá giới hạn kích thước của phiên."
+        if self._session_mode is None:
+            self._session_mode = session_mode
+            self._context_classification = session_mode.baseline_classification
+        elif self._session_mode != session_mode:
+            self._state.finished = True
+            return (
+                "Không thể đổi session mode trong cùng hội thoại. "
+                "Hãy tạo phiên mới để chuyển giữa local assistant và public research."
+            )
+        if self.session_mode == SessionMode.LOCAL_ASSISTANT and not self._settings.llm_is_local:
+            self._state.finished = True
+            emit_event(
+                "agent.input.remote_blocked",
+                requested_mode=self.session_mode.value,
+                status="rejected",
+            )
+            return (
+                "Dữ liệu local-only không được gửi tới model remote. "
+                "Hãy dùng Ollama local hoặc tạo phiên public research mới "
+                "cho dữ liệu đã xác nhận là công khai."
+            )
+        self._memory.add_user(user_input)
         self._origin = origin
         self._reset_run_replay_guard()
         timer = EventTimer()
@@ -168,6 +244,21 @@ class Agent:
 
     async def _continue_run(self) -> str:
         while self._state.step_count < self._settings.agent_max_steps:
+            if (
+                not self._settings.llm_is_local
+                and self._context_classification == DataClassification.LOCAL_ONLY
+            ):
+                emit_event(
+                    "agent.context.remote_blocked",
+                    requested_mode=self.session_mode.value,
+                    status="rejected",
+                )
+                fallback = (
+                    "Phiên đã nhận dữ liệu local-only và được dừng trước khi gọi model remote."
+                )
+                self._memory.add_assistant(fallback)
+                self._state.finished = True
+                return fallback
             self._state.step_count += 1
             messages = self._get_messages_for_llm()
             timer = EventTimer()
@@ -175,7 +266,7 @@ class Agent:
             try:
                 text, tool_calls = await self._llm.chat(
                     messages,
-                    tools=self._tools.schemas() or None,
+                    tools=self._get_tool_schemas_for_llm(),
                 )
             except Exception as error:
                 emit_event(
@@ -360,6 +451,7 @@ class Agent:
                 tool_call.arguments,
                 context_classification=self._context_classification,
                 origin=self._origin,
+                session_mode=self.session_mode,
             )
         except Exception as error:
             emit_event(
@@ -482,6 +574,8 @@ class Agent:
             async with asyncio.timeout(self._settings.tool_execution_timeout_seconds):
                 with execution_authorization(authorization):
                     result = await tool.execute(**validated_arguments)
+                if not isinstance(result, ToolResult):
+                    raise TypeError("Tool phải trả về ToolResult.")
         except ToolArgumentValidationError:
             result = ToolResult(
                 success=False,
@@ -520,6 +614,8 @@ class Agent:
             )
         if result.error and len(result.error) > self._settings.tool_result_max_chars:
             result.error = "Tool thực thi thất bại."
+        if not isinstance(result.classification, DataClassification):
+            result.classification = DataClassification.LOCAL_ONLY
         if (
             result.success
             and result.classification == DataClassification.PUBLIC
@@ -536,7 +632,7 @@ class Agent:
             result_output,
         )
         self._state.steps.append(AgentStep(tool_call=tool_call, tool_result=tool_result))
-        if tool_result.success and tool_result.classification == DataClassification.LOCAL_ONLY:
+        if tool_result.classification == DataClassification.LOCAL_ONLY:
             self._context_classification = DataClassification.LOCAL_ONLY
 
     def _sync_pending_state(self) -> None:
@@ -613,6 +709,7 @@ class Agent:
                 action.tool_call.arguments,
                 context_classification=self._context_classification,
                 origin=action.origin,
+                session_mode=self.session_mode,
             )
         except Exception as error:
             self._pending_actions.pop(action_id, None)
@@ -679,6 +776,13 @@ class Agent:
                 approval_id=action.id,
                 risk=action.risk,
                 origin=action.origin,
+                tool_name=action.tool_call.name,
+                session_mode=self.session_mode,
+                context_classification=self._context_classification,
+                arguments_fingerprint=execution_arguments_fingerprint(
+                    action.tool_call.name,
+                    action.tool_call.arguments,
+                ),
             ),
         )
         if always_allow and result.success:
@@ -788,9 +892,17 @@ class Agent:
         async with self._run_lock:
             self._memory.clear()
             self._pending_actions.clear()
-            self._context_classification = DataClassification.PUBLIC
+            self._context_classification = self.session_mode.baseline_classification
             self._reset_run_replay_guard()
             self._sync_pending_state()
+
+    @property
+    def session_mode(self) -> SessionMode:
+        return self._session_mode or SessionMode.LOCAL_ASSISTANT
+
+    @property
+    def effective_classification(self) -> DataClassification:
+        return self._context_classification
 
     @property
     def pending_approvals(self) -> list[dict[str, Any]]:

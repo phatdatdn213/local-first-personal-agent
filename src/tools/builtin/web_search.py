@@ -4,7 +4,7 @@ import asyncio
 from typing import Any
 
 from src.core.approval import RiskLevel
-from src.core.types import ToolResult
+from src.core.types import DataClassification, ToolResult
 from src.tools.base import Tool
 
 
@@ -29,6 +29,7 @@ class WebSearchTool(Tool):
         "required": ["query"],
     }
     risk_level = RiskLevel.EXTERNAL
+    output_classification = DataClassification.PUBLIC
     external_data_transfer = True
 
     def __init__(self, default_max_results: int = 5) -> None:

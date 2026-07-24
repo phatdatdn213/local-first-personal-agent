@@ -3,7 +3,7 @@
 from typing import Any
 
 from src.core.approval import RiskLevel
-from src.core.types import ToolResult
+from src.core.types import DataClassification, ToolResult
 from src.tools.base import Tool
 
 
@@ -18,6 +18,7 @@ class EchoTool(Tool):
         "required": ["text"],
     }
     risk_level = RiskLevel.READ_ONLY
+    output_classification = DataClassification.PUBLIC
 
     async def execute(self, **kwargs: Any) -> ToolResult:
         text = kwargs.get("text", "")

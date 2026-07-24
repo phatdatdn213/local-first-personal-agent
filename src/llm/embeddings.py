@@ -14,6 +14,7 @@ from src.llm.resilience import (
     RetryPolicy,
     execute_with_retry,
 )
+from src.llm.transport import create_loopback_http_client
 
 
 class EmbeddingProvider:
@@ -40,6 +41,12 @@ class EmbeddingProvider:
             }
             if self._base_url:
                 kwargs["base_url"] = self._base_url
+            local_http_client = create_loopback_http_client(
+                self._base_url,
+                timeout_seconds=self._retry_policy.request_timeout_seconds,
+            )
+            if local_http_client is not None:
+                kwargs["http_client"] = local_http_client
             self._client = AsyncOpenAI(**kwargs)
         return self._client
 

@@ -107,6 +107,27 @@
       font-size: 0.8rem;
     }
     .api-key-row label { font-size: 0.8rem; color: var(--muted); }
+    .session-mode-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .session-mode-row label, .session-mode-row span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .session-mode-row select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      color: var(--text);
+    }
+    .session-mode-row select:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -130,6 +151,14 @@
   </nav>
   <main>
     <section id="chat" class="panel active">
+      <div class="session-mode-row">
+        <label for="sessionMode">Chế độ phiên:</label>
+        <select id="sessionMode">
+          <option value="local_assistant" selected>Trợ lý local (local-only)</option>
+          <option value="public_research">Research public (không dùng dữ liệu nhạy cảm)</option>
+        </select>
+        <span id="sessionModeHint">Chế độ được khóa sau tin nhắn đầu tiên.</span>
+      </div>
       <div class="chat-box">
         <input id="chatInput" placeholder="Nhắn với trợ lý..." onkeydown="if(event.key==='Enter')sendChat()" />
         <button onclick="sendChat()">Gửi</button>
@@ -147,7 +176,23 @@
   </main>
   <script>
     const sessionStorageKey = 'tro-li-session-id';
+    const sessionModeStorageKey = 'tro-li-session-mode';
+    const defaultSessionMode = 'local_assistant';
     let sessionId = sessionStorage.getItem(sessionStorageKey) || '';
+    let sessionMode = sessionStorage.getItem(sessionModeStorageKey) || defaultSessionMode;
+
+    function setSessionMode(value, locked) {
+      const select = document.getElementById('sessionMode');
+      const supported = ['local_assistant', 'public_research'];
+      sessionMode = supported.includes(value) ? value : defaultSessionMode;
+      select.value = sessionMode;
+      select.disabled = locked;
+      document.getElementById('sessionModeHint').textContent = locked
+        ? 'Chế độ đã được khóa cho phiên hiện tại.'
+        : 'Chế độ được khóa sau tin nhắn đầu tiên.';
+    }
+
+    setSessionMode(sessionMode, Boolean(sessionId));
 
     const headers = () => {
       const key = document.getElementById('apiKey').value;
@@ -229,7 +274,7 @@
           opts.body = JSON.stringify({ always_allow: decision === 'always' });
         }
         const data = await api(`/approvals/${encodeURIComponent(actionId)}/${suffix}`, opts);
-        rememberSession(data.session_id);
+        rememberSession(data.session_id, data.session_mode);
         out.textContent = data.response;
         renderApprovals(data.pending_approvals);
       } catch (e) {
@@ -242,11 +287,15 @@
       const msg = input.value.trim();
       if (!msg) return;
       const out = document.getElementById('chat-response');
+      const requestedMode = document.getElementById('sessionMode').value;
       out.textContent = 'Đang suy nghĩ...';
       input.value = '';
       try {
-        const data = await api('/chat', { method: 'POST', body: JSON.stringify({ message: msg }) });
-        rememberSession(data.session_id);
+        const data = await api('/chat', {
+          method: 'POST',
+          body: JSON.stringify({ message: msg, session_mode: requestedMode })
+        });
+        rememberSession(data.session_id, data.session_mode || requestedMode);
         out.textContent = data.response;
         renderApprovals(data.pending_approvals);
       } catch (e) {
@@ -254,10 +303,12 @@
       }
     }
 
-    function rememberSession(value) {
+    function rememberSession(value, mode) {
       if (!value) return;
       sessionId = value;
       sessionStorage.setItem(sessionStorageKey, value);
+      setSessionMode(mode || sessionMode, true);
+      sessionStorage.setItem(sessionModeStorageKey, sessionMode);
     }
 
     async function newSession() {
@@ -269,7 +320,10 @@
         }
       }
       sessionId = '';
+      sessionMode = defaultSessionMode;
       sessionStorage.removeItem(sessionStorageKey);
+      sessionStorage.removeItem(sessionModeStorageKey);
+      setSessionMode(defaultSessionMode, false);
       document.getElementById('chat-response').textContent = 'Đã bắt đầu phiên mới.';
       renderApprovals([]);
     }

@@ -14,6 +14,8 @@ from pathlib import Path
 from threading import RLock
 from typing import Any
 
+from src.core.types import DataClassification, SessionMode
+
 MAX_RECEIPTS = 4096
 MAX_RECEIPT_FILE_BYTES = 2 * 1024 * 1024
 _APPROVAL_ID = re.compile(r"^[0-9a-f]{32}$")
@@ -26,6 +28,8 @@ class SchedulerReceipt:
     approval_ref: str
     approved_at: str
     origin: str
+    session_mode: str
+    data_classification: str
 
 
 class SchedulerReceiptStore:
@@ -43,7 +47,7 @@ class SchedulerReceiptStore:
             if self._path.stat().st_size > MAX_RECEIPT_FILE_BYTES:
                 return
             raw = json.loads(self._path.read_text(encoding="utf-8"))
-            if not isinstance(raw, dict) or raw.get("version") != 1:
+            if not isinstance(raw, dict) or raw.get("version") != 2:
                 return
             key_hex = raw.get("key")
             items = raw.get("receipts")
@@ -64,6 +68,8 @@ class SchedulerReceiptStore:
                     approval_ref=item["approval_ref"],
                     approved_at=item["approved_at"],
                     origin=item["origin"],
+                    session_mode=item["session_mode"],
+                    data_classification=item["data_classification"],
                 )
                 if (
                     not isinstance(receipt.task_id, int)
@@ -74,6 +80,8 @@ class SchedulerReceiptStore:
                     or not re.fullmatch(r"[0-9a-f]{16}", receipt.approval_ref)
                     or not isinstance(receipt.approved_at, str)
                     or receipt.origin != "interactive"
+                    or receipt.session_mode != SessionMode.PUBLIC_RESEARCH.value
+                    or receipt.data_classification != DataClassification.PUBLIC.value
                 ):
                     return
                 loaded[receipt.task_id] = receipt
@@ -111,7 +119,7 @@ class SchedulerReceiptStore:
         except OSError:
             pass
         payload = {
-            "version": 1,
+            "version": 2,
             "key": self._key.hex(),
             "receipts": [
                 asdict(receipt)
@@ -142,6 +150,8 @@ class SchedulerReceiptStore:
         *,
         approval_id: str,
         origin: str,
+        session_mode: SessionMode,
+        data_classification: DataClassification,
     ) -> None:
         task_id = task.get("id")
         if (
@@ -149,6 +159,8 @@ class SchedulerReceiptStore:
             or task_id < 1
             or not _APPROVAL_ID.fullmatch(approval_id)
             or origin != "interactive"
+            or session_mode != SessionMode.PUBLIC_RESEARCH
+            or data_classification != DataClassification.PUBLIC
         ):
             raise ValueError("Bằng chứng approval scheduler không hợp lệ.")
         with self._lock:
@@ -160,6 +172,8 @@ class SchedulerReceiptStore:
                 approval_ref=hashlib.sha256(approval_id.encode("ascii")).hexdigest()[:16],
                 approved_at=datetime.now(timezone.utc).isoformat(),
                 origin=origin,
+                session_mode=session_mode.value,
+                data_classification=data_classification.value,
             )
             self._save()
 

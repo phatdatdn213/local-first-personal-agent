@@ -29,6 +29,7 @@ _ALLOWED_METADATA = {
     "outcome",
     "persistent",
     "provider",
+    "requested_mode",
     "risk",
     "route",
     "status",
@@ -161,6 +162,12 @@ def _safe_value(key: str, value: Any) -> str | int | float | bool:
     ):
         return value
     if key == "provider" and isinstance(value, str) and value in {"ollama", "openai"}:
+        return value
+    if (
+        key == "requested_mode"
+        and isinstance(value, str)
+        and value in {"local_assistant", "public_research", "invalid"}
+    ):
         return value
     if key == "tool" and isinstance(value, str) and _SAFE_TOOL.fullmatch(value):
         return value

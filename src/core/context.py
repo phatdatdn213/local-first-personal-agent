@@ -25,11 +25,24 @@ class ContextBuilder:
         self._rules = rules_loader
         self._skills = skill_loader
 
-    async def build_system_prompt(self, user_input: str) -> str:
+    async def build_system_prompt(
+        self,
+        user_input: str,
+        *,
+        include_local_context: bool = True,
+    ) -> str:
         template = self._settings.system_prompt_path.read_text(encoding="utf-8")
         base = template.replace("{{agent_name}}", self._settings.agent_name)
 
         sections = [base]
+
+        if not include_local_context:
+            sections.append(
+                "## Chế độ nghiên cứu công khai\n"
+                "Không nạp profile, memory, rules, skills hoặc file local. "
+                "Chỉ dùng dữ liệu mà người dùng đã xác nhận là công khai."
+            )
+            return "\n\n".join(sections)
 
         if not self._settings.llm_is_local:
             sections.append(

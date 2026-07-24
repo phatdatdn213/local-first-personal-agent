@@ -1,11 +1,21 @@
 """Telegram reuses the bounded shared session runtime without optional SDK."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
+import sys
+from typing import AsyncIterator
 
 import pytest
 
 from src.config.settings import Settings
-from src.integrations.telegram_bot import TelegramBotApp
+from src.core.types import DataClassification, SessionMode
+from src.integrations.telegram_bot import (
+    EXTERNAL_CHANNEL_WARNING,
+    EXTERNAL_OUTPUT_BLOCKED,
+    TelegramBotApp,
+    parse_public_request,
+)
 
 
 class FakeSessionAgent:
@@ -29,6 +39,225 @@ class FakeRootAgent:
 
     async def close(self) -> None:
         self.closed = True
+
+
+class FakeChat:
+    def __init__(self) -> None:
+        self.actions: list[str] = []
+
+    async def send_action(self, action: str) -> None:
+        self.actions.append(action)
+
+
+class FakeMessage:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.chat = FakeChat()
+        self.replies: list[str] = []
+
+    async def reply_text(self, text: str) -> None:
+        self.replies.append(text)
+
+
+class FakeTelegramUpdate:
+    def __init__(self, text: str, user_id: int = 7, chat_id: int = 70) -> None:
+        self.effective_user = SimpleNamespace(id=user_id)
+        self.effective_chat = SimpleNamespace(id=chat_id)
+        self.message = FakeMessage(text)
+
+
+def _install_fake_telegram(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = ModuleType("telegram")
+    module.Update = FakeTelegramUpdate  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "telegram", module)
+
+
+def test_parse_public_request_is_explicit_and_bounded_to_command_args():
+    assert parse_public_request(["thời", "tiết", "Hà Nội"]) == "thời tiết Hà Nội"
+    assert parse_public_request([]) is None
+    assert parse_public_request(["   "]) is None
+    assert parse_public_request("public text without command routing") is None
+    assert parse_public_request(["safe", 1]) is None
+
+
+@pytest.mark.asyncio
+async def test_start_warns_that_telegram_accepts_only_confirmed_public_data(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    update = FakeTelegramUpdate("/start")
+
+    await bot._handle_start(update, object())
+
+    assert len(update.message.replies) == 1
+    assert "file công ty" in update.message.replies[0]
+    assert "dữ liệu khách hàng" in update.message.replies[0]
+    assert "/public <yêu cầu>" in update.message.replies[0]
+
+
+@pytest.mark.asyncio
+async def test_ordinary_telegram_text_is_rejected_before_agent_bootstrap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    update = FakeTelegramUpdate("customer payload")
+
+    async def forbidden_manager():
+        raise AssertionError("ordinary Telegram text must not bootstrap the agent")
+
+    monkeypatch.setattr(bot, "_get_manager", forbidden_manager)
+
+    await bot._handle_message(update, object())
+
+    assert update.message.replies == [EXTERNAL_CHANNEL_WARNING]
+    assert "dữ liệu khách hàng" in update.message.replies[0]
+
+
+@pytest.mark.asyncio
+async def test_public_command_routes_only_explicit_request_in_public_research_mode(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    update = FakeTelegramUpdate("/public thời tiết Hà Nội")
+
+    class PublicAgent:
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, SessionMode]] = []
+
+        async def run_result(
+            self,
+            request: str,
+            *,
+            session_mode: SessionMode,
+        ) -> SimpleNamespace:
+            self.calls.append((request, session_mode))
+            return SimpleNamespace(
+                response="public-ok",
+                effective_classification=DataClassification.PUBLIC,
+            )
+
+    agent = PublicAgent()
+
+    @asynccontextmanager
+    async def lease_agent(_chat_id: int) -> AsyncIterator[PublicAgent]:
+        yield agent
+
+    monkeypatch.setattr(bot, "_lease_agent", lease_agent)
+
+    await bot._handle_public(
+        update,
+        SimpleNamespace(args=["thời", "tiết", "Hà", "Nội"]),
+    )
+
+    assert agent.calls == [("thời tiết Hà Nội", SessionMode.PUBLIC_RESEARCH)]
+    assert update.message.chat.actions == ["typing"]
+    assert update.message.replies == ["public-ok"]
+
+
+@pytest.mark.asyncio
+async def test_public_command_never_sends_local_only_result(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    update = FakeTelegramUpdate("/public safe input")
+
+    class TaintedAgent:
+        async def run_result(
+            self,
+            request: str,
+            *,
+            session_mode: SessionMode,
+        ) -> SimpleNamespace:
+            return SimpleNamespace(
+                response="PRIVATE-RESULT",
+                effective_classification=DataClassification.LOCAL_ONLY,
+            )
+
+    @asynccontextmanager
+    async def lease_agent(_chat_id: int) -> AsyncIterator[TaintedAgent]:
+        yield TaintedAgent()
+
+    monkeypatch.setattr(bot, "_lease_agent", lease_agent)
+
+    await bot._handle_public(update, SimpleNamespace(args=["safe", "input"]))
+
+    assert update.message.replies == [EXTERNAL_OUTPUT_BLOCKED]
+    assert "PRIVATE-RESULT" not in update.message.replies[0]
+
+
+@pytest.mark.asyncio
+async def test_approval_resume_never_sends_local_only_result(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    update = FakeTelegramUpdate("/approve action-id")
+
+    class TaintedApprovalAgent:
+        async def approve_result(
+            self,
+            action_id: str,
+            *,
+            always_allow: bool,
+        ) -> SimpleNamespace:
+            return SimpleNamespace(
+                response="PRIVATE-APPROVAL-RESULT",
+                effective_classification=DataClassification.LOCAL_ONLY,
+            )
+
+    @asynccontextmanager
+    async def lease_agent(_chat_id: int) -> AsyncIterator[TaintedApprovalAgent]:
+        yield TaintedApprovalAgent()
+
+    monkeypatch.setattr(bot, "_lease_agent", lease_agent)
+
+    await bot._handle_approval(
+        update,
+        SimpleNamespace(args=["action-id"]),
+        "once",
+    )
+
+    assert update.message.replies == [EXTERNAL_OUTPUT_BLOCKED]
+    assert "PRIVATE-APPROVAL-RESULT" not in update.message.replies[0]
 
 
 @pytest.mark.asyncio

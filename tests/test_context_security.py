@@ -20,6 +20,19 @@ class ForbiddenMemory:
         raise AssertionError("remote context accessed local memory")
 
 
+class ForbiddenRules:
+    def to_prompt_section(self) -> str:
+        raise AssertionError("public research accessed local rules")
+
+
+class ForbiddenSkills:
+    def to_prompt_index(self) -> str:
+        raise AssertionError("public research accessed local skills")
+
+    def find_relevant(self, user_input: str) -> list[object]:
+        raise AssertionError("public research searched local skills")
+
+
 @pytest.mark.asyncio
 async def test_remote_context_excludes_local_dynamic_data(tmp_path: Path):
     settings = Settings(
@@ -41,4 +54,29 @@ async def test_remote_context_excludes_local_dynamic_data(tmp_path: Path):
     prompt = await context.build_system_prompt("safe public question")
 
     assert "Chế độ model remote" in prompt
+    assert "Không nạp profile" in prompt
+
+
+@pytest.mark.asyncio
+async def test_public_research_excludes_local_context_with_local_model(tmp_path: Path):
+    settings = Settings(
+        _env_file=None,
+        llm_provider="ollama",
+        rules_dir=tmp_path / "rules",
+        skills_dir=tmp_path / "skills",
+    )
+    context = ContextBuilder(
+        settings=settings,
+        profile_store=ForbiddenProfile(),  # type: ignore[arg-type]
+        long_term=ForbiddenMemory(),  # type: ignore[arg-type]
+        rules_loader=ForbiddenRules(),  # type: ignore[arg-type]
+        skill_loader=ForbiddenSkills(),  # type: ignore[arg-type]
+    )
+
+    prompt = await context.build_system_prompt(
+        "public question",
+        include_local_context=False,
+    )
+
+    assert "Chế độ nghiên cứu công khai" in prompt
     assert "Không nạp profile" in prompt

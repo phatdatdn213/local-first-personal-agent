@@ -11,7 +11,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import TextContent
 
 from src.mcp.client import MCPConnection
-from src.mcp.config import MCPServerConfig
+from src.mcp.config import BUILTIN_LOCAL_FILES_PROFILE, MCPServerConfig
 from src.mcp.servers.local_files import create_server
 
 
@@ -107,6 +107,7 @@ async def test_local_files_server_round_trip_over_stdio(tmp_path: Path):
     try:
         await connection.connect()
         assert [tool.name for tool in connection.tools] == ["read_file"]
+        assert connection.tools[0].policy_profile == BUILTIN_LOCAL_FILES_PROFILE
         assert await connection.call_tool("read_file", {"path": "smoke.txt"}) == "stdio-ok"
     finally:
         await connection.disconnect()

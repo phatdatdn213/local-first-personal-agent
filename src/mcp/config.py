@@ -14,7 +14,9 @@ MCP_CONFIG_MAX_BYTES = 256 * 1024
 MCP_MAX_SERVERS = 32
 MCP_MAX_LIST_ITEMS = 128
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
-_BUILTIN_LOCAL_FILES_MODULE = "src.mcp.servers.local_files"
+BUILTIN_LOCAL_FILES_PROFILE = "builtin.local_files.v1"
+BUILTIN_LOCAL_FILES_MODULE = "src.mcp.servers.local_files"
+BUILTIN_LOCAL_FILES_TOOL = "read_file"
 
 
 def is_safe_mcp_identifier(value: str) -> bool:
@@ -53,8 +55,9 @@ def is_trusted_builtin_mcp_config(config: MCPServerConfig) -> bool:
         config.transport != "stdio"
         or not config.command
         or config.env
+        or config.allowed_tools != [BUILTIN_LOCAL_FILES_TOOL]
         or len(config.args) != 3
-        or config.args[:2] != ["-m", _BUILTIN_LOCAL_FILES_MODULE]
+        or config.args[:2] != ["-m", BUILTIN_LOCAL_FILES_MODULE]
     ):
         return False
 
@@ -73,6 +76,17 @@ def is_trusted_builtin_mcp_config(config: MCPServerConfig) -> bool:
         and configured_root.is_dir()
         and configured_root.parent != configured_root
     )
+
+
+def trusted_builtin_mcp_profile(
+    config: MCPServerConfig,
+    tool_name: str,
+) -> str | None:
+    """Resolve a policy profile from code-owned config and exact tool identity."""
+
+    if tool_name == BUILTIN_LOCAL_FILES_TOOL and is_trusted_builtin_mcp_config(config):
+        return BUILTIN_LOCAL_FILES_PROFILE
+    return None
 
 
 def load_mcp_config(path: Path) -> list[MCPServerConfig]:

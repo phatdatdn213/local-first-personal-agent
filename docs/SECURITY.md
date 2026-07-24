@@ -7,18 +7,27 @@ Phase 0 áp dụng nguyên tắc local-first và default-deny cho tool execution
 - Ollama là provider mặc định cho chat và embedding.
 - Chỉ endpoint Ollama loopback (`localhost`, `127.0.0.1`, `::1`) được xem là
   local; URL khác chịu policy model remote.
+- HTTP client cho endpoint loopback bỏ qua proxy trong environment và không
+  follow redirect, tránh prompt/embedding local bị chuyển tiếp ngoài máy.
+- Nhánh Ollama luôn dùng credential placeholder; `OPENAI_API_KEY` không được
+  chuyển vào Authorization header của process local.
 - OpenAI remote chỉ được khởi tạo khi có cả API key và
   `ALLOW_REMOTE_LLM=true`.
-- Model remote không được tự động nhận profile, memory, rules hoặc skills
-  local và không được gọi tool trả về dữ liệu `LOCAL_ONLY`.
+- `local_assistant` là session mode mặc định. Mode này có baseline
+  `LOCAL_ONLY`, yêu cầu model local và hard-deny tool gửi dữ liệu ra ngoài.
+- `public_research` phải được chọn rõ ràng khi tạo session. Mode này không nạp
+  profile, memory, rules, skills hoặc file local, kể cả khi provider là Ollama;
+  tool trả dữ liệu `LOCAL_ONLY` bị hard-deny.
+- Session mode được cố định từ request đầu tiên. Request hoặc approval sau đó
+  không thể đổi mode; người dùng phải tạo session mới.
 - Nội dung từ file local được gắn `LOCAL_ONLY`. Sau khi session nhận dữ liệu
   này, web, MCP hoặc tool gửi dữ liệu ra ngoài bị hard-deny.
 - External tool không hỗ trợ persistent `always allow`; người dùng phải xem
   arguments và approve từng lần.
 
-Việc nhận biết dữ liệu khách hàng nằm trực tiếp trong câu người dùng nhập vẫn
-chưa thể tự động hóa đáng tin cậy. Không bật model remote cho workflow chứa
-dữ liệu công ty hoặc khách hàng.
+Session mode là nhãn do người dùng chọn, không phải bộ phân loại nội dung tự
+động. Không chọn `public_research` cho workflow chứa dữ liệu công ty, khách
+hàng hoặc nội dung chưa được phép rời máy.
 
 ## Approval model
 
@@ -35,6 +44,11 @@ Pending action chỉ tồn tại trong RAM, hết hạn sau 5 phút và single-u
 không được persistent approval mặc định; opt-in yêu cầu policy revision dương,
 tập scope tĩnh và scope không phải `default`. Hiện chưa có built-in write tool
 nào opt-in.
+
+Approval cấp quyền thực thi cho action cụ thể sau khi policy đã cho phép đi tới
+approval. Approval không declassify dữ liệu, không đổi session mode và không
+thể override hard-deny: external tool trong `local_assistant` và local-only tool
+trong `public_research` không tạo pending action để người dùng “approve qua”.
 
 Standing grant schema v2 được lưu ở `data/approval_grants.json`, không chứa
 prompt, arguments hoặc tool output. Grant v1/stale revision vẫn có thể được
@@ -96,12 +110,21 @@ một lượt tương tác trước khi gọi MCP.
 
 ## HTTP và Telegram
 
+- API chỉ được bind vào `localhost`, `127.0.0.1` hoặc `::1`; config hoặc CLI
+  override non-loopback bị reject.
 - API dữ liệu và approval mặc định bị tắt nếu chưa cấu hình `API_KEY`.
 - API conversation có session ID opaque, TTL và giới hạn số session. Pending
   approval chỉ giải quyết được trong đúng session.
+- API/dashboard mặc định `local_assistant`; dashboard khóa selector mode sau
+  request đầu và yêu cầu tạo phiên mới để chuyển mode. Response chat công khai
+  `session_mode` cùng `effective_classification`.
 - Telegram bị tắt nếu chưa cấu hình allowlist
-  `TELEGRAM_ALLOWED_USER_IDS`.
+  `TELEGRAM_ALLOWED_USER_IDS`. Vì Telegram là kênh ngoài máy, agent chỉ nhận
+  request qua `/public <yêu cầu>` và chạy `public_research`; text thông thường
+  chỉ nhận cảnh báo, không được chuyển vào agent. Response hoặc approval-resume
+  không còn classification `PUBLIC` sẽ bị giữ lại.
 - Google Calendar tắt mặc định; OAuth/refresh không chạy trong bootstrap.
+  `GET /calendar` luôn chỉ đọc storage local và không bootstrap Google client.
 - Log không chứa notification body, task title, remote response body hoặc raw
   exception.
 - Trace chỉ ghi allowlisted metadata như trace/run ID, tên event, tool, status,
@@ -120,14 +143,17 @@ một lượt tương tác trước khi gọi MCP.
 
 ## Residual risks
 
-- Input người dùng chưa có data-classification tự động.
+- Hệ thống không tự phát hiện người dùng gắn nhãn sai. Nếu dữ liệu công
+  ty/khách hàng bị đưa vào `public_research` hoặc `/public`, policy không thể
+  khôi phục tính bí mật đã bị khai báo sai.
 - Local stdio MCP vẫn có thể tự truy cập network theo quyền của process.
 - File hard-link hoặc file bị thay giữa thời điểm kiểm tra và đọc chưa có
   kernel-level sandbox.
 - SQLite và notes được bảo vệ bằng filesystem permission/`.gitignore`, chưa
   được mã hóa at rest.
-- Scheduler có receipt approval và at-most-once có chủ đích, chưa
-  exactly-once/outbox.
+- Scheduler có receipt approval v2 mang mode/classification public và
+  at-most-once có chủ đích, chưa exactly-once/outbox. Receipt v1 cũ bị
+  fail-closed và task tương ứng cần được duyệt/lên lịch lại.
 - Replay guard cho write tool thông thường chỉ có hiệu lực trong một agent run;
   chưa có durable idempotency qua process restart hoặc giữa các session.
 - Replay fingerprint không tự hiểu mọi tương đương ngữ nghĩa (Unicode, timezone,

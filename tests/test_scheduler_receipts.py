@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 from pathlib import Path
 import stat
 from typing import Any
@@ -12,7 +15,7 @@ import pytest
 from src.config.settings import Settings
 from src.core.agent import Agent
 from src.core.approval import ToolExecutionPolicy
-from src.core.types import Message, ToolCall
+from src.core.types import DataClassification, Message, SessionMode, ToolCall
 from src.llm.provider import LLMProvider
 from src.memory.session import SessionMemory
 from src.memory.store import DataStore
@@ -51,12 +54,15 @@ def test_receipt_is_payload_free_and_private(tmp_path: Path):
         run_at="2099-01-01T00:00:00+00:00",
         approval_id=APPROVAL_ID,
         approval_origin="interactive",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+        data_classification=DataClassification.PUBLIC,
     )
 
     receipt_path = settings.effective_scheduler_receipts_path
     receipt_text = receipt_path.read_text(encoding="utf-8")
     assert SENTINEL not in receipt_text
     assert APPROVAL_ID not in receipt_text
+    assert json.loads(receipt_text)["version"] == 2
     assert stat.S_IMODE(receipt_path.stat().st_mode) == 0o600
     task = store.get_scheduled_task(task_id)
     assert task is not None
@@ -85,6 +91,66 @@ async def test_restore_blocks_legacy_task_without_receipt(tmp_path: Path):
 
 
 @pytest.mark.asyncio
+async def test_restore_blocks_pre_classification_v1_receipt(tmp_path: Path):
+    settings = _settings(tmp_path, restore=True)
+    store = _store(tmp_path)
+    task_id = store.insert_scheduled_task(
+        title="legacy approved",
+        prompt="classification unknown",
+        run_at="2099-01-01T00:00:00+00:00",
+    )
+    task = store.get_scheduled_task(task_id)
+    assert task is not None
+    key = b"k" * 32
+    normalized = {
+        "id": task.get("id"),
+        "title": task.get("title"),
+        "prompt": task.get("prompt"),
+        "run_at": task.get("run_at"),
+        "cron": task.get("cron"),
+        "channel": task.get("channel"),
+    }
+    fingerprint = hmac.new(
+        key,
+        json.dumps(
+            normalized,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    settings.effective_scheduler_receipts_path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "key": key.hex(),
+                "receipts": [
+                    {
+                        "task_id": task_id,
+                        "fingerprint": fingerprint,
+                        "approval_ref": "a" * 16,
+                        "approved_at": "2026-01-01T00:00:00+00:00",
+                        "origin": "interactive",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    scheduler = SchedulerService(store, settings)
+
+    await scheduler.start()
+    try:
+        restored = store.get_scheduled_task(task_id)
+        assert restored is not None
+        assert restored["status"] == "blocked"
+        assert scheduler._scheduler.get_job(f"task-{task_id}") is None
+    finally:
+        await scheduler.stop()
+
+
+@pytest.mark.asyncio
 async def test_task_tampering_invalidates_receipt_before_side_effect(tmp_path: Path):
     settings = _settings(tmp_path)
     store = _store(tmp_path)
@@ -95,6 +161,8 @@ async def test_task_tampering_invalidates_receipt_before_side_effect(tmp_path: P
         run_at="2099-01-01T00:00:00+00:00",
         approval_id=APPROVAL_ID,
         approval_origin="interactive",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+        data_classification=DataClassification.PUBLIC,
     )
     with store.connect() as conn:
         conn.execute(
@@ -128,6 +196,8 @@ async def test_scheduler_execution_has_finite_timeout(tmp_path: Path):
         run_at="2099-01-01T00:00:00+00:00",
         approval_id=APPROVAL_ID,
         approval_origin="interactive",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+        data_classification=DataClassification.PUBLIC,
     )
 
     async def never_delivers(title: str, message: str) -> None:
@@ -159,7 +229,12 @@ async def test_schedule_tool_cannot_bypass_agent_approval(tmp_path: Path):
 
 
 class FakeContext:
-    async def build_system_prompt(self, user_input: str) -> str:
+    async def build_system_prompt(
+        self,
+        user_input: str,
+        *,
+        include_local_context: bool = True,
+    ) -> str:
         return "system"
 
 
@@ -207,7 +282,10 @@ async def test_agent_approval_creates_durable_schedule_receipt(tmp_path: Path):
         execution_policy=ToolExecutionPolicy(settings.approval_grants_path),
     )
 
-    pending = await agent.run("schedule")
+    pending = await agent.run(
+        "schedule",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
     assert "Cần phê duyệt" in pending
     assert store.list_scheduled_tasks(status=None) == []
     action_id = agent.pending_approvals[0]["id"]

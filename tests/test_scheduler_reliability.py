@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from src.config.settings import Settings
+from src.core.types import DataClassification, SessionMode
 from src.memory.store import DataStore
 from src.services.scheduler import SchedulerService
 
@@ -39,6 +40,8 @@ def _authorize(scheduler: SchedulerService, store: DataStore, task_id: int) -> N
         task,
         approval_id=APPROVAL_ID,
         origin="interactive",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+        data_classification=DataClassification.PUBLIC,
     )
 
 

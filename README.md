@@ -10,7 +10,8 @@ Kết quả Phase 1 và runbook: [docs/PHASE1.md](docs/PHASE1.md).
 - **Phase 0:** baseline local-first, approval default-deny và bảo vệ dữ liệu.
 - **Phase 1:** core end-to-end có timeout/retry hữu hạn, validation tool strict,
   session API tách biệt, trace không chứa payload, scheduler atomic/idempotent,
-  persistent approval opt-in, replay guard theo run, type-check và CI.
+  persistent approval opt-in, replay guard theo run, session mode cố định,
+  type-check và CI.
 - **Đã xác nhận live local:** Ollama chat/embedding, REST API với storage tạm
   và built-in MCP server qua stdio.
 - **Chưa xác nhận live:** Telegram và Google Calendar.
@@ -43,9 +44,11 @@ trợ/debug, chỉ đọc `.env` sau khi chủ repository cho phép rõ ràng ch
 
 **Không cần OpenAI API key.** Xem hướng dẫn chi tiết: [docs/LOCAL_LLM.md](docs/LOCAL_LLM.md)
 
-OpenAI remote bị tắt mặc định. Chỉ bật `ALLOW_REMOTE_LLM=true` khi dữ liệu của
-request được phép rời máy. Các tool đọc dữ liệu local vẫn bị execution policy
-chặn khi dùng model remote.
+OpenAI remote bị tắt mặc định. `local_assistant` là mode mặc định và chỉ chạy
+với model local. Muốn dùng model remote phải chủ động tạo phiên
+`public_research` mới cho dữ liệu đã xác nhận được phép rời máy. Mode public
+không nạp profile, memory, rules, skills hoặc file local; tool trả dữ liệu
+`LOCAL_ONLY` cũng bị execution policy chặn.
 
 Tóm tắt:
 
@@ -70,6 +73,9 @@ python -m src.interfaces.cli chat
 ```bash
 # Chat CLI (có scheduler)
 python -m src.interfaces.cli chat
+
+# Research public; mode cố định cho toàn bộ phiên
+python -m src.interfaces.cli chat --mode public_research
 
 # REST API + Dashboard + Scheduler
 python -m src.interfaces.cli serve
@@ -109,6 +115,10 @@ python -m pip check
    ```
 3. `python -m src.interfaces.cli telegram`
 
+Telegram là kênh bên ngoài. Tin nhắn text thông thường không chạy agent; chỉ
+`/public <yêu cầu>` tạo request `public_research`. Không gửi file công ty, dữ
+liệu khách hàng hoặc dữ liệu nhạy cảm qua Telegram.
+
 ### Scheduler (tự động nhắc)
 - Chạy cùng `serve` hoặc `chat` (qua bootstrap)
 - Agent có thể lên lịch qua tool `schedule_task`
@@ -117,22 +127,47 @@ python -m pip check
 - Background task không được tự tạo quyền ghi mới; grant tương tác không tự áp dụng cho scheduler
 - Persisted task cũ không được restore mặc định (`SCHEDULER_RESTORE_PENDING=false`)
   để tránh thay đổi hành vi ngoài ý muốn. Khi bật restore, chỉ task có receipt
-  approval HMAC khớp nội dung mới được nạp; task legacy/tampered bị `blocked`.
+  approval v2 mang provenance `public_research`/`PUBLIC` và HMAC khớp nội dung
+  mới được nạp; receipt v1, task legacy hoặc task bị sửa đều chuyển `blocked`.
+- `channel=agent` chạy trong một session `public_research` mới, không dùng
+  profile/memory/rules/skills local. Output không còn `PUBLIC` sẽ không được gửi
+  qua notifier.
 - Scheduler dùng atomic claim và semantics **at-most-once** cho one-shot:
   sau crash không tự replay side effect không chắc chắn; task được đánh dấu
   để kiểm tra thủ công. Đây chưa phải exactly-once.
 
 Ví dụ trong chat:
-- *"Nhắc tôi uống nước lúc 3h chiều"* → `schedule_task`
-- *"Mỗi sáng 8h gửi tóm tắt việc cần làm"* → `schedule_task` + `daily_at`
+- Trong session `public_research`: *"Nhắc tôi uống nước lúc 3h chiều"* →
+  `schedule_task`
+- *"Mỗi sáng 8h gửi câu nhắc 'đứng dậy vận động'"* →
+  `schedule_task` + `daily_at`
 
 ### Dashboard
 - Mở `http://127.0.0.1:8000/dashboard`
 - Xem todos, lịch, ký ức, ghi chú, task đã lên lịch
+- Panel lịch chỉ đọc SQLite local; `GET /calendar` không tự kết nối hoặc refresh
+  Google Calendar.
 - Chat trực tiếp trên web
 - API dữ liệu mặc định yêu cầu `API_KEY`; nhập cùng key trên dashboard
+- API chỉ bind loopback; `0.0.0.0` hoặc host LAN bị từ chối.
 - Mỗi tab giữ một `X-Session-ID` riêng trong `sessionStorage`; history và
   pending approval không dùng chung giữa các tab
+- Selector mode mặc định là `local_assistant` và bị khóa sau request đầu tiên.
+  Tạo phiên mới nếu cần chuyển sang `public_research`.
+
+### Session modes
+
+| Mode | Mục đích | Ranh giới |
+|---|---|---|
+| `local_assistant` (mặc định) | Công việc cá nhân/local | Baseline `LOCAL_ONLY`, yêu cầu model local và hard-deny external tool |
+| `public_research` (explicit) | Research với dữ liệu đã xác nhận public | Không nạp local context và hard-deny tool trả dữ liệu `LOCAL_ONLY` |
+
+Mode được cố định từ request đầu tiên của một session. Không thể đổi mode bằng
+message hoặc approval; phải tạo session mới. REST client có thể bỏ
+`session_mode` ở request đầu để dùng mặc định `local_assistant`, nhưng phải gửi
+đúng mode đã chọn ở các request tiếp theo. Response `/chat` trả
+`session_mode` và `effective_classification` để client hiển thị ranh giới thực
+tế.
 
 ### Approval
 
@@ -141,6 +176,8 @@ Ví dụ trong chat:
   tool chủ động opt-in bằng policy revision và tập persistent scope tĩnh; hiện
   chưa có built-in write tool nào opt-in.
 - Tool external, destructive và MCP chỉ cho phép approve từng lần.
+- Approval chỉ cho phép action cụ thể; nó không declassify dữ liệu, không đổi
+  session mode và không vượt qua hard-deny giữa local/public.
 - API approval yêu cầu cấu hình `API_KEY`.
 - Grant schema v2 được lưu local trong `data/approval_grants.json`, không chứa
   prompt, arguments hoặc output. Grant v1 là legacy/inactive và phải authorize
@@ -183,7 +220,7 @@ external action và yêu cầu approve từng lần.
 |--------|----------|-------|
 | GET | `/dashboard` | Web UI |
 | GET | `/health` | Health check |
-| POST | `/chat` | Chat; thiếu `X-Session-ID` sẽ tạo session mới và trả ID |
+| POST | `/chat` | Chat với `session_mode`; thiếu `X-Session-ID` sẽ tạo session mới và trả ID/mode/classification |
 | DELETE | `/session` | Đóng session hiện tại |
 | GET | `/todos`, `/memories`, `/profile`, `/notes`, `/calendar`, `/scheduled`, `/tools` | Dữ liệu |
 

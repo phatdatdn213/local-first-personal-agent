@@ -10,8 +10,35 @@ from typing import AsyncIterator
 from src.config.settings import Settings, get_settings
 from src.core.agent import Agent, create_agent
 from src.core.sessions import SessionManager, SessionNotFoundError
+from src.core.types import DataClassification, SessionMode
 
 logger = logging.getLogger(__name__)
+
+EXTERNAL_CHANNEL_WARNING = (
+    "Telegram là kênh bên ngoài. Không gửi file công ty, dữ liệu khách hàng hoặc "
+    "thông tin nhạy cảm tại đây. Chỉ dùng `/public <yêu cầu>` cho nội dung bạn đã "
+    "xác nhận được phép gửi ra ngoài."
+)
+EXTERNAL_OUTPUT_BLOCKED = "Kết quả đã bị giữ lại vì phiên không còn được phân loại PUBLIC."
+
+
+def parse_public_request(args: object) -> str | None:
+    """Return an explicit public request without importing the optional Telegram SDK."""
+
+    if not isinstance(args, (list, tuple)) or not all(isinstance(item, str) for item in args):
+        return None
+    request = " ".join(args).strip()
+    return request or None
+
+
+def external_safe_response(result: object) -> str:
+    """Return only an explicitly public agent response to the external channel."""
+
+    response = getattr(result, "response", None)
+    classification = getattr(result, "effective_classification", None)
+    if classification == DataClassification.PUBLIC and isinstance(response, str):
+        return response
+    return EXTERNAL_OUTPUT_BLOCKED
 
 
 class TelegramBotApp:
@@ -75,7 +102,9 @@ class TelegramBotApp:
             await update.message.reply_text("Bạn không có quyền sử dụng bot này.")
             return
         await update.message.reply_text(
-            f"Xin chào! Tôi là {self._settings.agent_name}. Gửi tin nhắn để bắt đầu.\n"
+            f"Xin chào! Tôi là {self._settings.agent_name}.\n\n"
+            f"{EXTERNAL_CHANNEL_WARNING}\n\n"
+            "/public <yêu cầu> — chạy research với dữ liệu đã xác nhận public\n"
             "/clear — xóa ngữ cảnh hội thoại"
         )
 
@@ -103,12 +132,34 @@ class TelegramBotApp:
             await update.message.reply_text("Bạn không có quyền sử dụng bot này.")
             return
 
+        await update.message.reply_text(EXTERNAL_CHANNEL_WARNING)
+
+    async def _handle_public(self, update: object, context: object) -> None:
+        from telegram import Update
+
+        assert isinstance(update, Update)
+        if not update.effective_user or not update.message or not update.effective_chat:
+            return
+        if not self._is_allowed(update.effective_user.id):
+            await update.message.reply_text("Bạn không có quyền sử dụng bot này.")
+            return
+        request = parse_public_request(getattr(context, "args", None))
+        if request is None:
+            await update.message.reply_text(
+                "Cách dùng: /public <yêu cầu đã được xác nhận không chứa dữ liệu "
+                "công ty hoặc khách hàng>."
+            )
+            return
+
         chat_id = update.effective_chat.id
         await update.message.chat.send_action("typing")
-
         try:
             async with self._lease_agent(chat_id) as agent:
-                response = await agent.run(update.message.text)
+                result = await agent.run_result(
+                    request,
+                    session_mode=SessionMode.PUBLIC_RESEARCH,
+                )
+                response = external_safe_response(result)
             if len(response) > 4000:
                 for i in range(0, len(response), 4000):
                     await update.message.reply_text(response[i : i + 4000])
@@ -137,12 +188,13 @@ class TelegramBotApp:
             return
         async with self._lease_agent(update.effective_chat.id) as agent:
             if decision == "reject":
-                response = await agent.reject(args[0])
+                result = await agent.reject_result(args[0])
             else:
-                response = await agent.approve(
+                result = await agent.approve_result(
                     args[0],
                     always_allow=decision == "always",
                 )
+            response = external_safe_response(result)
         await update.message.reply_text(response[:4000])
 
     async def _handle_approve(self, update: object, context: object) -> None:
@@ -174,6 +226,7 @@ class TelegramBotApp:
         app = Application.builder().token(self._settings.telegram_bot_token).build()
         app.add_handler(CommandHandler("start", self._handle_start))
         app.add_handler(CommandHandler("clear", self._handle_clear))
+        app.add_handler(CommandHandler("public", self._handle_public))
         app.add_handler(CommandHandler("approve", self._handle_approve))
         app.add_handler(CommandHandler("always", self._handle_always))
         app.add_handler(CommandHandler("reject", self._handle_reject))

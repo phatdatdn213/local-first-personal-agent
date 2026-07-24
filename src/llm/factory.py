@@ -31,7 +31,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
                 "OLLAMA_BASE_URL không phải loopback. Cần xác nhận rõ trước khi dùng model remote."
             )
         return OpenAIProvider(
-            api_key=settings.openai_api_key or "ollama",
+            api_key="ollama",
             model=settings.llm_model or OLLAMA_DEFAULT_CHAT,
             base_url=settings.ollama_base_url,
             retry_policy=retry_policy,
@@ -60,7 +60,7 @@ def create_embedding_provider(settings: Settings) -> EmbeddingProvider:
                 "OLLAMA_BASE_URL không phải loopback. Cần xác nhận rõ trước khi dùng embedding remote."
             )
         return EmbeddingProvider(
-            api_key=settings.openai_api_key or "ollama",
+            api_key="ollama",
             model=settings.embedding_model or OLLAMA_DEFAULT_EMBEDDING,
             base_url=settings.ollama_base_url,
             retry_policy=retry_policy,

@@ -4,8 +4,7 @@ from typing import Any
 
 from src.core.approval import RiskLevel
 from src.core.execution import current_execution_authorization
-from src.core.types import DataClassification
-from src.core.types import ToolResult
+from src.core.types import DataClassification, SessionMode, ToolResult
 from src.services.scheduler import SchedulerService
 from src.tools.base import Tool
 
@@ -33,7 +32,9 @@ class ScheduleTaskTool(Tool):
         "required": ["title", "prompt"],
     }
     risk_level = RiskLevel.EXTERNAL
-    output_classification = DataClassification.LOCAL_ONLY
+    # This tool can run only from an explicitly public session because it is
+    # external. Its confirmation echoes only the already-public request.
+    output_classification = DataClassification.PUBLIC
     external_data_transfer = True
 
     def approval_scope(self, arguments: dict[str, Any]) -> str:
@@ -60,6 +61,9 @@ class ScheduleTaskTool(Tool):
             authorization is None
             or authorization.risk != RiskLevel.EXTERNAL
             or authorization.origin != "interactive"
+            or not authorization.matches(self.name, kwargs)
+            or authorization.session_mode != SessionMode.PUBLIC_RESEARCH
+            or authorization.context_classification != DataClassification.PUBLIC
         ):
             return ToolResult(
                 success=False,
@@ -76,6 +80,8 @@ class ScheduleTaskTool(Tool):
                 channel=channel,
                 approval_id=authorization.approval_id,
                 approval_origin=authorization.origin,
+                session_mode=authorization.session_mode,
+                data_classification=authorization.context_classification,
             )
         except (TypeError, ValueError):
             return ToolResult(success=False, output="", error="Thời gian lên lịch không hợp lệ.")

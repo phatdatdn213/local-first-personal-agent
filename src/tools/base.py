@@ -17,7 +17,8 @@ class Tool(ABC):
     description: str
     parameters: dict[str, Any]
     risk_level = RiskLevel.UNKNOWN
-    output_classification = DataClassification.PUBLIC
+    # New tools fail closed in public sessions until their output is reviewed.
+    output_classification = DataClassification.LOCAL_ONLY
     external_data_transfer = False
     # Persistent approval is deliberately opt-in. A tool must declare a
     # positive policy revision, a finite set of static scopes and return one of

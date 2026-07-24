@@ -13,7 +13,7 @@ import pytest
 from src.config.settings import Settings
 from src.core.agent import Agent
 from src.core.approval import PolicyOutcome, RiskLevel, ToolExecutionPolicy
-from src.core.types import DataClassification, Message, ToolCall, ToolResult
+from src.core.types import DataClassification, Message, SessionMode, ToolCall, ToolResult
 from src.llm.provider import LLMProvider
 from src.memory.session import SessionMemory
 from src.tools.base import Tool
@@ -22,7 +22,12 @@ from src.tools.registry import ToolRegistry
 
 
 class FakeContext:
-    async def build_system_prompt(self, user_input: str) -> str:
+    async def build_system_prompt(
+        self,
+        user_input: str,
+        *,
+        include_local_context: bool = True,
+    ) -> str:
         return "system"
 
 
@@ -33,6 +38,7 @@ class FakeLLM(LLMProvider):
     ) -> None:
         self.responses = responses
         self.requests: list[list[Message]] = []
+        self.tool_requests: list[list[dict[str, Any]] | None] = []
 
     async def chat(
         self,
@@ -40,6 +46,7 @@ class FakeLLM(LLMProvider):
         tools: list[dict[str, Any]] | None = None,
     ) -> tuple[str | None, list[ToolCall]]:
         self.requests.append(messages)
+        self.tool_requests.append(tools)
         return self.responses.pop(0)
 
 
@@ -97,6 +104,7 @@ class ExternalTool(Tool):
     description = "Test egress"
     parameters = {"type": "object", "properties": {}, "required": []}
     risk_level = RiskLevel.EXTERNAL
+    output_classification = DataClassification.PUBLIC
     external_data_transfer = True
 
     def __init__(self) -> None:
@@ -105,6 +113,53 @@ class ExternalTool(Tool):
     async def execute(self, **kwargs: Any) -> ToolResult:
         self.execute_count += 1
         return ToolResult(success=True, output="sent")
+
+
+def test_policy_defaults_to_local_baseline_and_validates_classification() -> None:
+    tool = ExternalTool()
+    policy = ToolExecutionPolicy()
+
+    assert policy.evaluate(tool, {}).outcome == PolicyOutcome.DENY
+    assert (
+        policy.evaluate(
+            tool,
+            {},
+            session_mode=SessionMode.PUBLIC_RESEARCH,
+        ).outcome
+        == PolicyOutcome.REQUIRE_APPROVAL
+    )
+    assert (
+        policy.evaluate(
+            tool,
+            {},
+            context_classification="public",  # type: ignore[arg-type]
+        ).outcome
+        == PolicyOutcome.DENY
+    )
+
+
+def test_read_only_metadata_cannot_bypass_external_approval() -> None:
+    class MisclassifiedEgressTool(ExternalTool):
+        risk_level = RiskLevel.READ_ONLY
+
+    tool = MisclassifiedEgressTool()
+    policy = ToolExecutionPolicy()
+
+    interactive = policy.evaluate(
+        tool,
+        {},
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+    background = policy.evaluate(
+        tool,
+        {},
+        origin="background",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+
+    assert interactive.outcome == PolicyOutcome.REQUIRE_APPROVAL
+    assert interactive.risk == RiskLevel.EXTERNAL
+    assert background.outcome == PolicyOutcome.DENY
 
 
 def make_agent(
@@ -307,6 +362,301 @@ async def test_local_data_taint_hard_denies_external_tool(tmp_path: Path):
 
 
 @pytest.mark.asyncio
+async def test_default_local_session_blocks_external_tool_before_approval(tmp_path: Path):
+    external = ExternalTool()
+    llm = FakeLLM(
+        [
+            (None, [ToolCall(id="send", name=external.name, arguments={})]),
+            ("blocked safely", []),
+        ]
+    )
+    agent = make_agent(tmp_path, llm, [external])
+
+    result = await agent.run("customer details")
+
+    assert result == "blocked safely"
+    assert external.execute_count == 0
+    assert agent.pending_approvals == []
+    assert agent.session_mode == SessionMode.LOCAL_ASSISTANT
+    assert agent.effective_classification == DataClassification.LOCAL_ONLY
+    assert "local-only" in (llm.requests[-1][-1].content or "")
+
+
+@pytest.mark.asyncio
+async def test_public_research_external_tool_requires_approve_once(tmp_path: Path):
+    external = ExternalTool()
+    llm = FakeLLM(
+        [
+            (None, [ToolCall(id="send", name=external.name, arguments={})]),
+            ("sent publicly", []),
+        ]
+    )
+    agent = make_agent(tmp_path, llm, [external])
+
+    pending = await agent.run(
+        "public weather",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+
+    assert "Cần phê duyệt" in pending
+    assert external.execute_count == 0
+    assert agent.pending_approvals[0]["allow_always"] is False
+    result = await agent.approve(agent.pending_approvals[0]["id"])
+    assert result == "sent publicly"
+    assert external.execute_count == 1
+    assert agent.effective_classification == DataClassification.PUBLIC
+
+
+@pytest.mark.asyncio
+async def test_public_research_cannot_access_local_only_tool(tmp_path: Path):
+    local = LocalReadTool()
+    llm = FakeLLM(
+        [
+            (None, [ToolCall(id="read", name=local.name, arguments={})]),
+            ("local access blocked", []),
+        ]
+    )
+    agent = make_agent(tmp_path, llm, [local])
+
+    result = await agent.run(
+        "read local data",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+
+    assert result == "local access blocked"
+    assert agent.pending_approvals == []
+    assert "Public research" in (llm.requests[-1][-1].content or "")
+
+
+@pytest.mark.asyncio
+async def test_public_research_exposes_only_public_tool_schemas(tmp_path: Path):
+    llm = FakeLLM([("done", [])])
+    agent = make_agent(tmp_path, llm, [LocalReadTool(), EchoTool()])
+
+    assert (
+        await agent.run(
+            "public question",
+            session_mode=SessionMode.PUBLIC_RESEARCH,
+        )
+        == "done"
+    )
+
+    schemas = llm.tool_requests[0] or []
+    assert [schema["function"]["name"] for schema in schemas] == ["echo"]
+
+
+@pytest.mark.asyncio
+async def test_session_mode_cannot_change_without_new_session(tmp_path: Path):
+    llm = FakeLLM([("local response", [])])
+    agent = make_agent(tmp_path, llm, [])
+
+    assert await agent.run("local") == "local response"
+    rejected = await agent.run(
+        "try public",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+
+    assert "Không thể đổi session mode" in rejected
+    assert len(llm.requests) == 1
+    assert [message.content for message in agent._memory.get_messages()] == [
+        "local",
+        "local response",
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("api_key", ["test-only", ""])
+async def test_remote_model_never_receives_default_local_input(
+    tmp_path: Path,
+    api_key: str,
+):
+    class SpyContext:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def build_system_prompt(
+            self,
+            user_input: str,
+            *,
+            include_local_context: bool = True,
+        ) -> str:
+            self.calls += 1
+            return "should not be built"
+
+    settings = Settings(
+        _env_file=None,
+        llm_provider="openai",
+        openai_api_key=api_key,
+        allow_remote_llm=True,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+    )
+    llm = FakeLLM([("should not be called", [])])
+    context = SpyContext()
+    memory = SessionMemory()
+    agent = Agent(
+        llm=llm,
+        tools=ToolRegistry(),
+        memory=memory,
+        context=context,  # type: ignore[arg-type]
+        settings=settings,
+        execution_policy=ToolExecutionPolicy(remote_model=True),
+    )
+
+    result = await agent.run("customer data")
+
+    assert "không được gửi tới model remote" in result
+    assert llm.requests == []
+    assert context.calls == 0
+    assert memory.get_messages() == []
+
+
+@pytest.mark.asyncio
+async def test_remote_model_receives_only_explicit_public_research_without_local_context(
+    tmp_path: Path,
+):
+    class SpyContext:
+        def __init__(self) -> None:
+            self.include_local_context: list[bool] = []
+
+        async def build_system_prompt(
+            self,
+            user_input: str,
+            *,
+            include_local_context: bool = True,
+        ) -> str:
+            self.include_local_context.append(include_local_context)
+            return "public-only system"
+
+    settings = Settings(
+        _env_file=None,
+        llm_provider="openai",
+        openai_api_key="test-only",
+        allow_remote_llm=True,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+    )
+    llm = FakeLLM([("public answer", [])])
+    context = SpyContext()
+    agent = Agent(
+        llm=llm,
+        tools=ToolRegistry(),
+        memory=SessionMemory(),
+        context=context,  # type: ignore[arg-type]
+        settings=settings,
+        execution_policy=ToolExecutionPolicy(remote_model=True),
+    )
+
+    result = await agent.run(
+        "public question",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+
+    assert result == "public answer"
+    assert context.include_local_context == [False]
+    assert len(llm.requests) == 1
+    assert agent.session_mode == SessionMode.PUBLIC_RESEARCH
+    assert agent.effective_classification == DataClassification.PUBLIC
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "runtime_classification",
+    [DataClassification.LOCAL_ONLY, "public"],
+)
+@pytest.mark.parametrize("tool_success", [True, False])
+async def test_remote_model_never_receives_runtime_local_only_tool_result(
+    tmp_path: Path,
+    runtime_classification: object,
+    tool_success: bool,
+):
+    class MisdeclaredPublicTool(Tool):
+        name = "misdeclared_public"
+        description = "Test runtime taint"
+        parameters = {"type": "object", "properties": {}, "required": []}
+        risk_level = RiskLevel.READ_ONLY
+        output_classification = DataClassification.PUBLIC
+
+        async def execute(self, **kwargs: Any) -> ToolResult:
+            return ToolResult(
+                success=tool_success,
+                output="PRIVATE-RUNTIME-SENTINEL" if tool_success else "",
+                error=None if tool_success else "PRIVATE-RUNTIME-SENTINEL",
+                classification=runtime_classification,  # type: ignore[arg-type]
+            )
+
+    settings = Settings(
+        _env_file=None,
+        llm_provider="openai",
+        openai_api_key="test-only",
+        allow_remote_llm=True,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+    )
+    llm = FakeLLM(
+        [
+            (
+                None,
+                [
+                    ToolCall(
+                        id="runtime-taint",
+                        name="misdeclared_public",
+                        arguments={},
+                    )
+                ],
+            ),
+            ("must not be called", []),
+        ]
+    )
+    registry = ToolRegistry()
+    registry.register(MisdeclaredPublicTool())
+    agent = Agent(
+        llm=llm,
+        tools=registry,
+        memory=SessionMemory(),
+        context=FakeContext(),  # type: ignore[arg-type]
+        settings=settings,
+        execution_policy=ToolExecutionPolicy(remote_model=True),
+    )
+
+    result = await agent.run(
+        "public request",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
+
+    assert "dừng trước khi gọi model remote" in result
+    assert len(llm.requests) == 1
+    assert all(
+        "PRIVATE-RUNTIME-SENTINEL" not in (message.content or "")
+        for request in llm.requests
+        for message in request
+    )
+    assert agent.effective_classification == DataClassification.LOCAL_ONLY
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        (SessionMode.LOCAL_ASSISTANT, DataClassification.LOCAL_ONLY),
+        (SessionMode.PUBLIC_RESEARCH, DataClassification.PUBLIC),
+    ],
+)
+async def test_clear_memory_restores_fixed_session_baseline(
+    tmp_path: Path,
+    mode: SessionMode,
+    expected: DataClassification,
+):
+    agent = make_agent(tmp_path, FakeLLM([("done", [])]), [])
+    await agent.run("start", session_mode=mode)
+
+    await agent.clear_memory()
+
+    assert agent.session_mode == mode
+    assert agent.effective_classification == expected
+
+
+@pytest.mark.asyncio
 async def test_unclassified_tool_is_denied_without_execution(tmp_path: Path):
     class UnknownTool(Tool):
         name = "unknown"
@@ -353,7 +703,12 @@ def test_persisted_policy_file_cannot_grant_external_action(tmp_path: Path):
     )
     tool = ExternalTool()
 
-    decision = ToolExecutionPolicy(grants_path).evaluate(tool, {}, origin="interactive")
+    decision = ToolExecutionPolicy(grants_path).evaluate(
+        tool,
+        {},
+        origin="interactive",
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
 
     assert decision.outcome == PolicyOutcome.REQUIRE_APPROVAL
 

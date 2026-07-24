@@ -7,6 +7,7 @@ from src.core.types import (
     DataClassification,
     Message,
     Role,
+    SessionMode,
     ToolCall,
     ToolResult,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "PendingAction",
     "RiskLevel",
     "Role",
+    "SessionMode",
     "ToolCall",
     "ToolExecutionPolicy",
     "ToolResult",

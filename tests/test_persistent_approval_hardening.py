@@ -335,7 +335,7 @@ def test_forged_grant_cannot_enable_non_opted_or_external_tool(tmp_path: Path):
             approved_scope="scope-a",
             approved_revision=1,
         )
-    assert policy.evaluate(external, arguments).outcome == PolicyOutcome.REQUIRE_APPROVAL
+    assert policy.evaluate(external, arguments).outcome == PolicyOutcome.DENY
 
 
 def test_invalid_persistent_scope_declaration_fails_closed(tmp_path: Path):
@@ -492,7 +492,7 @@ async def test_risk_change_invalidates_pending_action(tmp_path: Path):
 
     await agent.run("write")
     action_id = agent.pending_approvals[0]["id"]
-    tool.current_risk = RiskLevel.EXTERNAL
+    tool.current_risk = RiskLevel.DESTRUCTIVE
     result = await agent.approve(action_id)
 
     assert result == "done"

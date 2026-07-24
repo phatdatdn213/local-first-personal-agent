@@ -20,7 +20,11 @@ from src.core.sessions import (
     SessionManager,
     SessionNotFoundError,
 )
-from src.core.types import AgentInteractionResult
+from src.core.types import (
+    AgentInteractionResult,
+    DataClassification,
+    SessionMode,
+)
 from src.memory.profile import ProfileStore
 from src.memory.store import DataStore
 from src.services.scheduler import SchedulerService
@@ -31,6 +35,7 @@ DASHBOARD_PATH = Path(__file__).parent / "static" / "dashboard.html"
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=20_000)
+    session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT
 
 
 class ChatResponse(BaseModel):
@@ -38,6 +43,8 @@ class ChatResponse(BaseModel):
     finished: bool
     pending_approvals: list[dict[str, Any]] = Field(default_factory=list)
     session_id: str
+    session_mode: SessionMode
+    effective_classification: DataClassification
     run_id: str
     trace_id: str
 
@@ -167,6 +174,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             finished=result.finished,
             pending_approvals=list(result.pending_approvals),
             session_id=session_id,
+            session_mode=result.session_mode,
+            effective_classification=result.effective_classification,
             run_id=result.run_id,
             trace_id=result.trace_id,
         )
@@ -202,7 +211,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session_id = await get_or_create_session(x_session_id)
         try:
             async with current_sessions().lease(session_id) as lease:
-                result = await lease.agent.run_result(req.message)
+                result = await lease.agent.run_result(
+                    req.message,
+                    session_mode=req.session_mode,
+                )
                 return chat_response(result, lease.session_id)
         except SessionNotFoundError:
             raise HTTPException(
@@ -300,7 +312,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def list_calendar(days_ahead: int = 7) -> list[dict[str, Any]]:
         from src.services.calendar import CalendarService
 
-        return CalendarService(current_store(), _settings).list_events(days_ahead=days_ahead)
+        return CalendarService(current_store(), _settings).list_events(
+            days_ahead=days_ahead,
+            include_google=False,
+        )
 
     @app.get("/scheduled", dependencies=[Depends(verify_api_key)])
     def list_scheduled() -> list[dict[str, Any]]:
@@ -317,16 +332,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
-
-
 def main() -> None:
     import uvicorn
 
     settings = get_settings()
     uvicorn.run(
-        "src.interfaces.api:app",
+        "src.interfaces.api:create_app",
         host=settings.api_host,
         port=settings.api_port,
         reload=False,
+        factory=True,
     )

@@ -5,7 +5,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from src.core.approval import RiskLevel
-from src.core.types import ToolResult
+from src.core.types import DataClassification, ToolResult
 from src.tools.base import Tool
 
 
@@ -24,6 +24,7 @@ class GetTimeTool(Tool):
         "required": [],
     }
     risk_level = RiskLevel.READ_ONLY
+    output_classification = DataClassification.PUBLIC
 
     async def execute(self, **kwargs: Any) -> ToolResult:
         tz_name = kwargs.get("timezone", "Asia/Ho_Chi_Minh")

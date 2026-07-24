@@ -11,10 +11,11 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
 
-from src.config.settings import get_settings
+from src.config.settings import get_settings, require_loopback_host
 from src.core.approval import ToolExecutionPolicy
 from src.core.bootstrap import bootstrap
 from src.core.diagnostics import CheckStatus, check_local_ollama, inspect_configuration
+from src.core.types import SessionMode
 from src.tools.registry import create_default_registry, create_services, create_store
 
 app = typer.Typer(name="tro-li", help="Trợ lý cá nhân AI Agent")
@@ -65,16 +66,33 @@ def _require_llm() -> None:
 
 
 @app.command()
-def chat() -> None:
+def chat(
+    mode: SessionMode = typer.Option(
+        SessionMode.LOCAL_ASSISTANT,
+        "--mode",
+        help="Chế độ phiên: local_assistant hoặc public_research.",
+    ),
+) -> None:
     """Bắt đầu phiên chat với trợ lý."""
     _require_llm()
     settings = get_settings()
 
     async def run_chat() -> None:
-        agent, scheduler = await bootstrap(settings)
+        root_agent, scheduler = await bootstrap(settings)
+        # Keep interactive conversation state separate from the scheduler's root agent.
+        agent = root_agent.fork_session("cli")
+        mode_notice = (
+            "LOCAL_ASSISTANT: dữ liệu ở lại luồng local; external tools bị chặn."
+            if mode == SessionMode.LOCAL_ASSISTANT
+            else (
+                "PUBLIC_RESEARCH: chỉ nhập dữ liệu đã được phép gửi ra ngoài; "
+                "không dùng file công ty hoặc dữ liệu khách hàng."
+            )
+        )
         console.print(
             Panel(
-                f"Xin chào! Tôi là {settings.agent_name}. Gõ 'exit' hoặc 'quit' để thoát.",
+                f"Xin chào! Tôi là {settings.agent_name}. "
+                f"Gõ 'exit' hoặc 'quit' để thoát.\n\n{mode_notice}",
                 title="Trợ Lý Cá Nhân",
                 border_style="blue",
             )
@@ -94,14 +112,19 @@ def chat() -> None:
                     break
 
                 with console.status("[bold blue]Đang suy nghĩ...[/bold blue]"):
-                    response = await agent.run(user_input)
+                    response = await agent.run(user_input, session_mode=mode)
                 response = await _resolve_pending_approvals(agent, response)
 
                 console.print("\n[bold blue]Trợ lý:[/bold blue]")
                 console.print(Markdown(response))
         finally:
-            await scheduler.stop()
-            await agent.close()
+            try:
+                await scheduler.stop()
+            finally:
+                try:
+                    await agent.close()
+                finally:
+                    await root_agent.close()
 
     asyncio.run(run_chat())
 
@@ -114,11 +137,16 @@ def serve(
     """Chạy REST API server."""
     _require_llm()
     settings = get_settings()
+    try:
+        effective_host = require_loopback_host(host or settings.api_host)
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="--host") from None
     uvicorn.run(
-        "src.interfaces.api:app",
-        host=host or settings.api_host,
+        "src.interfaces.api:create_app",
+        host=effective_host,
         port=port or settings.api_port,
         reload=False,
+        factory=True,
     )
 
 

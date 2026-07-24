@@ -114,6 +114,15 @@ LLM_MODEL=gpt-4o-mini
 EMBEDDING_MODEL=text-embedding-3-small
 ```
 
+Model remote chỉ xử lý session `public_research`, được tạo rõ ràng bằng
+`chat --mode public_research` hoặc field API/dashboard tương ứng.
+`local_assistant` sẽ reject trước khi gửi input tới model remote. Không dùng
+public research cho file công ty, dữ liệu khách hàng hoặc nội dung chưa được
+phép rời máy.
+
+Với Ollama loopback, transport bỏ qua proxy trong environment và không theo
+HTTP redirect để request local không bị chuyển tiếp ngoài ý muốn.
+
 ---
 
 ## Xử lý lỗi thường gặp
@@ -143,4 +152,5 @@ EMBEDDING_MODEL=text-embedding-3-small
     OpenAI: OpenAI client mặc định
 ```
 
-Chỉ cần đổi `.env`, không sửa code khi chuyển giữa local và cloud.
+Không cần sửa code khi chuyển provider, nhưng vẫn phải tạo session
+`public_research` rõ ràng cho cloud. Session mode không đổi được giữa hội thoại.

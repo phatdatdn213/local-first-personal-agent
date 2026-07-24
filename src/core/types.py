@@ -21,6 +21,19 @@ class DataClassification(str, Enum):
     LOCAL_ONLY = "local_only"
 
 
+class SessionMode(str, Enum):
+    """Fixed trust boundary for one conversation session."""
+
+    LOCAL_ASSISTANT = "local_assistant"
+    PUBLIC_RESEARCH = "public_research"
+
+    @property
+    def baseline_classification(self) -> DataClassification:
+        if self is SessionMode.PUBLIC_RESEARCH:
+            return DataClassification.PUBLIC
+        return DataClassification.LOCAL_ONLY
+
+
 @dataclass
 class ToolCall:
     id: str
@@ -92,3 +105,5 @@ class AgentInteractionResult:
     pending_approvals: tuple[dict[str, Any], ...]
     run_id: str
     trace_id: str
+    session_mode: SessionMode
+    effective_classification: DataClassification

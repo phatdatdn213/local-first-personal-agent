@@ -18,6 +18,7 @@ from src.mcp.config import (
     MCPServerConfig,
     is_safe_mcp_identifier,
     is_trusted_builtin_mcp_config,
+    trusted_builtin_mcp_profile,
 )
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,7 @@ class MCPToolInfo:
     description: str
     input_schema: dict[str, Any]
     config_fingerprint: str
+    policy_profile: str | None = None
 
 
 def _tool_full_name(server_name: str, tool_name: str) -> str:
@@ -134,6 +136,7 @@ class MCPConnection:
                 description=t.description or "",
                 input_schema=t.inputSchema or {"type": "object", "properties": {}},
                 config_fingerprint=self.config.fingerprint,
+                policy_profile=trusted_builtin_mcp_profile(self.config, t.name),
             )
             for t in response.tools[:MCP_MAX_TOOLS_PER_SERVER]
             if (
@@ -219,6 +222,17 @@ class MCPClientManager:
             for tool in conn.tools:
                 if _tool_full_name(conn.config.name, tool.name) == full_name:
                     return conn, tool.name
+        return None
+
+    def verified_policy_profile(self, info: MCPToolInfo) -> str | None:
+        """Return a profile only for the exact tool object from a trusted live connection."""
+
+        for conn in self._connections.values():
+            if (
+                any(candidate is info for candidate in conn.tools)
+                and info.config_fingerprint == conn.config.fingerprint
+            ):
+                return trusted_builtin_mcp_profile(conn.config, info.name)
         return None
 
     @staticmethod

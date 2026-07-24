@@ -153,7 +153,11 @@ async def check_local_ollama(settings: Settings) -> DiagnosticCheck:
         )
     models_url = settings.ollama_base_url.rstrip("/") + "/models"
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(
+            timeout=5.0,
+            trust_env=False,
+            follow_redirects=False,
+        ) as client:
             response = await client.get(models_url)
             response.raise_for_status()
             payload = response.json()

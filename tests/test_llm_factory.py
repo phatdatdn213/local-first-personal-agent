@@ -1,5 +1,7 @@
 """Tests for LLM factory."""
 
+from typing import Any
+
 import pytest
 
 from src.config.settings import Settings
@@ -23,6 +25,64 @@ def test_ollama_provider():
     emb = create_embedding_provider(settings)
     assert emb._base_url == "http://localhost:11434/v1"
     assert emb._model == "nomic-embed-text"
+
+
+def test_ollama_never_reuses_cloud_api_key() -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_provider="ollama",
+        openai_api_key="CLOUD-SECRET-MUST-NOT-REACH-LOCAL-PROCESS",
+    )
+
+    llm = create_llm_provider(settings)
+    embedding = create_embedding_provider(settings)
+
+    assert llm._api_key == "ollama"
+    assert embedding._api_key == "ollama"
+
+
+def test_loopback_provider_transport_disables_proxy_and_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    http_calls: list[dict[str, Any]] = []
+    sdk_calls: list[dict[str, Any]] = []
+    client_marker = object()
+
+    def fake_http_client(**kwargs: Any) -> object:
+        http_calls.append(kwargs)
+        return client_marker
+
+    class FakeAsyncOpenAI:
+        def __init__(self, **kwargs: Any) -> None:
+            sdk_calls.append(kwargs)
+
+    monkeypatch.setattr("src.llm.transport.httpx.AsyncClient", fake_http_client)
+    monkeypatch.setattr("src.llm.openai.AsyncOpenAI", FakeAsyncOpenAI)
+    monkeypatch.setattr("src.llm.embeddings.AsyncOpenAI", FakeAsyncOpenAI)
+    base_url = "http://localhost:11434/v1"
+
+    llm = create_llm_provider(
+        Settings(
+            _env_file=None,
+            llm_provider="ollama",
+            ollama_base_url=base_url,
+        )
+    )
+    embedding = create_embedding_provider(
+        Settings(
+            _env_file=None,
+            llm_provider="ollama",
+            ollama_base_url=base_url,
+        )
+    )
+
+    llm._get_client()
+    embedding._get_client()
+
+    assert len(http_calls) == 2
+    assert all(call["trust_env"] is False for call in http_calls)
+    assert all(call["follow_redirects"] is False for call in http_calls)
+    assert all(call["http_client"] is client_marker for call in sdk_calls)
 
 
 def test_openai_provider():

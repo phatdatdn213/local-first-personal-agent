@@ -14,7 +14,7 @@ from pathlib import Path
 from threading import RLock
 from typing import Any, Protocol
 
-from src.core.types import DataClassification, ToolCall
+from src.core.types import DataClassification, SessionMode, ToolCall
 
 
 class RiskLevel(str, Enum):
@@ -268,8 +268,9 @@ class ToolExecutionPolicy:
         self,
         tool: PolicyTool,
         arguments: dict[str, Any],
-        context_classification: DataClassification = DataClassification.PUBLIC,
+        context_classification: DataClassification | None = None,
         origin: str = "interactive",
+        session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT,
     ) -> PolicyDecision:
         with self._lock:
             if self._grants_path:
@@ -279,6 +280,7 @@ class ToolExecutionPolicy:
                 arguments,
                 context_classification=context_classification,
                 origin=origin,
+                session_mode=session_mode,
             )
 
     def _evaluate_locked(
@@ -286,11 +288,73 @@ class ToolExecutionPolicy:
         tool: PolicyTool,
         arguments: dict[str, Any],
         *,
-        context_classification: DataClassification,
+        context_classification: DataClassification | None,
         origin: str,
+        session_mode: SessionMode,
     ) -> PolicyDecision:
         risk = tool.risk_for(arguments)
         scope = tool.approval_scope(arguments)
+        if not isinstance(risk, RiskLevel):
+            risk = RiskLevel.UNKNOWN
+        if not isinstance(scope, str) or not scope or len(scope) > 512:
+            scope = "invalid"
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Approval scope không hợp lệ.",
+            )
+        sends_data_external = tool.sends_data_external(arguments)
+        if not isinstance(sends_data_external, bool):
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Khai báo data egress của tool không hợp lệ.",
+            )
+        if risk == RiskLevel.EXTERNAL:
+            sends_data_external = True
+        if sends_data_external and risk == RiskLevel.READ_ONLY:
+            risk = RiskLevel.EXTERNAL
+
+        if not isinstance(session_mode, SessionMode):
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Session mode không hợp lệ.",
+            )
+
+        if context_classification is None:
+            context_classification = session_mode.baseline_classification
+        elif not isinstance(context_classification, DataClassification):
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Data classification không hợp lệ.",
+            )
+        if session_mode == SessionMode.LOCAL_ASSISTANT:
+            context_classification = DataClassification.LOCAL_ONLY
+
+        if not isinstance(tool.output_classification, DataClassification):
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Tool chưa khai báo output classification hợp lệ.",
+            )
+
+        if (
+            session_mode == SessionMode.PUBLIC_RESEARCH
+            and tool.output_classification == DataClassification.LOCAL_ONLY
+        ):
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Public research không được truy cập dữ liệu local-only.",
+            )
 
         if self._remote_model and tool.output_classification == DataClassification.LOCAL_ONLY:
             return PolicyDecision(
@@ -300,9 +364,7 @@ class ToolExecutionPolicy:
                 reason="Model remote không được truy cập dữ liệu local-only.",
             )
 
-        if context_classification == DataClassification.LOCAL_ONLY and tool.sends_data_external(
-            arguments
-        ):
+        if context_classification == DataClassification.LOCAL_ONLY and sends_data_external:
             return PolicyDecision(
                 outcome=PolicyOutcome.DENY,
                 risk=risk,

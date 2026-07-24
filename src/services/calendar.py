@@ -80,7 +80,12 @@ class CalendarService:
 
         return result
 
-    def list_events(self, days_ahead: int = 7) -> list[dict[str, Any]]:
+    def list_events(
+        self,
+        days_ahead: int = 7,
+        *,
+        include_google: bool = True,
+    ) -> list[dict[str, Any]]:
         now = datetime.now(timezone.utc)
         end = now + timedelta(days=days_ahead)
         local = self._store.list_calendar_events(
@@ -88,7 +93,7 @@ class CalendarService:
             start_to=end.isoformat(),
         )
 
-        google = self._get_google()
+        google = self._get_google() if include_google else None
         if google:
             try:
                 google_events = google.list_events(

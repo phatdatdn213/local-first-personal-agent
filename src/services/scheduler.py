@@ -15,6 +15,7 @@ from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from src.config.settings import Settings
+from src.core.types import DataClassification, SessionMode
 from src.memory.store import DataStore
 from src.services.scheduler_receipts import SchedulerReceiptStore
 
@@ -263,6 +264,8 @@ class SchedulerService:
         *,
         approval_id: str,
         approval_origin: str,
+        session_mode: SessionMode,
+        data_classification: DataClassification,
     ) -> int:
         cron_expr = cron
         if daily_at and not cron_expr:
@@ -291,6 +294,8 @@ class SchedulerService:
                 task,
                 approval_id=approval_id,
                 origin=approval_origin,
+                session_mode=session_mode,
+                data_classification=data_classification,
             )
             self.schedule_task(task_id, title, prompt, run_at, cron_expr, channel)
         except Exception:

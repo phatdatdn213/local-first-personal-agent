@@ -16,8 +16,12 @@ Các thay đổi chính:
 - Tool-call ID sai/trùng và cùng side effect/egress với canonical,
   tool-normalized arguments trong một run bị chặn; action bị timeout/lỗi không
   được tự retry trong run đó.
-- API có session tách biệt, TTL, giới hạn số lượng, response snapshot atomic và
-  session-scoped approval.
+- API có session tách biệt, TTL, giới hạn số lượng, response snapshot atomic,
+  session-scoped approval và session mode cố định. `local_assistant` là mặc
+  định; `public_research` phải được chọn rõ ràng.
+- Public research không nạp profile, memory, rules, skills hoặc file local và
+  không được gọi tool trả dữ liệu `LOCAL_ONLY`. Approval không đổi mode hoặc
+  declassify dữ liệu.
 - Trace ID/run ID dùng metadata allowlist; prompt, arguments, output, body và
   exception message không được ghi log.
 - Scheduler claim task bằng compare-and-set trong SQLite, chống concurrent
@@ -41,7 +45,12 @@ Các thay đổi chính:
 | One-shot scheduler crash | Không tự replay; chuyển sang trạng thái cần kiểm tra |
 | Cron failure | Trở lại pending cho occurrence sau; dedupe theo phút |
 | Task thiếu/sai approval receipt | Chuyển `blocked`, không chạy notifier/agent |
+| Scheduler receipt v1 chưa có nhãn dữ liệu | Chuyển `blocked`; chỉ receipt v2 public được restore |
+| Scheduled agent output không còn `PUBLIC` | Dừng trước notifier |
 | Session hết TTL | Pending in-memory bị hủy cùng session |
+| `local_assistant` với model remote | Reject trước khi lưu input hoặc gọi model |
+| Đổi mode trong session đang có | Reject; yêu cầu tạo session mới |
+| Public research yêu cầu local context/tool | Không nạp context; tool bị hard-deny |
 
 Scheduler hiện cung cấp **at-most-once**, không phải exactly-once. Exactly-once
 cần transactional outbox hoặc idempotency key từ notifier/provider và có thể
@@ -60,8 +69,8 @@ pytest -q
 python -m pip check
 ```
 
-Kết quả cuối sau MCP follow-up: **181 tests passed**, Ruff sạch, Mypy sạch
-trên 60 source files và `pip check` không có broken requirement. Còn một
+Kết quả cuối sau session-boundary hardening: **217 tests passed**, Ruff sạch,
+Mypy sạch trên 61 source files và `pip check` không có broken requirement. Còn một
 `StarletteDeprecationWarning` từ tổ hợp TestClient/httpx hiện tại; không ảnh
 hưởng kết quả test nhưng cần theo dõi khi nâng dependency.
 
@@ -77,13 +86,19 @@ read-only qua stdio.
 3. Khi muốn kiểm tra Ollama loopback, chạy
    `python -m src.interfaces.cli doctor --live`.
 4. Chạy bộ verification ở trên.
-5. Chạy CLI chat trước, kiểm tra một read-only tool, một local-write approval,
-   reject và approve-once. Chỉ kiểm tra always-allow nếu pending action công
-   khai `allow_always=true` kèm persistent scope/revision cụ thể.
-6. Sau đó mới chạy API/dashboard với `API_KEY` và xác nhận hai tab có session
-   khác nhau.
-7. Giữ `SCHEDULER_RESTORE_PENDING=false` cho tới khi review task cũ. Khi bật,
-   task cũ thiếu receipt sẽ bị `blocked`; kiểm tra qua API/dashboard `scheduled`.
+5. Chạy CLI chat mặc định `local_assistant`, kiểm tra một read-only tool, một
+   local-write approval, reject và approve-once. Xác nhận external tool bị
+   hard-deny. Chỉ kiểm tra always-allow nếu pending action công khai
+   `allow_always=true` kèm persistent scope/revision cụ thể.
+6. Tạo CLI session mới với `--mode public_research`; chỉ dùng prompt tổng hợp
+   public, xác nhận local context không được nạp và local-only tool bị deny.
+7. Sau đó mới chạy API/dashboard với `API_KEY`, xác nhận hai tab có session
+   khác nhau, mode mặc định local và selector bị khóa sau request đầu.
+8. Với Telegram, chỉ smoke `/public <prompt tổng hợp>`; text thường phải trả
+   cảnh báo và không gọi agent.
+9. Giữ `SCHEDULER_RESTORE_PENDING=false` cho tới khi review task cũ. Khi bật,
+   task cũ thiếu receipt hoặc chỉ có receipt v1 sẽ bị `blocked`; kiểm tra qua
+   API/dashboard `scheduled`.
 
 ## Rollback
 
@@ -100,6 +115,10 @@ read-only qua stdio.
 - Live MCP allowlist/approval với built-in local read-only server.
 - Chuẩn hóa alias/tag `:latest` trong `doctor --live` để tránh warning giả.
 - Cấu hình API key local trong file `.env` được Git ignore.
+- Session mode cố định `local_assistant`/`public_research` trên core, CLI, API,
+  dashboard và Telegram.
+- Scheduler receipt v2 khóa provenance public; scheduled agent dùng session
+  public riêng và notifier fail-closed theo classification.
 
 ## Chưa hoàn tất / cần xác nhận riêng
 

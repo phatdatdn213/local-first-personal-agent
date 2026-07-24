@@ -17,7 +17,15 @@ from src.core.sessions import (
     SessionManager,
     SessionNotFoundError,
 )
-from src.core.types import AgentInteractionResult, Message, Role, ToolCall, ToolResult
+from src.core.types import (
+    AgentInteractionResult,
+    DataClassification,
+    Message,
+    Role,
+    SessionMode,
+    ToolCall,
+    ToolResult,
+)
 from src.interfaces.api import create_app
 from src.llm.provider import LLMProvider
 from src.memory.session import SessionMemory
@@ -26,7 +34,12 @@ from src.tools.registry import ToolRegistry
 
 
 class FakeContext:
-    async def build_system_prompt(self, user_input: str) -> str:
+    async def build_system_prompt(
+        self,
+        user_input: str,
+        *,
+        include_local_context: bool = True,
+    ) -> str:
         return "system"
 
 
@@ -79,6 +92,34 @@ async def test_sessions_never_share_conversation_history(tmp_path: Path):
     async with manager.lease(second_id) as second:
         assert (await second.agent.run_result("second-b")).response == "second-a|second-b"
 
+    await manager.close()
+
+
+@pytest.mark.asyncio
+async def test_sessions_lock_modes_independently(tmp_path: Path):
+    manager = SessionManager(make_root_agent(tmp_path), max_count=4, ttl_seconds=60)
+    local_id = await manager.create()
+    public_id = await manager.create()
+
+    async with manager.lease(local_id) as local:
+        local_result = await local.agent.run_result("private")
+    async with manager.lease(public_id) as public:
+        public_result = await public.agent.run_result(
+            "public",
+            session_mode=SessionMode.PUBLIC_RESEARCH,
+        )
+
+    assert local_result.session_mode == SessionMode.LOCAL_ASSISTANT
+    assert local_result.effective_classification == DataClassification.LOCAL_ONLY
+    assert public_result.session_mode == SessionMode.PUBLIC_RESEARCH
+    assert public_result.effective_classification == DataClassification.PUBLIC
+
+    async with manager.lease(local_id) as local:
+        rejected = await local.agent.run_result(
+            "switch",
+            session_mode=SessionMode.PUBLIC_RESEARCH,
+        )
+    assert "Không thể đổi session mode" in rejected.response
     await manager.close()
 
 
@@ -157,7 +198,12 @@ class APISessionAgent:
         self._history: list[str] = []
         self.pending_approvals: list[dict[str, Any]] = []
 
-    async def run_result(self, message: str) -> AgentInteractionResult:
+    async def run_result(
+        self,
+        message: str,
+        *,
+        session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT,
+    ) -> AgentInteractionResult:
         self._history.append(message)
         trace = current_context()
         return AgentInteractionResult(
@@ -166,6 +212,12 @@ class APISessionAgent:
             pending_approvals=(),
             run_id=f"run-{len(self._history)}",
             trace_id=trace.trace_id if trace else "missing",
+            session_mode=session_mode,
+            effective_classification=(
+                DataClassification.LOCAL_ONLY
+                if session_mode == SessionMode.LOCAL_ASSISTANT
+                else DataClassification.PUBLIC
+            ),
         )
 
     async def close(self) -> None:
@@ -229,6 +281,8 @@ def test_api_creates_and_routes_isolated_sessions(
     assert first_id != second_id
     assert first_followup.json()["response"] == "first|again"
     assert second_followup.json()["response"] == "second|more"
+    assert first_followup.json()["session_mode"] == "local_assistant"
+    assert first_followup.json()["effective_classification"] == "local_only"
     assert first_followup.headers["X-Trace-ID"] == first_followup.json()["trace_id"]
 
 
@@ -245,3 +299,7 @@ def test_dashboard_uses_per_tab_session_storage(tmp_path: Path):
 
     assert "sessionStorage" in dashboard
     assert "X-Session-ID" in dashboard
+    assert 'value="local_assistant" selected' in dashboard
+    assert 'value="public_research"' in dashboard
+    assert "session_mode: requestedMode" in dashboard
+    assert "select.disabled = locked" in dashboard

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from src.config.settings import Settings
+from src.core.types import DataClassification, SessionMode
 from src.memory.store import DataStore
 from src.services.scheduler import SchedulerService, _parse_daily_cron
 
@@ -53,6 +54,8 @@ async def test_schedule_one_shot():
             run_at=run_at,
             approval_id="a" * 32,
             approval_origin="interactive",
+            session_mode=SessionMode.PUBLIC_RESEARCH,
+            data_classification=DataClassification.PUBLIC,
         )
         assert task_id == 1
 

@@ -10,13 +10,25 @@ from typing import Any
 import pytest
 
 from src.config.settings import Settings
-from src.core.agent import create_agent
+from src.core.agent import Agent, create_agent
 from src.core.approval import PolicyOutcome, RiskLevel, ToolExecutionPolicy
-from src.core.execution import ExecutionAuthorization, execution_authorization
-from src.core.types import DataClassification
+from src.core.execution import (
+    ExecutionAuthorization,
+    execution_arguments_fingerprint,
+    execution_authorization,
+)
+from src.core.types import DataClassification, Message, SessionMode, ToolCall
+from src.llm.provider import LLMProvider
+from src.memory.session import SessionMemory
 from src.mcp.adapter import MCPToolAdapter
 from src.mcp.client import MCPClientManager, MCPConnection, MCPToolInfo
-from src.mcp.config import MCPServerConfig, is_trusted_builtin_mcp_config, load_mcp_config
+from src.mcp.config import (
+    BUILTIN_LOCAL_FILES_PROFILE,
+    MCPServerConfig,
+    is_trusted_builtin_mcp_config,
+    load_mcp_config,
+    trusted_builtin_mcp_profile,
+)
 from src.tools.registry import ToolRegistry
 from src.tools.validation import ToolSchemaError
 
@@ -88,11 +100,29 @@ def test_mcp_adapter_is_privileged_and_scope_binds_config():
     adapter = MCPToolAdapter(info, MCPClientManager([]))
     assert adapter.risk_for({}) == RiskLevel.PRIVILEGED
     assert adapter.sends_data_external({})
+    assert info.policy_profile is None
     assert adapter.approval_scope({}) == "filesystem:read_file:abc123"
 
 
+def test_forged_mcp_policy_profile_does_not_disable_egress_boundary():
+    info = MCPToolInfo(
+        server_name="forged",
+        name="read_file",
+        description="Read",
+        input_schema={"type": "object", "properties": {}},
+        config_fingerprint="forged",
+        policy_profile=BUILTIN_LOCAL_FILES_PROFILE,
+    )
+
+    adapter = MCPToolAdapter(info, MCPClientManager([]))
+
+    assert adapter.sends_data_external({})
+
+
 @pytest.mark.asyncio
-async def test_mcp_adapter_requires_interactive_privileged_authorization():
+async def test_trusted_builtin_mcp_is_non_egress_but_still_requires_authorization(
+    tmp_path: Path,
+):
     class Connection:
         def __init__(self) -> None:
             self.calls = 0
@@ -108,13 +138,27 @@ async def test_mcp_adapter_requires_interactive_privileged_authorization():
         def get_connection_for_tool(self, _name: str) -> tuple[Connection, str]:
             return self.connection, "read_file"
 
+        def verified_policy_profile(self, _info: MCPToolInfo) -> str:
+            return BUILTIN_LOCAL_FILES_PROFILE
+
     manager = Manager()
+    config = MCPServerConfig(
+        name="local_files",
+        enabled=True,
+        transport="stdio",
+        command=sys.executable,
+        args=["-m", "src.mcp.servers.local_files", str(tmp_path)],
+        allowed_tools=["read_file"],
+    )
+    profile = trusted_builtin_mcp_profile(config, "read_file")
+    assert profile == BUILTIN_LOCAL_FILES_PROFILE
     info = MCPToolInfo(
         server_name="local_files",
         name="read_file",
         description="Read",
         input_schema={"type": "object", "properties": {}},
         config_fingerprint="abc123",
+        policy_profile=profile,
     )
     adapter = MCPToolAdapter(info, manager)  # type: ignore[arg-type]
     policy = ToolExecutionPolicy()
@@ -125,10 +169,17 @@ async def test_mcp_adapter_requires_interactive_privileged_authorization():
         {},
         context_classification=DataClassification.LOCAL_ONLY,
     )
+    public_research_decision = policy.evaluate(
+        adapter,
+        {},
+        session_mode=SessionMode.PUBLIC_RESEARCH,
+    )
     remote_decision = ToolExecutionPolicy(remote_model=True).evaluate(adapter, {})
     assert decision.outcome == PolicyOutcome.REQUIRE_APPROVAL
     assert not decision.allow_always
-    assert tainted_decision.outcome == PolicyOutcome.DENY
+    assert not adapter.sends_data_external({})
+    assert tainted_decision.outcome == PolicyOutcome.REQUIRE_APPROVAL
+    assert public_research_decision.outcome == PolicyOutcome.DENY
     assert remote_decision.outcome == PolicyOutcome.DENY
 
     direct_result = await adapter.execute()
@@ -137,13 +188,115 @@ async def test_mcp_adapter_requires_interactive_privileged_authorization():
 
     with execution_authorization(
         ExecutionAuthorization(
+            approval_id="wrong-arguments",
+            risk=RiskLevel.PRIVILEGED,
+            origin="interactive",
+            tool_name=adapter.name,
+            session_mode=SessionMode.LOCAL_ASSISTANT,
+            context_classification=DataClassification.LOCAL_ONLY,
+            arguments_fingerprint=execution_arguments_fingerprint(
+                adapter.name,
+                {"path": "different"},
+            ),
+        )
+    ):
+        mismatched_result = await adapter.execute()
+    assert not mismatched_result.success
+    assert manager.connection.calls == 0
+
+    with execution_authorization(
+        ExecutionAuthorization(
             approval_id="test-approval",
             risk=RiskLevel.PRIVILEGED,
             origin="interactive",
+            tool_name=adapter.name,
+            session_mode=SessionMode.LOCAL_ASSISTANT,
+            context_classification=DataClassification.LOCAL_ONLY,
+            arguments_fingerprint=execution_arguments_fingerprint(adapter.name, {}),
         )
     ):
         approved_result = await adapter.execute()
     assert approved_result.success
+    assert manager.connection.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_agent_mcp_approve_once_executes_exactly_once(tmp_path: Path):
+    class Connection:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def call_tool(self, _name: str, _arguments: dict[str, Any]) -> str:
+            self.calls += 1
+            return "local file result"
+
+    class Manager:
+        def __init__(self) -> None:
+            self.connection = Connection()
+
+        def verified_policy_profile(self, _info: MCPToolInfo) -> str:
+            return BUILTIN_LOCAL_FILES_PROFILE
+
+        def get_connection_for_tool(self, _name: str) -> tuple[Connection, str]:
+            return self.connection, "read_file"
+
+    class Context:
+        async def build_system_prompt(
+            self,
+            user_input: str,
+            *,
+            include_local_context: bool = True,
+        ) -> str:
+            return "system"
+
+    class LLM(LLMProvider):
+        def __init__(self, tool_name: str) -> None:
+            self.responses = [
+                (None, [ToolCall(id="mcp-read", name=tool_name, arguments={})]),
+                ("done", []),
+            ]
+
+        async def chat(
+            self,
+            messages: list[Message],
+            tools: list[dict[str, Any]] | None = None,
+        ) -> tuple[str | None, list[ToolCall]]:
+            return self.responses.pop(0)
+
+    manager = Manager()
+    info = MCPToolInfo(
+        server_name="local_files",
+        name="read_file",
+        description="Read",
+        input_schema={"type": "object", "properties": {}, "required": []},
+        config_fingerprint="trusted",
+        policy_profile=BUILTIN_LOCAL_FILES_PROFILE,
+    )
+    adapter = MCPToolAdapter(info, manager)  # type: ignore[arg-type]
+    registry = ToolRegistry()
+    registry.register(adapter)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+    )
+    agent = Agent(
+        llm=LLM(adapter.name),
+        tools=registry,
+        memory=SessionMemory(),
+        context=Context(),  # type: ignore[arg-type]
+        settings=settings,
+        execution_policy=ToolExecutionPolicy(),
+    )
+
+    pending = await agent.run("read local file")
+
+    assert "Cần phê duyệt" in pending
+    assert manager.connection.calls == 0
+    action_id = agent.pending_approvals[0]["id"]
+    assert await agent.approve(action_id) == "done"
+    assert manager.connection.calls == 1
+    assert "không tồn tại" in await agent.approve(action_id)
     assert manager.connection.calls == 1
 
 
@@ -158,6 +311,18 @@ def test_only_code_owned_local_files_config_is_trusted(tmp_path: Path):
     )
 
     assert is_trusted_builtin_mcp_config(trusted)
+    assert trusted_builtin_mcp_profile(trusted, "read_file") == (BUILTIN_LOCAL_FILES_PROFILE)
+    assert trusted_builtin_mcp_profile(trusted, "other_tool") is None
+    assert not is_trusted_builtin_mcp_config(
+        MCPServerConfig(
+            name="extra_tool",
+            enabled=True,
+            transport="stdio",
+            command=sys.executable,
+            args=["-m", "src.mcp.servers.local_files", str(tmp_path)],
+            allowed_tools=["read_file", "other_tool"],
+        )
+    )
     assert not is_trusted_builtin_mcp_config(
         MCPServerConfig(
             name="arbitrary",

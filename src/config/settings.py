@@ -5,8 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def require_loopback_host(host: str) -> str:
+    if not isinstance(host, str) or host.lower() not in LOOPBACK_HOSTS:
+        raise ValueError("API host phải là localhost, 127.0.0.1 hoặc ::1.")
+    return host
 
 
 class Settings(BaseSettings):
@@ -67,6 +75,11 @@ class Settings(BaseSettings):
     scheduler_receipts_path: Path | None = None
     scheduler_execution_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
 
+    @field_validator("api_host")
+    @classmethod
+    def validate_api_host(cls, value: str) -> str:
+        return require_loopback_host(value)
+
     @model_validator(mode="after")
     def validate_retry_delays(self) -> Settings:
         if self.llm_retry_max_delay_seconds < self.llm_retry_base_delay_seconds:
@@ -108,7 +121,7 @@ class Settings(BaseSettings):
         if self.llm_provider != "ollama":
             return False
         hostname = urlparse(self.ollama_base_url).hostname
-        return hostname in {"localhost", "127.0.0.1", "::1"}
+        return hostname in LOOPBACK_HOSTS
 
     @property
     def allowed_read_roots(self) -> list[Path]:
