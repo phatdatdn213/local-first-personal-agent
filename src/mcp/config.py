@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
@@ -13,6 +14,7 @@ MCP_CONFIG_MAX_BYTES = 256 * 1024
 MCP_MAX_SERVERS = 32
 MCP_MAX_LIST_ITEMS = 128
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+_BUILTIN_LOCAL_FILES_MODULE = "src.mcp.servers.local_files"
 
 
 def is_safe_mcp_identifier(value: str) -> bool:
@@ -42,6 +44,35 @@ class MCPServerConfig:
         }
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
         return hashlib.sha256(encoded).hexdigest()[:16]
+
+
+def is_trusted_builtin_mcp_config(config: MCPServerConfig) -> bool:
+    """Allow bootstrap only for the code-owned, read-only MCP server."""
+
+    if (
+        config.transport != "stdio"
+        or not config.command
+        or config.env
+        or len(config.args) != 3
+        or config.args[:2] != ["-m", _BUILTIN_LOCAL_FILES_MODULE]
+    ):
+        return False
+
+    command = Path(config.command)
+    root = Path(config.args[2])
+    if not command.is_absolute() or not root.is_absolute():
+        return False
+    try:
+        trusted_python = Path(sys.executable).resolve(strict=True)
+        configured_python = command.resolve(strict=True)
+        configured_root = root.resolve(strict=True)
+    except (OSError, RuntimeError):
+        return False
+    return (
+        configured_python == trusted_python
+        and configured_root.is_dir()
+        and configured_root.parent != configured_root
+    )
 
 
 def load_mcp_config(path: Path) -> list[MCPServerConfig]:

@@ -47,8 +47,8 @@ class ReadFileTool(Tool):
         self._allowed_roots = tuple(root.resolve() for root in roots)
 
     async def execute(self, **kwargs: Any) -> ToolResult:
-        path_str = str(kwargs.get("path", "")).strip()
-        if not path_str:
+        path_str = str(kwargs.get("path", ""))
+        if not path_str.strip():
             return ToolResult(success=False, output="", error="Đường dẫn không hợp lệ.")
 
         lexical_path = Path(path_str)

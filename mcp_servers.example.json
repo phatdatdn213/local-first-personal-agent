@@ -1,10 +1,14 @@
 {
   "mcpServers": {
-    "filesystem": {
+    "local_files": {
       "enabled": false,
       "transport": "stdio",
-      "command": "/absolute/path/to/mcp-filesystem-server",
-      "args": ["/absolute/path/to/approved/workspace"],
+      "command": "/absolute/path/to/project/.venv/bin/python",
+      "args": [
+        "-m",
+        "src.mcp.servers.local_files",
+        "/absolute/path/to/approved/workspace"
+      ],
       "allowedTools": ["read_file"]
     }
   }

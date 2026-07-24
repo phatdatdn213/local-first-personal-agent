@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from src.core.approval import RiskLevel
+from src.core.execution import current_execution_authorization
 from src.core.types import DataClassification, ToolResult
 from src.mcp.client import MCPClientManager, MCPToolInfo
 from src.tools.base import Tool
@@ -25,6 +26,17 @@ class MCPToolAdapter(Tool):
         return f"{self._info.server_name}:{self._info.name}:{self._info.config_fingerprint}"
 
     async def execute(self, **kwargs: Any) -> ToolResult:
+        authorization = current_execution_authorization()
+        if (
+            authorization is None
+            or authorization.risk != RiskLevel.PRIVILEGED
+            or authorization.origin != "interactive"
+        ):
+            return ToolResult(
+                success=False,
+                output="",
+                error="Thiếu bằng chứng approval cho MCP.",
+            )
         match = self._manager.get_connection_for_tool(self.name)
         if not match:
             return ToolResult(

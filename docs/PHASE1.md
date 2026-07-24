@@ -60,14 +60,15 @@ pytest -q
 python -m pip check
 ```
 
-Kết quả cuối của lần hardening: **157 tests passed**, Ruff sạch, Mypy sạch
-trên 58 source files và `pip check` không có broken requirement. Còn một
+Kết quả cuối sau MCP follow-up: **181 tests passed**, Ruff sạch, Mypy sạch
+trên 60 source files và `pip check` không có broken requirement. Còn một
 `StarletteDeprecationWarning` từ tổ hợp TestClient/httpx hiện tại; không ảnh
 hưởng kết quả test nhưng cần theo dõi khi nâng dependency.
 
-Không chạy migration, không kết nối MCP/Google/Telegram thật và không thay đổi
+Không chạy migration, không kết nối Google/Telegram thật và không thay đổi
 database production. Live smoke riêng đã xác nhận Ollama chat/embedding, tool
-calling và REST API bằng prompt tổng hợp cùng storage tạm.
+calling, REST API bằng prompt tổng hợp cùng storage tạm và built-in MCP
+read-only qua stdio.
 
 ## Runbook local
 
@@ -91,12 +92,16 @@ calling và REST API bằng prompt tổng hợp cùng storage tạm.
 - Dừng process trước khi rollback code.
 - Không xóa hoặc sửa `data/`; scheduler task đang `running` sẽ được xử lý theo
   cơ chế stale-claim khi restore được bật chủ động.
-- Vì repository chưa có commit baseline, nên tạo commit kiểm chứng trước khi
-  bắt đầu Phase 2 để rollback bằng Git có điểm neo rõ ràng.
+- Baseline Git đã được chốt tại commit `9e4dbe3` trước follow-up Phase 2, tạo
+  điểm rollback rõ ràng cho MCP và các thay đổi tiếp theo.
+
+## Follow-up đã hoàn tất
+
+- Live MCP allowlist/approval với built-in local read-only server.
+- Chuẩn hóa alias/tag `:latest` trong `doctor --live` để tránh warning giả.
+- Cấu hình API key local trong file `.env` được Git ignore.
 
 ## Chưa hoàn tất / cần xác nhận riêng
 
-- Live MCP allowlist/approval với một server cụ thể.
-- Chuẩn hóa alias/tag `:latest` trong `doctor --live` để tránh warning giả.
 - Durable occurrence ID/outbox cho exactly-once.
 - Backup/restore có mã hóa hoặc snapshot được kiểm thử.

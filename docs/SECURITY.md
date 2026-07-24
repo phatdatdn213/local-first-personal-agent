@@ -81,6 +81,19 @@ không phải execution permission; tool vẫn đi qua approval từng lần. Ap
 scope có fingerprint cấu hình để người dùng nhận biết config command/URL đã
 thay đổi. Server stderr bị discard, call có timeout và output cap.
 
+Server built-in `src.mcp.servers.local_files` chỉ expose `read_file` và tái sử
+dụng cùng root allowlist, denylist file nhạy cảm và giới hạn 32 KB của built-in
+tool. Đường dẫn MCP phải là relative và không được chứa thành phần `..`. Root
+được canonicalize khi server khởi động. Tool annotations do server cung cấp chỉ
+là metadata; policy không dùng chúng để bỏ qua approval.
+
+Bootstrap chỉ auto-connect built-in server này khi executable là Python hiện
+tại, module/argument khớp chính xác, root tuyệt đối tồn tại nhưng không phải
+filesystem root và config không truyền environment tùy ý. Mọi stdio command
+hoặc HTTP server khác fail-closed trước connect cho tới khi có trust record
+riêng theo fingerprint. Adapter còn yêu cầu execution receipt `PRIVILEGED` từ
+một lượt tương tác trước khi gọi MCP.
+
 ## HTTP và Telegram
 
 - API dữ liệu và approval mặc định bị tắt nếu chưa cấu hình `API_KEY`.

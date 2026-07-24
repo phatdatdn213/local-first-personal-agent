@@ -5,31 +5,26 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import os
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import dataclass
-from typing import Any, TextIO, cast
+from typing import Any, TextIO
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import TextContent
 
-from src.mcp.config import MCPServerConfig, is_safe_mcp_identifier
+from src.mcp.config import (
+    MCPServerConfig,
+    is_safe_mcp_identifier,
+    is_trusted_builtin_mcp_config,
+)
 
 logger = logging.getLogger(__name__)
 MCP_TIMEOUT_SECONDS = 30
 MCP_MAX_OUTPUT_CHARS = 32_000
 MCP_MAX_TOOLS_PER_SERVER = 128
 MCP_MAX_DESCRIPTION_CHARS = 2_000
-
-
-class _DiscardWriter:
-    """Text sink used so an MCP subprocess cannot write secrets to our stderr."""
-
-    def write(self, text: str) -> int:
-        return len(text)
-
-    def flush(self) -> None:
-        return None
 
 
 @dataclass
@@ -75,10 +70,20 @@ class MCPConnection:
         self.config = config
         self._stdio_ctx: AbstractAsyncContextManager[Any] | None = None
         self._session_ctx: AbstractAsyncContextManager[ClientSession] | None = None
+        self._errlog: TextIO | None = None
         self.session: ClientSession | None = None
         self.tools: list[MCPToolInfo] = []
 
     async def connect(self) -> None:
+        try:
+            await self._connect()
+        except BaseException:
+            cleanup = asyncio.create_task(self.disconnect())
+            with suppress(BaseException):
+                await asyncio.shield(cleanup)
+            raise
+
+    async def _connect(self) -> None:
         if self.config.transport == "stdio":
             if not self.config.command:
                 raise ValueError(f"MCP server '{self.config.name}' thiếu command")
@@ -87,9 +92,10 @@ class MCPConnection:
                 args=self.config.args,
                 env=self.config.env or None,
             )
+            self._errlog = open(os.devnull, "w", encoding="utf-8")
             stdio_ctx = stdio_client(
                 params,
-                errlog=cast(TextIO, _DiscardWriter()),
+                errlog=self._errlog,
             )
             self._stdio_ctx = stdio_ctx
             async with asyncio.timeout(MCP_TIMEOUT_SECONDS):
@@ -161,6 +167,10 @@ class MCPConnection:
                 async with asyncio.timeout(MCP_TIMEOUT_SECONDS):
                     await self._stdio_ctx.__aexit__(None, None, None)
             self._stdio_ctx = None
+        if self._errlog:
+            with suppress(Exception):
+                self._errlog.close()
+            self._errlog = None
 
 
 class MCPClientManager:
@@ -178,6 +188,12 @@ class MCPClientManager:
     async def connect_all(self) -> None:
         for cfg in self._configs:
             if not cfg.enabled or not cfg.allowed_tools:
+                continue
+            if not is_trusted_builtin_mcp_config(cfg):
+                logger.warning(
+                    "MCP connect blocked untrusted server_ref=%s",
+                    cfg.fingerprint,
+                )
                 continue
             conn = MCPConnection(cfg)
             try:

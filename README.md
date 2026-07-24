@@ -11,8 +11,9 @@ Kết quả Phase 1 và runbook: [docs/PHASE1.md](docs/PHASE1.md).
 - **Phase 1:** core end-to-end có timeout/retry hữu hạn, validation tool strict,
   session API tách biệt, trace không chứa payload, scheduler atomic/idempotent,
   persistent approval opt-in, replay guard theo run, type-check và CI.
-- **Đã xác nhận live local:** Ollama chat/embedding và REST API với storage tạm.
-- **Chưa xác nhận live:** MCP server thật, Telegram và Google Calendar.
+- **Đã xác nhận live local:** Ollama chat/embedding, REST API với storage tạm
+  và built-in MCP server qua stdio.
+- **Chưa xác nhận live:** Telegram và Google Calendar.
 
 Capability hiện có gồm ReAct loop, memory/profile, todo, note, calendar local,
 web search, MCP allowlist, REST API/dashboard, Telegram tùy chọn và scheduler.
@@ -157,6 +158,20 @@ Ví dụ trong chat:
 MCP mặc định không được kết nối. Mỗi server phải có `"enabled": true` và
 `"allowedTools"` liệt kê chính xác tool được expose. Allowlist chỉ cho phép
 discovery; mỗi lần thực thi MCP vẫn đi qua approval policy.
+
+Repository có sẵn server stdio local tối thiểu `src.mcp.servers.local_files`.
+Server chỉ expose `read_file`, nhận một root tuyệt đối khi khởi động và chỉ đọc
+file text tương đối bên trong root đó. Sao chép `mcp_servers.example.json` thành
+`mcp_servers.json`, thay hai đường dẫn tuyệt đối, kiểm tra root rồi mới bật
+`"enabled": true`. File cấu hình thật được Git ignore. Metadata `readOnlyHint`
+không tự cấp quyền; tool MCP vẫn yêu cầu approve từng lần.
+
+Trong giai đoạn hiện tại, bootstrap chỉ tin đúng built-in server này khi
+`command` trỏ tới Python đang chạy ứng dụng, module/arguments khớp chính xác,
+root là đường dẫn tuyệt đối tồn tại (không phải filesystem root) và `env` rỗng.
+Config HTTP hoặc command MCP khác bị chặn trước khi connect. Muốn dùng server
+bên thứ ba cần bổ sung trust record riêng theo config fingerprint; chỉ đặt
+`enabled=true` là chưa đủ.
 
 Google Calendar cũng tắt mặc định. Chỉ khi đặt
 `GOOGLE_CALENDAR_ENABLED=true`, thao tác list/sync Google mới được expose như
