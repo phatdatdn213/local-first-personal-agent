@@ -136,6 +136,12 @@ def inspect_configuration(settings: Settings) -> list[DiagnosticCheck]:
     return checks
 
 
+def _ollama_model_identity(name: str) -> str:
+    """Treat Ollama's implicit default tag and explicit ``:latest`` as identical."""
+
+    return name.removesuffix(":latest")
+
+
 async def check_local_ollama(settings: Settings) -> DiagnosticCheck:
     """Perform only a loopback model-list request; never send prompt or local data."""
 
@@ -151,9 +157,14 @@ async def check_local_ollama(settings: Settings) -> DiagnosticCheck:
             response = await client.get(models_url)
             response.raise_for_status()
             payload = response.json()
+        if not isinstance(payload, dict):
+            raise TypeError("Ollama response must be an object")
+        model_items = payload.get("data")
+        if not isinstance(model_items, list):
+            raise TypeError("Ollama model list must be an array")
         available = {
-            item.get("id")
-            for item in payload.get("data", [])
+            _ollama_model_identity(item["id"])
+            for item in model_items
             if isinstance(item, dict) and isinstance(item.get("id"), str)
         }
     except (httpx.HTTPError, TypeError, ValueError):
@@ -163,8 +174,12 @@ async def check_local_ollama(settings: Settings) -> DiagnosticCheck:
             detail="Không lấy được danh sách model từ Ollama loopback.",
         )
 
-    required = {settings.llm_model, settings.embedding_model}
-    missing = {name for name in required if name and name not in available}
+    required = {
+        _ollama_model_identity(name)
+        for name in (settings.llm_model, settings.embedding_model)
+        if name
+    }
+    missing = required - available
     if missing:
         return DiagnosticCheck(
             name="ollama_live",
