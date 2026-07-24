@@ -35,6 +35,10 @@ Các tool ghi, gửi ra ngoài, xóa hoặc có đặc quyền có thể cần n
 - `create_note`, `search_notes`, `get_note` — ghi chú markdown
 - Tools `mcp_*` — công cụ từ MCP servers (nếu đã cấu hình)
 
+### File local
+- `read_file` — đọc một file text; dùng `root_index` từ kết quả search nếu có
+- `search_local_files` — tìm literal; kết quả `root[n]/...` ánh xạ n sang `root_index`
+
 ### Lên lịch (Phase 3)
 - `schedule_task` — nhắc một lần hoặc hàng ngày
 - `list_scheduled_tasks` — xem task đã lên lịch

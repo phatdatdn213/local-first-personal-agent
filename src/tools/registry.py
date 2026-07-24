@@ -21,6 +21,7 @@ from src.tools.builtin.memory_tools import SaveMemoryTool, SearchMemoryTool
 from src.tools.builtin.note_tools import CreateNoteTool, GetNoteTool, SearchNotesTool
 from src.tools.builtin.profile_tool import UpdateProfileTool
 from src.tools.builtin.read_file import ReadFileTool
+from src.tools.builtin.search_local_files import SearchLocalFilesTool
 from src.tools.builtin.todo_tools import AddTodoTool, CompleteTodoTool, ListTodosTool
 from src.tools.builtin.web_search import WebSearchTool
 from src.tools.validation import validate_tool_schema
@@ -59,6 +60,7 @@ def create_default_registry(
     registry.register(EchoTool())
     registry.register(GetTimeTool())
     registry.register(ReadFileTool(settings.allowed_read_roots))
+    registry.register(SearchLocalFilesTool(settings.allowed_read_roots))
     registry.register(WebSearchTool(default_max_results=settings.web_search_max_results))
     registry.register(SaveMemoryTool(long_term))
     registry.register(SearchMemoryTool(long_term))

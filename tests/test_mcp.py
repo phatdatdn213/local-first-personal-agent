@@ -61,6 +61,25 @@ def test_load_mcp_config():
         assert configs[0].fingerprint
 
 
+def test_mcp_fingerprint_binds_exact_allowed_tools():
+    base = MCPServerConfig(
+        name="demo",
+        enabled=True,
+        transport="stdio",
+        command="/bin/example",
+        allowed_tools=["read_file"],
+    )
+    changed_allowlist = MCPServerConfig(
+        name="demo",
+        enabled=True,
+        transport="stdio",
+        command="/bin/example",
+        allowed_tools=["read_file", "other_tool"],
+    )
+
+    assert base.fingerprint != changed_allowlist.fingerprint
+
+
 def test_mcp_tool_naming():
     name = MCPClientManager.full_tool_name("filesystem", "read-file")
     assert name == "mcp_filesystem_read_file"
@@ -184,6 +203,7 @@ async def test_trusted_builtin_mcp_is_non_egress_but_still_requires_authorizatio
 
     direct_result = await adapter.execute()
     assert not direct_result.success
+    assert direct_result.classification == DataClassification.LOCAL_ONLY
     assert manager.connection.calls == 0
 
     with execution_authorization(
@@ -217,6 +237,7 @@ async def test_trusted_builtin_mcp_is_non_egress_but_still_requires_authorizatio
     ):
         approved_result = await adapter.execute()
     assert approved_result.success
+    assert approved_result.classification == DataClassification.LOCAL_ONLY
     assert manager.connection.calls == 1
 
 

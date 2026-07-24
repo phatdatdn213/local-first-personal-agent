@@ -43,6 +43,7 @@ class MCPServerConfig:
             "args": self.args,
             "env": self.env,
             "url": self.url,
+            "allowed_tools": self.allowed_tools,
         }
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
         return hashlib.sha256(encoded).hexdigest()[:16]

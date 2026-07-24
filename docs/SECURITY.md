@@ -71,12 +71,21 @@ schema MCP không an toàn hoặc payload quá lớn đều fail-closed, không 
 
 ## File access
 
-`read_file`:
+`read_file` và `search_local_files` dùng chung path policy:
 
 - chỉ đọc file text nằm trong `READ_FILE_ROOTS` (danh sách cách nhau bằng dấu phẩy);
 - kiểm tra canonical path để chặn path traversal và symlink escape;
-- chặn `.env*`, credential, token, secret, private key và database;
-- đọc tối đa 32 KB;
+- chặn các tên/suffix nhạy cảm phổ biến: `.env*`, credential, token, secret,
+  private key, package credential (`.npmrc`, `.pypirc`, `.netrc`) và database;
+- `read_file` đọc tối đa 32 KB;
+- `search_local_files` chỉ tìm literal theo dòng, không nhận regex, không theo
+  symlink hoặc quét file ẩn và có quota cho query, số file, byte mỗi file, tổng
+  byte, directory, entry, thời gian scan, số match và output; cancellation được
+  chuyển thành cooperative stop signal cho worker;
+- kết quả search chỉ trả root index, relative path, line number và excerpt đã
+  giới hạn; `read_file` nhận cùng `root_index`, nên không cần lộ absolute path;
+- cả hai tool luôn trả classification `LOCAL_ONLY` và bị ẩn khỏi
+  `public_research`;
 - không trả absolute path hoặc raw exception trong lỗi.
 
 ## MCP
@@ -92,8 +101,9 @@ Mỗi MCP server phải khai báo:
 
 Server thiếu một trong hai điều kiện không được kết nối/expose. MCP allowlist
 không phải execution permission; tool vẫn đi qua approval từng lần. Approval
-scope có fingerprint cấu hình để người dùng nhận biết config command/URL đã
-thay đổi. Server stderr bị discard, call có timeout và output cap.
+scope có fingerprint cấu hình để người dùng nhận biết
+config command/URL/allowlist đã thay đổi. Server stderr bị discard, call có
+timeout và output cap.
 
 Server built-in `src.mcp.servers.local_files` chỉ expose `read_file` và tái sử
 dụng cùng root allowlist, denylist file nhạy cảm và giới hạn 32 KB của built-in
@@ -107,6 +117,11 @@ filesystem root và config không truyền environment tùy ý. Mọi stdio comm
 hoặc HTTP server khác fail-closed trước connect cho tới khi có trust record
 riêng theo fingerprint. Adapter còn yêu cầu execution receipt `PRIVILEGED` từ
 một lượt tương tác trước khi gọi MCP.
+
+MCP adapter gắn `LOCAL_ONLY` trực tiếp lên mọi result, kể cả khi được gọi ngoài
+agent loop; host không dựa riêng vào bước normalize sau execution. Generic MCP
+permission framework chưa được coi là security boundary vì stdio subprocess
+vẫn có quyền của OS user.
 
 ## HTTP và Telegram
 
@@ -149,6 +164,8 @@ một lượt tương tác trước khi gọi MCP.
 - Local stdio MCP vẫn có thể tự truy cập network theo quyền của process.
 - File hard-link hoặc file bị thay giữa thời điểm kiểm tra và đọc chưa có
   kernel-level sandbox.
+- Search deadline/cancellation là cooperative; không thể ngắt một filesystem
+  syscall đang treo. Chỉ cấu hình root local tin cậy, tránh network mount.
 - SQLite và notes được bảo vệ bằng filesystem permission/`.gitignore`, chưa
   được mã hóa at rest.
 - Scheduler có receipt approval v2 mang mode/classification public và

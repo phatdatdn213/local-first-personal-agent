@@ -4,6 +4,7 @@ AI Agent trợ lý cá nhân — bộ khung mẫu mở rộng được.
 
 Baseline bảo mật và giới hạn hiện tại: [docs/SECURITY.md](docs/SECURITY.md).
 Kết quả Phase 1 và runbook: [docs/PHASE1.md](docs/PHASE1.md).
+Phạm vi và acceptance gate Phase 2: [docs/PHASE2.md](docs/PHASE2.md).
 
 ## Trạng thái
 
@@ -12,12 +13,16 @@ Kết quả Phase 1 và runbook: [docs/PHASE1.md](docs/PHASE1.md).
   session API tách biệt, trace không chứa payload, scheduler atomic/idempotent,
   persistent approval opt-in, replay guard theo run, session mode cố định,
   type-check và CI.
+- **Phase 2 (đang triển khai):** literal search có quota trong các root local,
+  shared file-access policy và evaluation contract offline. MCP bên thứ ba vẫn
+  fail-closed; chưa có generic plugin permission framework.
 - **Đã xác nhận live local:** Ollama chat/embedding, REST API với storage tạm
   và built-in MCP server qua stdio.
 - **Chưa xác nhận live:** Telegram và Google Calendar.
 
 Capability hiện có gồm ReAct loop, memory/profile, todo, note, calendar local,
-web search, MCP allowlist, REST API/dashboard, Telegram tùy chọn và scheduler.
+đọc/tìm kiếm file local, web search, MCP allowlist, REST API/dashboard,
+Telegram tùy chọn và scheduler.
 
 ## Cài đặt
 
@@ -101,6 +106,12 @@ ruff format --check src tests
 mypy
 pytest -q
 python -m pip check
+```
+
+Evaluation contract Phase 2 không gọi model/network/subprocess:
+
+```bash
+pytest -q tests/evals
 ```
 
 ## Phase 3 — Chi tiết

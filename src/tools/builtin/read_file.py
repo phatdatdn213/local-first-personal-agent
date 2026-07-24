@@ -6,36 +6,34 @@ from typing import Any
 from src.core.approval import RiskLevel
 from src.core.types import DataClassification, ToolResult
 from src.tools.base import Tool
+from src.tools.builtin.local_file_policy import (
+    MAX_LOCAL_ROOTS,
+    is_sensitive_path,
+    is_within,
+    resolve_allowed_roots,
+)
 
 MAX_BYTES = 32_000
-_BLOCKED_DIR_NAMES = {".git", ".ssh", ".aws", ".gnupg", "secrets"}
-_BLOCKED_SUFFIXES = {".db", ".sqlite", ".sqlite3", ".pem", ".key", ".p12", ".pfx"}
-
-
-def _is_sensitive_path(path: Path) -> bool:
-    for part in path.parts:
-        lowered = part.lower()
-        if lowered in _BLOCKED_DIR_NAMES:
-            return True
-        if lowered == ".env" or lowered.startswith(".env."):
-            return True
-        if "credential" in lowered or "token" in lowered or "secret" in lowered:
-            return True
-    lowered_name = path.name.lower()
-    return path.suffix.lower() in _BLOCKED_SUFFIXES or lowered_name == "mcp_servers.json"
-
-
-def _is_within(path: Path, roots: tuple[Path, ...]) -> bool:
-    return any(path == root or path.is_relative_to(root) for root in roots)
 
 
 class ReadFileTool(Tool):
     name = "read_file"
-    description = "Đọc nội dung một file text. Giới hạn 32KB."
+    description = (
+        "Đọc nội dung một file text (tối đa 32KB). Với kết quả search dạng "
+        "root[n]/path, truyền path tương đối và root_index=n."
+    )
     parameters = {
         "type": "object",
         "properties": {
             "path": {"type": "string", "description": "Đường dẫn file"},
+            "root_index": {
+                "type": "integer",
+                "description": (
+                    "Root 1-based do search_local_files trả về; dùng cho relative path"
+                ),
+                "minimum": 1,
+                "maximum": MAX_LOCAL_ROOTS,
+            },
         },
         "required": ["path"],
     }
@@ -44,32 +42,39 @@ class ReadFileTool(Tool):
 
     def __init__(self, allowed_roots: list[Path] | None = None) -> None:
         roots = allowed_roots or [Path.cwd()]
-        self._allowed_roots = tuple(root.resolve() for root in roots)
+        self._allowed_roots = resolve_allowed_roots(roots)
 
     async def execute(self, **kwargs: Any) -> ToolResult:
-        path_str = str(kwargs.get("path", ""))
-        if not path_str.strip():
-            return ToolResult(success=False, output="", error="Đường dẫn không hợp lệ.")
+        path_value = kwargs.get("path")
+        if not isinstance(path_value, str) or not path_value.strip():
+            return self._failure("Đường dẫn không hợp lệ.")
 
-        lexical_path = Path(path_str)
-        if _is_sensitive_path(lexical_path):
-            return ToolResult(
-                success=False, output="", error="File bị chặn bởi chính sách bảo mật."
-            )
+        lexical_path = Path(path_value)
+        root_index = kwargs.get("root_index")
+        if root_index is not None:
+            if (
+                not isinstance(root_index, int)
+                or isinstance(root_index, bool)
+                or not 1 <= root_index <= len(self._allowed_roots)
+                or lexical_path.is_absolute()
+                or ".." in lexical_path.parts
+            ):
+                return self._failure("Đường dẫn không hợp lệ.")
+            lexical_path = self._allowed_roots[root_index - 1] / lexical_path
+        if is_sensitive_path(lexical_path):
+            return self._failure("File bị chặn bởi chính sách bảo mật.")
 
         try:
             path = lexical_path.resolve(strict=True)
         except (OSError, RuntimeError):
-            return ToolResult(success=False, output="", error="Không thể truy cập file.")
+            return self._failure("Không thể truy cập file.")
 
-        if not _is_within(path, self._allowed_roots):
-            return ToolResult(success=False, output="", error="File nằm ngoài phạm vi được phép.")
-        if _is_sensitive_path(path):
-            return ToolResult(
-                success=False, output="", error="File bị chặn bởi chính sách bảo mật."
-            )
+        if not is_within(path, self._allowed_roots):
+            return self._failure("File nằm ngoài phạm vi được phép.")
+        if is_sensitive_path(path):
+            return self._failure("File bị chặn bởi chính sách bảo mật.")
         if not path.is_file():
-            return ToolResult(success=False, output="", error="Đường dẫn không phải file.")
+            return self._failure("Đường dẫn không phải file.")
 
         try:
             with path.open("rb") as handle:
@@ -84,4 +89,13 @@ class ReadFileTool(Tool):
                 classification=DataClassification.LOCAL_ONLY,
             )
         except (OSError, UnicodeError):
-            return ToolResult(success=False, output="", error="Không thể đọc file text.")
+            return self._failure("Không thể đọc file text.")
+
+    @staticmethod
+    def _failure(error: str) -> ToolResult:
+        return ToolResult(
+            success=False,
+            output="",
+            error=error,
+            classification=DataClassification.LOCAL_ONLY,
+        )

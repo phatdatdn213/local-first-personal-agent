@@ -48,20 +48,38 @@ class MCPToolAdapter(Tool):
                 success=False,
                 output="",
                 error="Thiếu bằng chứng approval cho MCP.",
+                classification=DataClassification.LOCAL_ONLY,
             )
         match = self._manager.get_connection_for_tool(self.name)
         if not match:
             return ToolResult(
-                success=False, output="", error=f"MCP tool '{self.name}' không khả dụng"
+                success=False,
+                output="",
+                error=f"MCP tool '{self.name}' không khả dụng",
+                classification=DataClassification.LOCAL_ONLY,
             )
         conn, original_name = match
         try:
             output = await conn.call_tool(original_name, kwargs)
             if output.startswith("Lỗi MCP:"):
-                return ToolResult(success=False, output="", error=output)
-            return ToolResult(success=True, output=output)
+                return ToolResult(
+                    success=False,
+                    output="",
+                    error=output,
+                    classification=DataClassification.LOCAL_ONLY,
+                )
+            return ToolResult(
+                success=True,
+                output=output,
+                classification=DataClassification.LOCAL_ONLY,
+            )
         except Exception:
-            return ToolResult(success=False, output="", error="MCP tool thực thi thất bại.")
+            return ToolResult(
+                success=False,
+                output="",
+                error="MCP tool thực thi thất bại.",
+                classification=DataClassification.LOCAL_ONLY,
+            )
 
 
 def register_mcp_tools(registry: Any, manager: MCPClientManager) -> int:
