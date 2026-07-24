@@ -101,27 +101,48 @@ Mỗi MCP server phải khai báo:
 
 Server thiếu một trong hai điều kiện không được kết nối/expose. MCP allowlist
 không phải execution permission; tool vẫn đi qua approval từng lần. Approval
-scope có fingerprint cấu hình để người dùng nhận biết
+scope có config fingerprint để người dùng nhận biết
 config command/URL/allowlist đã thay đổi. Server stderr bị discard, call có
 timeout và output cap.
 
-Server built-in `src.mcp.servers.local_files` chỉ expose `read_file` và tái sử
-dụng cùng root allowlist, denylist file nhạy cảm và giới hạn 32 KB của built-in
-tool. Đường dẫn MCP phải là relative và không được chứa thành phần `..`. Root
-được canonicalize khi server khởi động. Tool annotations do server cung cấp chỉ
-là metadata; policy không dùng chúng để bỏ qua approval.
+Server built-in `src.mcp.servers.local_files` chỉ expose `read_file`. Policy
+profile code-owned `builtin.local_files.v2` yêu cầu canonical MCP root bằng hoặc
+là descendant của một root trong `READ_FILE_ROOTS`. Đường dẫn MCP phải là
+relative, không được chứa thành phần `..`, đi qua denylist file nhạy cảm và giới
+hạn 32 KB giống built-in tool. Filesystem root không được dùng làm permission
+root cho MCP; configured root có path nhạy cảm cũng bị từ chối trước connect.
+
+Runtime config và `MCPPolicyBinding` là immutable. Binding khóa policy
+profile/revision, operation, root scope, filesystem device/inode, root
+index/reference và config fingerprint. Manager tạo binding trước khi khởi chạy
+subprocess; root ngoài allowlist bị từ chối mà không connect. Child nhận
+canonical root cùng expected device/inode, xác minh identity khi khởi động, giữ
+directory descriptor đã duyệt và mở từng relative path component bằng
+descriptor-relative no-follow. Root hoặc parent component bị thay thành symlink
+không chuyển quyền đọc sang target mới; platform thiếu primitive cần thiết sẽ
+fail-closed. Tool annotations do server cung cấp chỉ là metadata; policy không
+dùng chúng để bỏ qua approval.
 
 Bootstrap chỉ auto-connect built-in server này khi executable là Python hiện
 tại, module/argument khớp chính xác, root tuyệt đối tồn tại nhưng không phải
-filesystem root và config không truyền environment tùy ý. Mọi stdio command
-hoặc HTTP server khác fail-closed trước connect cho tới khi có trust record
-riêng theo fingerprint. Adapter còn yêu cầu execution receipt `PRIVILEGED` từ
-một lượt tương tác trước khi gọi MCP.
+filesystem root, canonical root thuộc `READ_FILE_ROOTS` và config không truyền
+environment tùy ý. Approval scope hiển thị
+`READ_FILE_ROOTS[n](basename)/relative-path`, `root_ref` và config fingerprint;
+absolute root không được đưa vào preview.
+
+Manager đối chiếu binding với live connection và runtime config trước policy
+decision/execution. Binding giả, stale hoặc mismatch bị fail-closed. Adapter
+vẫn yêu cầu execution receipt `PRIVILEGED`, single-use từ một lượt tương tác
+trước khi gọi MCP; built-in profile không được persistent `always allow`. File
+config trên disk không được hot-reload; thay đổi chỉ có hiệu lực sau restart và
+không sửa runtime snapshot đang hoạt động.
 
 MCP adapter gắn `LOCAL_ONLY` trực tiếp lên mọi result, kể cả khi được gọi ngoài
 agent loop; host không dựa riêng vào bước normalize sau execution. Generic MCP
 permission framework chưa được coi là security boundary vì stdio subprocess
-vẫn có quyền của OS user.
+vẫn có quyền của OS user. Mọi stdio command, HTTP server hoặc MCP bên thứ ba
+tiếp tục fail-closed trước connect cho tới khi có trust record code-owned riêng;
+`enabled=true` không tự cấp quyền.
 
 ## HTTP và Telegram
 
@@ -162,8 +183,10 @@ vẫn có quyền của OS user.
   ty/khách hàng bị đưa vào `public_research` hoặc `/public`, policy không thể
   khôi phục tính bí mật đã bị khai báo sai.
 - Local stdio MCP vẫn có thể tự truy cập network theo quyền của process.
-- File hard-link hoặc file bị thay giữa thời điểm kiểm tra và đọc chưa có
-  kernel-level sandbox.
+- Built-in `read_file` path-based và local search vẫn có race nếu file bị thay
+  giữa kiểm tra và đọc. MCP `local_files` đã dùng bound directory descriptor và
+  no-follow traversal, nhưng hard-link/bind-mount hoặc filesystem semantics đặc
+  thù vẫn chưa có kernel-level sandbox.
 - Search deadline/cancellation là cooperative; không thể ngắt một filesystem
   syscall đang treo. Chỉ cấu hình root local tin cậy, tránh network mount.
 - SQLite và notes được bảo vệ bằng filesystem permission/`.gitignore`, chưa

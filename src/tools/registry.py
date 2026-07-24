@@ -91,7 +91,10 @@ def create_services(settings: Settings) -> tuple[DataStore, ProfileStore, LongTe
 
 async def create_mcp_manager(settings: Settings) -> MCPClientManager:
     configs = load_mcp_config(settings.mcp_config_path)
-    manager = MCPClientManager(configs)
+    manager = MCPClientManager(
+        configs,
+        allowed_local_roots=settings.allowed_read_roots,
+    )
     if configs:
         await manager.connect_all()
     return manager

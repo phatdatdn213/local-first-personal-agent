@@ -1,4 +1,4 @@
-"""Shared fail-closed path policy for built-in local file tools."""
+"""Shared fail-closed path policy for local file capabilities."""
 
 from __future__ import annotations
 

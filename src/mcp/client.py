@@ -8,6 +8,7 @@ import logging
 import os
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, TextIO
 
 from mcp import ClientSession, StdioServerParameters
@@ -15,10 +16,11 @@ from mcp.client.stdio import stdio_client
 from mcp.types import TextContent
 
 from src.mcp.config import (
+    BUILTIN_LOCAL_FILES_TOOL,
+    MCPPolicyBinding,
     MCPServerConfig,
     is_safe_mcp_identifier,
-    is_trusted_builtin_mcp_config,
-    trusted_builtin_mcp_profile,
+    resolve_trusted_builtin_mcp,
 )
 
 logger = logging.getLogger(__name__)
@@ -35,7 +37,7 @@ class MCPToolInfo:
     description: str
     input_schema: dict[str, Any]
     config_fingerprint: str
-    policy_profile: str | None = None
+    policy_binding: MCPPolicyBinding | None = None
 
 
 def _tool_full_name(server_name: str, tool_name: str) -> str:
@@ -68,8 +70,15 @@ def _extract_tool_output(result: Any) -> str:
 
 
 class MCPConnection:
-    def __init__(self, config: MCPServerConfig) -> None:
+    def __init__(
+        self,
+        config: MCPServerConfig,
+        policy_binding: MCPPolicyBinding | None = None,
+    ) -> None:
+        if policy_binding is not None and policy_binding.config_fingerprint != config.fingerprint:
+            raise ValueError("MCP policy binding không khớp launch config.")
         self.config = config
+        self.policy_binding = policy_binding
         self._stdio_ctx: AbstractAsyncContextManager[Any] | None = None
         self._session_ctx: AbstractAsyncContextManager[ClientSession] | None = None
         self._errlog: TextIO | None = None
@@ -89,10 +98,23 @@ class MCPConnection:
         if self.config.transport == "stdio":
             if not self.config.command:
                 raise ValueError(f"MCP server '{self.config.name}' thiếu command")
+            process_args = list(self.config.args)
+            process_cwd: str | None = None
+            if self.policy_binding is not None:
+                process_args.extend(
+                    [
+                        "--expected-device",
+                        str(self.policy_binding.root_device),
+                        "--expected-inode",
+                        str(self.policy_binding.root_inode),
+                    ]
+                )
+                process_cwd = str(self.policy_binding.server_cwd)
             params = StdioServerParameters(
                 command=self.config.command,
-                args=self.config.args,
-                env=self.config.env or None,
+                args=process_args,
+                env=self.config.process_env,
+                cwd=process_cwd,
             )
             self._errlog = open(os.devnull, "w", encoding="utf-8")
             stdio_ctx = stdio_client(
@@ -133,10 +155,12 @@ class MCPConnection:
             MCPToolInfo(
                 server_name=self.config.name,
                 name=t.name,
-                description=t.description or "",
+                description=(t.description or "")[:MCP_MAX_DESCRIPTION_CHARS],
                 input_schema=t.inputSchema or {"type": "object", "properties": {}},
                 config_fingerprint=self.config.fingerprint,
-                policy_profile=trusted_builtin_mcp_profile(self.config, t.name),
+                policy_binding=(
+                    self.policy_binding if t.name == BUILTIN_LOCAL_FILES_TOOL else None
+                ),
             )
             for t in response.tools[:MCP_MAX_TOOLS_PER_SERVER]
             if (
@@ -145,8 +169,6 @@ class MCPConnection:
                 and t.name in self.config.allowed_tools
             )
         ]
-        for tool in self.tools:
-            tool.description = tool.description[:MCP_MAX_DESCRIPTION_CHARS]
 
     async def call_tool(self, tool_name: str, arguments: dict[str, Any]) -> str:
         if not self.session:
@@ -177,8 +199,13 @@ class MCPConnection:
 
 
 class MCPClientManager:
-    def __init__(self, configs: list[MCPServerConfig]) -> None:
-        self._configs = configs
+    def __init__(
+        self,
+        configs: list[MCPServerConfig],
+        allowed_local_roots: list[Path] | tuple[Path, ...] = (),
+    ) -> None:
+        self._configs = tuple(configs)
+        self._allowed_local_roots = tuple(allowed_local_roots)
         self._connections: dict[str, MCPConnection] = {}
 
     @property
@@ -192,13 +219,17 @@ class MCPClientManager:
         for cfg in self._configs:
             if not cfg.enabled or not cfg.allowed_tools:
                 continue
-            if not is_trusted_builtin_mcp_config(cfg):
+            resolved = resolve_trusted_builtin_mcp(
+                cfg,
+                self._allowed_local_roots,
+            )
+            if resolved is None:
                 logger.warning(
                     "MCP connect blocked untrusted server_ref=%s",
                     cfg.fingerprint,
                 )
                 continue
-            conn = MCPConnection(cfg)
+            conn = MCPConnection(resolved.config, resolved.binding)
             try:
                 await conn.connect()
                 self._connections[cfg.name] = conn
@@ -224,15 +255,26 @@ class MCPClientManager:
                     return conn, tool.name
         return None
 
-    def verified_policy_profile(self, info: MCPToolInfo) -> str | None:
-        """Return a profile only for the exact tool object from a trusted live connection."""
+    def verified_policy_binding(self, info: MCPToolInfo) -> MCPPolicyBinding | None:
+        """Return authority only for the exact tool from the bound live connection."""
 
         for conn in self._connections.values():
             if (
                 any(candidate is info for candidate in conn.tools)
                 and info.config_fingerprint == conn.config.fingerprint
+                and info.policy_binding is not None
+                and info.policy_binding == conn.policy_binding
             ):
-                return trusted_builtin_mcp_profile(conn.config, info.name)
+                resolved = resolve_trusted_builtin_mcp(
+                    conn.config,
+                    self._allowed_local_roots,
+                )
+                if (
+                    resolved is not None
+                    and resolved.config == conn.config
+                    and resolved.binding == info.policy_binding
+                ):
+                    return resolved.binding
         return None
 
     @staticmethod

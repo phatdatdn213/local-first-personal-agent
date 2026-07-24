@@ -11,14 +11,14 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from src.core.approval import RiskLevel
-from src.core.types import DataClassification, ToolResult
-from src.tools.base import Tool
-from src.tools.builtin.local_file_policy import (
+from src.core.local_files import (
     MAX_LOCAL_ROOTS,
     is_sensitive_path,
     is_within,
     resolve_allowed_roots,
 )
+from src.core.types import DataClassification, ToolResult
+from src.tools.base import Tool
 
 MAX_QUERY_CHARS = 256
 MAX_PATH_CHARS = 1_024

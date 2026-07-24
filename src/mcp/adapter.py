@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from src.core.approval import RiskLevel
@@ -9,10 +10,33 @@ from src.core.execution import current_execution_authorization
 from src.core.types import DataClassification, SessionMode, ToolResult
 from src.mcp.client import MCPClientManager, MCPToolInfo
 from src.mcp.config import (
+    BUILTIN_LOCAL_FILES_OPERATION,
     BUILTIN_LOCAL_FILES_PROFILE,
+    BUILTIN_LOCAL_FILES_POLICY_REVISION,
     BUILTIN_LOCAL_FILES_TOOL,
+    MCPPolicyBinding,
 )
 from src.tools.base import Tool
+
+_SCOPE_COMPONENT_MAX_CHARS = 96
+
+
+def _scope_component(value: str) -> str:
+    """Render untrusted path labels without terminal/control injection."""
+
+    rendered = "".join(
+        character
+        if character.isascii() and (character.isalnum() or character in "._-/ ")
+        else f"%{ord(character):X};"
+        for character in value
+    )
+    if len(rendered) <= _SCOPE_COMPONENT_MAX_CHARS:
+        return rendered
+    digest = hashlib.sha256(value.encode("utf-8")).hexdigest()[:10]
+    visible_length = _SCOPE_COMPONENT_MAX_CHARS - len(digest) - 2
+    prefix_length = visible_length // 2
+    suffix_length = visible_length - prefix_length
+    return f"{rendered[:prefix_length]}~{digest}~{rendered[-suffix_length:]}"
 
 
 class MCPToolAdapter(Tool):
@@ -24,15 +48,49 @@ class MCPToolAdapter(Tool):
         self.parameters = info.input_schema
         self.risk_level = RiskLevel.PRIVILEGED
         self.output_classification = DataClassification.LOCAL_ONLY
-        verifier = getattr(manager, "verified_policy_profile", None)
-        verified_profile = verifier(info) if callable(verifier) else None
-        self.external_data_transfer = not (
-            verified_profile == BUILTIN_LOCAL_FILES_PROFILE
-            and info.name == BUILTIN_LOCAL_FILES_TOOL
-        )
+        # MCP stays external by default. Only a live, code-owned binding can
+        # dynamically prove that this exact tool is local-only.
+        self.external_data_transfer = True
+
+    def _verified_binding(self) -> MCPPolicyBinding | None:
+        verifier = getattr(self._manager, "verified_policy_binding", None)
+        candidate = verifier(self._info) if callable(verifier) else None
+        if not isinstance(candidate, MCPPolicyBinding):
+            return None
+        if (
+            candidate != self._info.policy_binding
+            or candidate.profile_id != BUILTIN_LOCAL_FILES_PROFILE
+            or candidate.policy_revision != BUILTIN_LOCAL_FILES_POLICY_REVISION
+            or candidate.operation != BUILTIN_LOCAL_FILES_OPERATION
+            or candidate.config_fingerprint != self._info.config_fingerprint
+            or self._info.name != BUILTIN_LOCAL_FILES_TOOL
+        ):
+            return None
+        return candidate
+
+    def sends_data_external(self, arguments: dict[str, Any]) -> bool:
+        return self._verified_binding() is None
 
     def approval_scope(self, arguments: dict[str, Any]) -> str:
-        return f"{self._info.server_name}:{self._info.name}:{self._info.config_fingerprint}"
+        binding = self._verified_binding()
+        if binding is None:
+            return (
+                f"{_scope_component(self._info.server_name)}:"
+                f"{_scope_component(self._info.name)}:"
+                f"{_scope_component(self._info.config_fingerprint)}"
+            )
+
+        target = (
+            f"READ_FILE_ROOTS[{binding.read_root_index}]"
+            f"({_scope_component(binding.read_root_name)})"
+        )
+        if binding.relative_subroot != ".":
+            target += f"/{_scope_component(binding.relative_subroot)}"
+        return (
+            f"mcp:{binding.operation}@{target}:root_ref={binding.root_ref}:"
+            f"policy={binding.profile_id}@rev{binding.policy_revision}:"
+            f"config={binding.config_fingerprint}"
+        )
 
     async def execute(self, **kwargs: Any) -> ToolResult:
         authorization = current_execution_authorization()
@@ -48,6 +106,13 @@ class MCPToolAdapter(Tool):
                 success=False,
                 output="",
                 error="Thiếu bằng chứng approval cho MCP.",
+                classification=DataClassification.LOCAL_ONLY,
+            )
+        if self._info.policy_binding is not None and self._verified_binding() is None:
+            return ToolResult(
+                success=False,
+                output="",
+                error="MCP permission binding đã thay đổi; cần tạo approval mới.",
                 classification=DataClassification.LOCAL_ONLY,
             )
         match = self._manager.get_connection_for_tool(self.name)
