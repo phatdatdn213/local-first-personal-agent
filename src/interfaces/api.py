@@ -1,0 +1,332 @@
+"""FastAPI REST interface."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from secrets import compare_digest
+from typing import Any, cast
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from src.config.settings import Settings, get_settings
+from src.core.agent import Agent
+from src.core.bootstrap import bootstrap
+from src.core.observability import EventTimer, emit_event, operation_context
+from src.core.sessions import (
+    SessionCapacityError,
+    SessionManager,
+    SessionNotFoundError,
+)
+from src.core.types import AgentInteractionResult
+from src.memory.profile import ProfileStore
+from src.memory.store import DataStore
+from src.services.scheduler import SchedulerService
+from src.tools.registry import create_store
+
+DASHBOARD_PATH = Path(__file__).parent / "static" / "dashboard.html"
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=20_000)
+
+
+class ChatResponse(BaseModel):
+    response: str
+    finished: bool
+    pending_approvals: list[dict[str, Any]] = Field(default_factory=list)
+    session_id: str
+    run_id: str
+    trace_id: str
+
+
+class ApprovalRequest(BaseModel):
+    always_allow: bool = False
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    _settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.agent = None
+        app.state.sessions = None
+        app.state.scheduler = None
+        store, profile_store = create_store(_settings)
+        app.state.store = store
+        app.state.profile_store = profile_store
+        if _settings.llm_configured:
+            agent, boot_scheduler = await bootstrap(_settings)
+            app.state.agent = agent
+            app.state.sessions = SessionManager(
+                agent,
+                max_count=_settings.session_max_count,
+                ttl_seconds=_settings.session_ttl_minutes * 60,
+            )
+            app.state.scheduler = boot_scheduler
+        yield
+        active_sessions = cast(SessionManager | None, getattr(app.state, "sessions", None))
+        active_scheduler = cast(
+            SchedulerService | None,
+            getattr(app.state, "scheduler", None),
+        )
+        if active_scheduler:
+            await active_scheduler.stop()
+            app.state.scheduler = None
+        if active_sessions:
+            await active_sessions.close()
+            app.state.sessions = None
+            app.state.agent = None
+
+    app = FastAPI(
+        title="Trợ Lý Cá Nhân API",
+        version="0.3.0",
+        lifespan=lifespan,
+    )
+
+    @app.middleware("http")
+    async def trace_http_request(request: Request, call_next):
+        timer = EventTimer()
+        with operation_context() as trace:
+            try:
+                response = await call_next(request)
+            except Exception as error:
+                route = getattr(request.scope.get("route"), "path", "unmatched")
+                emit_event(
+                    "http.request.end",
+                    method=request.method,
+                    route=route,
+                    status="error",
+                    duration_ms=timer.elapsed_ms,
+                    error_type=type(error).__name__,
+                )
+                raise
+            route = getattr(request.scope.get("route"), "path", "unmatched")
+            emit_event(
+                "http.request.end",
+                method=request.method,
+                route=route,
+                status="ok",
+                status_code=response.status_code,
+                duration_ms=timer.elapsed_ms,
+            )
+            response.headers["X-Trace-ID"] = trace.trace_id
+            return response
+
+    def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
+        if _settings.api_auth_required and not _settings.api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Cần cấu hình API_KEY trước khi dùng API.",
+            )
+        if _settings.api_key and (
+            x_api_key is None or not compare_digest(x_api_key, _settings.api_key)
+        ):
+            raise HTTPException(status_code=401, detail="Invalid API key")
+
+    def verify_approval_access(x_api_key: str | None = Header(default=None)) -> None:
+        if not _settings.api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Cần cấu hình API_KEY trước khi phê duyệt qua HTTP.",
+            )
+        verify_api_key(x_api_key)
+
+    def current_sessions() -> SessionManager:
+        sessions = cast(SessionManager | None, getattr(app.state, "sessions", None))
+        if sessions is None:
+            raise HTTPException(status_code=503, detail="Agent chưa sẵn sàng")
+        return sessions
+
+    def root_agent() -> Agent:
+        return current_sessions().root_agent
+
+    def current_store() -> DataStore:
+        store = cast(DataStore | None, getattr(app.state, "store", None))
+        if store is None:
+            raise HTTPException(status_code=503, detail="Data store chưa sẵn sàng")
+        return store
+
+    def current_profile_store() -> ProfileStore:
+        profile_store = cast(
+            ProfileStore | None,
+            getattr(app.state, "profile_store", None),
+        )
+        if profile_store is None:
+            raise HTTPException(status_code=503, detail="Profile store chưa sẵn sàng")
+        return profile_store
+
+    def chat_response(
+        result: AgentInteractionResult,
+        session_id: str,
+    ) -> ChatResponse:
+        return ChatResponse(
+            response=result.response,
+            finished=result.finished,
+            pending_approvals=list(result.pending_approvals),
+            session_id=session_id,
+            run_id=result.run_id,
+            trace_id=result.trace_id,
+        )
+
+    async def get_or_create_session(session_id: str | None) -> str:
+        if session_id:
+            return session_id
+        try:
+            return await current_sessions().create()
+        except SessionCapacityError as error:
+            raise HTTPException(status_code=429, detail=str(error)) from None
+
+    def require_session_id(session_id: str | None) -> str:
+        if not session_id:
+            raise HTTPException(status_code=400, detail="Thiếu X-Session-ID.")
+        return session_id
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok", "version": "0.3.0"}
+
+    @app.get("/dashboard")
+    def dashboard() -> FileResponse:
+        if not DASHBOARD_PATH.exists():
+            raise HTTPException(status_code=404, detail="Dashboard not found")
+        return FileResponse(DASHBOARD_PATH)
+
+    @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(verify_api_key)])
+    async def chat(
+        req: ChatRequest,
+        x_session_id: str | None = Header(default=None),
+    ) -> ChatResponse:
+        session_id = await get_or_create_session(x_session_id)
+        try:
+            async with current_sessions().lease(session_id) as lease:
+                result = await lease.agent.run_result(req.message)
+                return chat_response(result, lease.session_id)
+        except SessionNotFoundError:
+            raise HTTPException(
+                status_code=404,
+                detail="Phiên không tồn tại hoặc đã hết hạn.",
+            ) from None
+
+    @app.get("/approvals", dependencies=[Depends(verify_approval_access)])
+    async def list_approvals(
+        x_session_id: str | None = Header(default=None),
+    ) -> list[dict[str, Any]]:
+        session_id = require_session_id(x_session_id)
+        try:
+            async with current_sessions().lease(session_id) as lease:
+                return await lease.agent.pending_approvals_snapshot()
+        except SessionNotFoundError:
+            raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
+
+    @app.post(
+        "/approvals/{action_id}/approve",
+        response_model=ChatResponse,
+        dependencies=[Depends(verify_approval_access)],
+    )
+    async def approve_action(
+        action_id: str,
+        req: ApprovalRequest,
+        x_session_id: str | None = Header(default=None),
+    ) -> ChatResponse:
+        session_id = require_session_id(x_session_id)
+        try:
+            async with current_sessions().lease(session_id) as lease:
+                result = await lease.agent.approve_result(
+                    action_id,
+                    always_allow=req.always_allow,
+                )
+                return chat_response(result, lease.session_id)
+        except SessionNotFoundError:
+            raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
+
+    @app.post(
+        "/approvals/{action_id}/reject",
+        response_model=ChatResponse,
+        dependencies=[Depends(verify_approval_access)],
+    )
+    async def reject_action(
+        action_id: str,
+        x_session_id: str | None = Header(default=None),
+    ) -> ChatResponse:
+        session_id = require_session_id(x_session_id)
+        try:
+            async with current_sessions().lease(session_id) as lease:
+                result = await lease.agent.reject_result(action_id)
+                return chat_response(result, lease.session_id)
+        except SessionNotFoundError:
+            raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
+
+    @app.delete("/session", dependencies=[Depends(verify_api_key)])
+    async def delete_session(
+        x_session_id: str | None = Header(default=None),
+    ) -> dict[str, bool]:
+        session_id = require_session_id(x_session_id)
+        return {"deleted": await current_sessions().delete(session_id)}
+
+    @app.get("/approval-grants", dependencies=[Depends(verify_approval_access)])
+    def list_approval_grants() -> list[dict[str, Any]]:
+        return root_agent().approval_grants
+
+    @app.delete(
+        "/approval-grants/{tool_name}",
+        dependencies=[Depends(verify_approval_access)],
+    )
+    def revoke_approval_grant(tool_name: str, scope: str) -> dict[str, bool]:
+        revoked = root_agent().revoke_approval_grant(tool_name, scope)
+        return {"revoked": revoked}
+
+    @app.get("/todos", dependencies=[Depends(verify_api_key)])
+    def list_todos(include_completed: bool = False) -> list[dict[str, Any]]:
+        return current_store().list_todos(include_completed=include_completed)
+
+    @app.get("/memories", dependencies=[Depends(verify_api_key)])
+    def list_memories() -> list[dict[str, Any]]:
+        return current_store().get_all_memories()
+
+    @app.get("/profile", dependencies=[Depends(verify_api_key)])
+    def get_profile() -> dict[str, str]:
+        return {"context": current_profile_store().load().to_context()}
+
+    @app.get("/notes", dependencies=[Depends(verify_api_key)])
+    def list_notes() -> list[dict[str, Any]]:
+        from src.services.notes import NotesService
+
+        return NotesService(current_store(), _settings.notes_dir).list_all()
+
+    @app.get("/calendar", dependencies=[Depends(verify_api_key)])
+    def list_calendar(days_ahead: int = 7) -> list[dict[str, Any]]:
+        from src.services.calendar import CalendarService
+
+        return CalendarService(current_store(), _settings).list_events(days_ahead=days_ahead)
+
+    @app.get("/scheduled", dependencies=[Depends(verify_api_key)])
+    def list_scheduled() -> list[dict[str, Any]]:
+        return current_store().list_scheduled_tasks(status=None)
+
+    @app.get("/tools", dependencies=[Depends(verify_api_key)])
+    async def list_tools() -> list[dict[str, str]]:
+        agent = root_agent()
+        return [
+            {"name": t.name, "description": t.description}
+            for t in agent.tools_registry.list_tools()
+        ]
+
+    return app
+
+
+app = create_app()
+
+
+def main() -> None:
+    import uvicorn
+
+    settings = get_settings()
+    uvicorn.run(
+        "src.interfaces.api:app",
+        host=settings.api_host,
+        port=settings.api_port,
+        reload=False,
+    )

@@ -1,0 +1,95 @@
+"""Tool registry — đăng ký và discovery."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from src.config.settings import Settings
+from src.llm.factory import create_embedding_provider
+from src.memory.long_term import LongTermMemory
+from src.memory.profile import ProfileStore
+from src.memory.store import DataStore
+from src.mcp.client import MCPClientManager
+from src.mcp.config import load_mcp_config
+from src.services.calendar import CalendarService
+from src.services.notes import NotesService
+from src.tools.base import Tool
+from src.tools.builtin.calendar_tools import CreateCalendarEventTool, ListCalendarEventsTool
+from src.tools.builtin.echo import EchoTool
+from src.tools.builtin.get_time import GetTimeTool
+from src.tools.builtin.memory_tools import SaveMemoryTool, SearchMemoryTool
+from src.tools.builtin.note_tools import CreateNoteTool, GetNoteTool, SearchNotesTool
+from src.tools.builtin.profile_tool import UpdateProfileTool
+from src.tools.builtin.read_file import ReadFileTool
+from src.tools.builtin.todo_tools import AddTodoTool, CompleteTodoTool, ListTodosTool
+from src.tools.builtin.web_search import WebSearchTool
+from src.tools.validation import validate_tool_schema
+
+
+class ToolRegistry:
+    def __init__(self) -> None:
+        self._tools: dict[str, Tool] = {}
+
+    def register(self, tool: Tool) -> None:
+        if tool.name in self._tools:
+            raise ValueError(f"Tool name bị trùng: {tool.name}")
+        validate_tool_schema(tool.parameters)
+        self._tools[tool.name] = tool
+
+    def get(self, name: str) -> Tool | None:
+        return self._tools.get(name)
+
+    def list_tools(self) -> list[Tool]:
+        return list(self._tools.values())
+
+    def schemas(self) -> list[dict[str, Any]]:
+        return [t.to_schema() for t in self._tools.values()]
+
+
+def create_default_registry(
+    settings: Settings,
+    store: DataStore,
+    long_term: LongTermMemory,
+    profile_store: ProfileStore,
+) -> ToolRegistry:
+    registry = ToolRegistry()
+    calendar = CalendarService(store, settings)
+    notes = NotesService(store, settings.notes_dir)
+
+    registry.register(EchoTool())
+    registry.register(GetTimeTool())
+    registry.register(ReadFileTool(settings.allowed_read_roots))
+    registry.register(WebSearchTool(default_max_results=settings.web_search_max_results))
+    registry.register(SaveMemoryTool(long_term))
+    registry.register(SearchMemoryTool(long_term))
+    registry.register(UpdateProfileTool(profile_store))
+    registry.register(AddTodoTool(store))
+    registry.register(ListTodosTool(store))
+    registry.register(CompleteTodoTool(store))
+    registry.register(CreateCalendarEventTool(calendar))
+    registry.register(ListCalendarEventsTool(calendar))
+    registry.register(CreateNoteTool(notes))
+    registry.register(SearchNotesTool(notes))
+    registry.register(GetNoteTool(notes))
+    return registry
+
+
+def create_store(settings: Settings) -> tuple[DataStore, ProfileStore]:
+    store = DataStore(settings.data_dir)
+    store.initialize()
+    return store, ProfileStore(store)
+
+
+def create_services(settings: Settings) -> tuple[DataStore, ProfileStore, LongTermMemory]:
+    store, profile_store = create_store(settings)
+    embeddings = create_embedding_provider(settings)
+    long_term = LongTermMemory(store, embeddings)
+    return store, profile_store, long_term
+
+
+async def create_mcp_manager(settings: Settings) -> MCPClientManager:
+    configs = load_mcp_config(settings.mcp_config_path)
+    manager = MCPClientManager(configs)
+    if configs:
+        await manager.connect_all()
+    return manager

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "enabled": false,
+      "transport": "stdio",
+      "command": "/absolute/path/to/mcp-filesystem-server",
+      "args": ["/absolute/path/to/approved/workspace"],
+      "allowedTools": ["read_file"]
+    }
+  }
+}

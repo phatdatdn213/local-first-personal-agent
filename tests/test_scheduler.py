@@ -1,0 +1,89 @@
+"""Tests for scheduler service."""
+
+import tempfile
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from src.config.settings import Settings
+from src.memory.store import DataStore
+from src.services.scheduler import SchedulerService, _parse_daily_cron
+
+
+def test_parse_daily_cron():
+    assert _parse_daily_cron("09:00") == "0 9 * * *"
+    assert _parse_daily_cron("14:30") == "30 14 * * *"
+    with pytest.raises(ValueError):
+        _parse_daily_cron("25:00")
+    with pytest.raises(ValueError):
+        _parse_daily_cron("invalid")
+
+
+@pytest.mark.asyncio
+async def test_schedule_one_shot():
+    with tempfile.TemporaryDirectory() as tmp:
+        settings = Settings(
+            _env_file=None,
+            data_dir=Path(tmp),
+            scheduler_enabled=True,
+        )
+        store = DataStore(settings.data_dir)
+        store.initialize()
+        scheduler = SchedulerService(store, settings)
+
+        executed: list[str] = []
+
+        async def handler(task: dict) -> str:
+            executed.append(task["title"])
+            return task["prompt"]
+
+        async def notify(title: str, msg: str) -> None:
+            executed.append(f"notify:{title}")
+
+        scheduler.set_handler(handler)
+        scheduler.set_notifier(notify)
+
+        tz = ZoneInfo(settings.scheduler_timezone)
+        run_at = (datetime.now(tz) + timedelta(seconds=2)).isoformat()
+        task_id = scheduler.add_and_schedule(
+            title="Test reminder",
+            prompt="Hello",
+            run_at=run_at,
+            approval_id="a" * 32,
+            approval_origin="interactive",
+        )
+        assert task_id == 1
+
+        await scheduler.start()
+        import asyncio
+
+        await asyncio.sleep(3)
+        await scheduler.stop()
+
+        assert any("Test reminder" in e for e in executed)
+
+
+@pytest.mark.asyncio
+async def test_scheduler_does_not_restore_unapproved_pending_tasks(tmp_path: Path):
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=True,
+        scheduler_restore_pending=False,
+    )
+    store = DataStore(tmp_path)
+    store.initialize()
+    task_id = store.insert_scheduled_task(
+        title="legacy",
+        prompt="legacy payload",
+        run_at="2099-01-01T00:00:00+00:00",
+    )
+    scheduler = SchedulerService(store, settings)
+
+    await scheduler.start()
+    try:
+        assert scheduler._scheduler.get_job(f"task-{task_id}") is None
+    finally:
+        await scheduler.stop()

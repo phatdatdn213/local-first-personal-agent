@@ -1,0 +1,120 @@
+"""Application settings."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from urllib.parse import urlparse
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Local-first: OpenAI phải được bật rõ ràng bằng allow_remote_llm.
+    llm_provider: str = "ollama"
+    openai_api_key: str = ""
+    llm_model: str = "llama3.2"
+    ollama_base_url: str = "http://localhost:11434/v1"
+    allow_remote_llm: bool = False
+    llm_request_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_retry_base_delay_seconds: float = Field(default=0.25, ge=0, le=60)
+    llm_retry_max_delay_seconds: float = Field(default=2.0, ge=0, le=60)
+
+    agent_max_steps: int = Field(default=10, ge=1, le=50)
+    agent_max_tool_calls_per_turn: int = Field(default=8, ge=1, le=32)
+    agent_max_input_chars: int = Field(default=20_000, ge=1_000, le=200_000)
+    tool_result_max_chars: int = Field(default=4_000, ge=500, le=100_000)
+    tool_execution_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    agent_name: str = "TroLy"
+    data_dir: Path = Path("./data")
+    skills_dir: Path = Path("skills")
+    rules_dir: Path = Path("rules")
+    embedding_model: str = "nomic-embed-text"
+    memory_search_limit: int = Field(default=3, ge=1, le=20)
+    approval_grants_path: Path = Path("./data/approval_grants.json")
+    read_file_roots: str = "."
+
+    # Phase 2
+    mcp_config_path: Path = Path("mcp_servers.json")
+    notes_dir: Path = Path("./data/notes")
+    api_host: str = "127.0.0.1"
+    api_port: int = Field(default=8000, ge=1, le=65535)
+    api_key: str = ""
+    api_auth_required: bool = True
+    session_max_count: int = Field(default=8, ge=1, le=64)
+    session_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+    session_max_messages: int = Field(default=50, ge=10, le=500)
+    session_max_chars: int = Field(default=100_000, ge=10_000, le=1_000_000)
+    web_search_max_results: int = Field(default=5, ge=1, le=20)
+    google_calendar_token_path: Path = Path("./data/google_calendar_token.json")
+    google_calendar_credentials_path: Path = Path("./data/google_credentials.json")
+    google_calendar_enabled: bool = False
+
+    # Phase 3
+    telegram_bot_token: str = ""
+    telegram_allowed_user_ids: str = ""
+    telegram_notify_chat_id: str = ""
+    scheduler_enabled: bool = True
+    scheduler_restore_pending: bool = False
+    scheduler_timezone: str = "Asia/Ho_Chi_Minh"
+    scheduler_receipts_path: Path | None = None
+    scheduler_execution_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
+
+    @model_validator(mode="after")
+    def validate_retry_delays(self) -> Settings:
+        if self.llm_retry_max_delay_seconds < self.llm_retry_base_delay_seconds:
+            raise ValueError(
+                "LLM_RETRY_MAX_DELAY_SECONDS phải lớn hơn hoặc bằng LLM_RETRY_BASE_DELAY_SECONDS."
+            )
+        return self
+
+    @property
+    def allowed_telegram_ids(self) -> set[int]:
+        if not self.telegram_allowed_user_ids.strip():
+            return set()
+        result: set[int] = set()
+        for item in self.telegram_allowed_user_ids.split(","):
+            try:
+                result.add(int(item.strip()))
+            except ValueError:
+                continue
+        return result
+
+    @property
+    def system_prompt_path(self) -> Path:
+        return Path(__file__).parent / "prompts" / "system.txt"
+
+    @property
+    def effective_scheduler_receipts_path(self) -> Path:
+        return self.scheduler_receipts_path or (self.data_dir / "scheduler_receipts.json")
+
+    @property
+    def llm_configured(self) -> bool:
+        if self.llm_provider == "ollama":
+            return bool(self.llm_model) and (self.llm_is_local or self.allow_remote_llm)
+        if self.llm_provider == "openai":
+            return self.allow_remote_llm and bool(self.openai_api_key)
+        return False
+
+    @property
+    def llm_is_local(self) -> bool:
+        if self.llm_provider != "ollama":
+            return False
+        hostname = urlparse(self.ollama_base_url).hostname
+        return hostname in {"localhost", "127.0.0.1", "::1"}
+
+    @property
+    def allowed_read_roots(self) -> list[Path]:
+        roots = [item.strip() for item in self.read_file_roots.split(",") if item.strip()]
+        return [Path(item).resolve() for item in roots] or [Path.cwd().resolve()]
+
+
+def get_settings() -> Settings:
+    return Settings()

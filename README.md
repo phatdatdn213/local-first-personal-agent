@@ -1,0 +1,186 @@
+# Trợ Lý Cá Nhân
+
+AI Agent trợ lý cá nhân — bộ khung mẫu mở rộng được.
+
+Baseline bảo mật và giới hạn hiện tại: [docs/SECURITY.md](docs/SECURITY.md).
+Kết quả Phase 1 và runbook: [docs/PHASE1.md](docs/PHASE1.md).
+
+## Trạng thái
+
+- **Phase 0:** baseline local-first, approval default-deny và bảo vệ dữ liệu.
+- **Phase 1:** core end-to-end có timeout/retry hữu hạn, validation tool strict,
+  session API tách biệt, trace không chứa payload, scheduler atomic/idempotent,
+  persistent approval opt-in, replay guard theo run, type-check và CI.
+- **Đã xác nhận live local:** Ollama chat/embedding và REST API với storage tạm.
+- **Chưa xác nhận live:** MCP server thật, Telegram và Google Calendar.
+
+Capability hiện có gồm ReAct loop, memory/profile, todo, note, calendar local,
+web search, MCP allowlist, REST API/dashboard, Telegram tùy chọn và scheduler.
+
+## Cài đặt
+
+```bash
+cd tro-li-ca-nhan
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+# Hoặc cài theo version snapshot base + dev đã kiểm tra
+pip install -c constraints-dev.txt -e ".[dev]"
+
+# Tùy chọn
+pip install -e ".[telegram]"   # Telegram bot
+pip install -e ".[google]"     # Google Calendar
+
+cp .env.ollama.example .env   # Mặc định: Local LLM qua Ollama
+```
+
+Không đưa `.env`, token, database hoặc dữ liệu trong `data/` vào Git. Khi hỗ
+trợ/debug, chỉ đọc `.env` sau khi chủ repository cho phép rõ ràng cho lần đó.
+
+## Local LLM miễn phí (Ollama)
+
+**Không cần OpenAI API key.** Xem hướng dẫn chi tiết: [docs/LOCAL_LLM.md](docs/LOCAL_LLM.md)
+
+OpenAI remote bị tắt mặc định. Chỉ bật `ALLOW_REMOTE_LLM=true` khi dữ liệu của
+request được phép rời máy. Các tool đọc dữ liệu local vẫn bị execution policy
+chặn khi dùng model remote.
+
+Tóm tắt:
+
+```bash
+# 1. Cài Ollama: https://ollama.com
+brew install ollama          # macOS
+ollama serve                 # chạy server
+
+# 2. Tải model
+ollama pull llama3.2
+ollama pull nomic-embed-text
+
+# 3. Cấu hình
+cp .env.ollama.example .env
+
+# 4. Chạy
+python -m src.interfaces.cli chat
+```
+
+## Sử dụng
+
+```bash
+# Chat CLI (có scheduler)
+python -m src.interfaces.cli chat
+
+# REST API + Dashboard + Scheduler
+python -m src.interfaces.cli serve
+# → API: http://127.0.0.1:8000
+# → Dashboard: http://127.0.0.1:8000/dashboard
+
+# Telegram bot
+python -m src.interfaces.cli telegram
+
+# Xem task đã lên lịch
+python -m src.interfaces.cli scheduled
+
+# Kiểm tra cấu hình read-only; --live chỉ GET model list từ Ollama loopback
+python -m src.interfaces.cli doctor
+python -m src.interfaces.cli doctor --live
+```
+
+## Kiểm tra phát triển
+
+```bash
+ruff check src tests
+ruff format --check src tests
+mypy
+pytest -q
+python -m pip check
+```
+
+## Phase 3 — Chi tiết
+
+### Telegram Bot
+1. Tạo bot qua [@BotFather](https://t.me/BotFather)
+2. Điền `.env`:
+   ```
+   TELEGRAM_BOT_TOKEN=...
+   TELEGRAM_ALLOWED_USER_IDS=123456789
+   TELEGRAM_NOTIFY_CHAT_ID=123456789
+   ```
+3. `python -m src.interfaces.cli telegram`
+
+### Scheduler (tự động nhắc)
+- Chạy cùng `serve` hoặc `chat` (qua bootstrap)
+- Agent có thể lên lịch qua tool `schedule_task`
+- Kênh notification hiện giao qua Telegram; thiếu token/chat ID thì task fail
+  an toàn thay vì bị đánh dấu hoàn thành giả
+- Background task không được tự tạo quyền ghi mới; grant tương tác không tự áp dụng cho scheduler
+- Persisted task cũ không được restore mặc định (`SCHEDULER_RESTORE_PENDING=false`)
+  để tránh thay đổi hành vi ngoài ý muốn. Khi bật restore, chỉ task có receipt
+  approval HMAC khớp nội dung mới được nạp; task legacy/tampered bị `blocked`.
+- Scheduler dùng atomic claim và semantics **at-most-once** cho one-shot:
+  sau crash không tự replay side effect không chắc chắn; task được đánh dấu
+  để kiểm tra thủ công. Đây chưa phải exactly-once.
+
+Ví dụ trong chat:
+- *"Nhắc tôi uống nước lúc 3h chiều"* → `schedule_task`
+- *"Mỗi sáng 8h gửi tóm tắt việc cần làm"* → `schedule_task` + `daily_at`
+
+### Dashboard
+- Mở `http://127.0.0.1:8000/dashboard`
+- Xem todos, lịch, ký ức, ghi chú, task đã lên lịch
+- Chat trực tiếp trên web
+- API dữ liệu mặc định yêu cầu `API_KEY`; nhập cùng key trên dashboard
+- Mỗi tab giữ một `X-Session-ID` riêng trong `sessionStorage`; history và
+  pending approval không dùng chung giữa các tab
+
+### Approval
+
+- Tool read-only đã phân loại được chạy trực tiếp.
+- Tool ghi local mặc định cần `approve once`. `Always allow` chỉ xuất hiện khi
+  tool chủ động opt-in bằng policy revision và tập persistent scope tĩnh; hiện
+  chưa có built-in write tool nào opt-in.
+- Tool external, destructive và MCP chỉ cho phép approve từng lần.
+- API approval yêu cầu cấu hình `API_KEY`.
+- Grant schema v2 được lưu local trong `data/approval_grants.json`, không chứa
+  prompt, arguments hoặc output. Grant v1 là legacy/inactive và phải authorize
+  lại; mỗi grant gắn policy revision.
+- Tool-call ID trùng và side effect/egress có cùng canonical, tool-normalized
+  arguments trong một agent run bị chặn. Guard này không thay thế idempotency
+  bền vững qua process restart.
+- Approval cho scheduler có receipt riêng trong `data/scheduler_receipts.json`;
+  receipt chỉ chứa HMAC/metadata, không lưu title hoặc prompt.
+- Xem/thu hồi grant bằng `tro-li approval-grants` và
+  `tro-li revoke-grant TOOL SCOPE`.
+
+### MCP
+
+MCP mặc định không được kết nối. Mỗi server phải có `"enabled": true` và
+`"allowedTools"` liệt kê chính xác tool được expose. Allowlist chỉ cho phép
+discovery; mỗi lần thực thi MCP vẫn đi qua approval policy.
+
+Google Calendar cũng tắt mặc định. Chỉ khi đặt
+`GOOGLE_CALENDAR_ENABLED=true`, thao tác list/sync Google mới được expose như
+external action và yêu cầu approve từng lần.
+
+## REST API
+
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| GET | `/dashboard` | Web UI |
+| GET | `/health` | Health check |
+| POST | `/chat` | Chat; thiếu `X-Session-ID` sẽ tạo session mới và trả ID |
+| DELETE | `/session` | Đóng session hiện tại |
+| GET | `/todos`, `/memories`, `/profile`, `/notes`, `/calendar`, `/scheduled`, `/tools` | Dữ liệu |
+
+## Cấu trúc
+
+```
+tro-li-ca-nhan/
+├── src/
+│   ├── core/           # Agent, bootstrap
+│   ├── services/       # Scheduler, calendar, notes
+│   ├── integrations/   # Telegram, notifier, Google
+│   ├── interfaces/     # CLI, API, dashboard
+│   └── ...
+└── data/               # SQLite, notes, tokens
+```

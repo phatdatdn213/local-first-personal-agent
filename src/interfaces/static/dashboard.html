@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ Lý Cá Nhân — Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3b82f6;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    .status { color: var(--green); font-size: 0.875rem; }
+    nav {
+      display: flex;
+      gap: 0.5rem;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    nav button.active, nav button:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    main { padding: 1.5rem 2rem; max-width: 1100px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .card h3 { font-size: 0.95rem; margin-bottom: 0.35rem; }
+    .card p, .card .meta { font-size: 0.8rem; color: var(--muted); }
+    .empty { color: var(--muted); padding: 2rem; text-align: center; }
+    .chat-box {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .chat-box input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .chat-box button {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #chat-response {
+      margin-top: 1rem;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+    .api-key-row {
+      padding: 0 2rem 1rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .api-key-row input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      color: var(--text);
+      width: 220px;
+      font-size: 0.8rem;
+    }
+    .api-key-row label { font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Trợ Lý Cá Nhân</h1>
+    <span class="status" id="status">● Online</span>
+  </header>
+  <div class="api-key-row">
+    <label for="apiKey">API Key (nếu có):</label>
+    <input type="password" id="apiKey" placeholder="X-API-Key" />
+    <button onclick="loadAll()" style="background:var(--border);border:none;color:var(--text);padding:0.5rem 0.75rem;border-radius:8px;cursor:pointer">Tải lại</button>
+  </div>
+  <nav>
+    <button class="active" data-panel="chat">Chat</button>
+    <button data-panel="todos">Việc cần làm</button>
+    <button data-panel="calendar">Lịch</button>
+    <button data-panel="memories">Ký ức</button>
+    <button data-panel="notes">Ghi chú</button>
+    <button data-panel="scheduled">Lên lịch</button>
+    <button data-panel="profile">Hồ sơ</button>
+  </nav>
+  <main>
+    <section id="chat" class="panel active">
+      <div class="chat-box">
+        <input id="chatInput" placeholder="Nhắn với trợ lý..." onkeydown="if(event.key==='Enter')sendChat()" />
+        <button onclick="sendChat()">Gửi</button>
+        <button onclick="newSession()" style="background:var(--border)">Phiên mới</button>
+      </div>
+      <div id="chat-response"></div>
+      <div id="approval-list"></div>
+    </section>
+    <section id="todos" class="panel"><div id="todos-list"></div></section>
+    <section id="calendar" class="panel"><div id="calendar-list"></div></section>
+    <section id="memories" class="panel"><div id="memories-list"></div></section>
+    <section id="notes" class="panel"><div id="notes-list"></div></section>
+    <section id="scheduled" class="panel"><div id="scheduled-list"></div></section>
+    <section id="profile" class="panel"><div id="profile-content"></div></section>
+  </main>
+  <script>
+    const sessionStorageKey = 'tro-li-session-id';
+    let sessionId = sessionStorage.getItem(sessionStorageKey) || '';
+
+    const headers = () => {
+      const key = document.getElementById('apiKey').value;
+      const h = { 'Content-Type': 'application/json' };
+      if (key) h['X-API-Key'] = key;
+      if (sessionId) h['X-Session-ID'] = sessionId;
+      return h;
+    };
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { ...opts, headers: { ...headers(), ...opts.headers } });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      })[ch]);
+    }
+
+    function showPanel(name) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(name).classList.add('active');
+      document.querySelector(`[data-panel="${name}"]`).classList.add('active');
+    }
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => showPanel(btn.dataset.panel));
+    });
+
+    function renderList(el, items, fn) {
+      el.innerHTML = items.length ? items.map(fn).join('') : '<div class="empty">Không có dữ liệu</div>';
+    }
+
+    function renderApprovals(items) {
+      const el = document.getElementById('approval-list');
+      el.replaceChildren();
+      for (const action of items || []) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const title = document.createElement('h3');
+        title.textContent = `${action.tool} [${action.risk}/${action.scope}]`;
+        const preview = document.createElement('pre');
+        preview.style.whiteSpace = 'pre-wrap';
+        preview.textContent = JSON.stringify(action.arguments, null, 2);
+        card.append(title, preview);
+        if (action.allow_always) {
+          const standingScope = document.createElement('p');
+          standingScope.textContent =
+            `Always scope: ${action.persistent_scope} (revision ${action.policy_revision})`;
+          card.appendChild(standingScope);
+        }
+        const decisions = [['Approve once', 'once']];
+        if (action.allow_always) decisions.push(['Always local', 'always']);
+        decisions.push(['Reject', 'reject']);
+        for (const [label, decision] of decisions) {
+          const button = document.createElement('button');
+          button.textContent = label;
+          button.style.marginRight = '0.5rem';
+          button.onclick = () => resolveApproval(action.id, decision);
+          card.appendChild(button);
+        }
+        el.appendChild(card);
+      }
+    }
+
+    async function resolveApproval(actionId, decision) {
+      const out = document.getElementById('chat-response');
+      try {
+        const suffix = decision === 'reject' ? 'reject' : 'approve';
+        const opts = { method: 'POST' };
+        if (suffix === 'approve') {
+          opts.body = JSON.stringify({ always_allow: decision === 'always' });
+        }
+        const data = await api(`/approvals/${encodeURIComponent(actionId)}/${suffix}`, opts);
+        rememberSession(data.session_id);
+        out.textContent = data.response;
+        renderApprovals(data.pending_approvals);
+      } catch (e) {
+        out.textContent = 'Lỗi approval: ' + e.message;
+      }
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      const out = document.getElementById('chat-response');
+      out.textContent = 'Đang suy nghĩ...';
+      input.value = '';
+      try {
+        const data = await api('/chat', { method: 'POST', body: JSON.stringify({ message: msg }) });
+        rememberSession(data.session_id);
+        out.textContent = data.response;
+        renderApprovals(data.pending_approvals);
+      } catch (e) {
+        out.textContent = 'Lỗi: ' + e.message;
+      }
+    }
+
+    function rememberSession(value) {
+      if (!value) return;
+      sessionId = value;
+      sessionStorage.setItem(sessionStorageKey, value);
+    }
+
+    async function newSession() {
+      if (sessionId) {
+        try {
+          await api('/session', { method: 'DELETE' });
+        } catch (_) {
+          // The local session may already have expired.
+        }
+      }
+      sessionId = '';
+      sessionStorage.removeItem(sessionStorageKey);
+      document.getElementById('chat-response').textContent = 'Đã bắt đầu phiên mới.';
+      renderApprovals([]);
+    }
+
+    async function loadAll() {
+      try {
+        await api('/health');
+        document.getElementById('status').textContent = '● Online';
+
+        const todos = await api('/todos');
+        renderList(document.getElementById('todos-list'), todos, t =>
+          `<div class="card"><h3>${t.completed ? '✓' : '○'} ${escapeHtml(t.title)}</h3><p class="meta">#${escapeHtml(t.id)} ${escapeHtml(t.due_at || '')}</p></div>`
+        );
+
+        const cal = await api('/calendar?days_ahead=14');
+        renderList(document.getElementById('calendar-list'), cal, e =>
+          `<div class="card"><h3>${escapeHtml(e.title)}</h3><p class="meta">${escapeHtml(e.start_at)} · ${escapeHtml(e.source || 'local')}</p></div>`
+        );
+
+        const mem = await api('/memories');
+        renderList(document.getElementById('memories-list'), mem, m =>
+          `<div class="card"><h3>${escapeHtml(m.content)}</h3><p class="meta">[${escapeHtml(m.category)}] ${escapeHtml(m.created_at?.slice(0,10))}</p></div>`
+        );
+
+        const notes = await api('/notes');
+        renderList(document.getElementById('notes-list'), notes, n =>
+          `<div class="card"><h3>${escapeHtml(n.title)}</h3><p class="meta">${escapeHtml(n.slug)}</p></div>`
+        );
+
+        const sched = await api('/scheduled');
+        renderList(document.getElementById('scheduled-list'), sched, s =>
+          `<div class="card"><h3>${escapeHtml(s.title)}</h3><p class="meta">#${escapeHtml(s.id)} ${escapeHtml(s.status)} · ${escapeHtml(s.run_at || s.cron || '')} · ${escapeHtml(s.channel)}</p></div>`
+        );
+
+        const prof = await api('/profile');
+        document.getElementById('profile-content').innerHTML =
+          `<div class="card"><pre style="white-space:pre-wrap;font-size:0.9rem">${escapeHtml(prof.context)}</pre></div>`;
+      } catch (e) {
+        document.getElementById('status').textContent = '● Offline';
+      }
+    }
+
+    loadAll();
+    setInterval(loadAll, 60000);
+  </script>
+</body>
+</html>
