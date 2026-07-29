@@ -1,0 +1,160 @@
+@media (max-width: 760px) {
+  body {
+    padding-bottom: 5.25rem;
+  }
+
+  .app-header {
+    align-items: flex-start;
+    padding: 0.85rem 1rem;
+  }
+
+  .app-brand p {
+    display: none;
+  }
+
+  .header-actions {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .status {
+    font-size: 0.75rem;
+  }
+
+  .action-center-trigger {
+    padding-inline: 0.65rem;
+  }
+
+  .connection-settings {
+    padding-inline: 1rem;
+  }
+
+  .api-key-row {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .api-key-row input {
+    width: 100%;
+  }
+
+  #primaryNavigation {
+    background: rgb(15 20 25 / 97%);
+    border-top: 1px solid var(--border);
+    bottom: 0;
+    gap: 0.2rem;
+    justify-content: space-around;
+    left: 0;
+    max-width: none;
+    padding: 0.5rem;
+    position: fixed;
+    top: auto;
+    width: 100%;
+    z-index: 80;
+  }
+
+  .nav-primary-tabs {
+    flex: 4 1 0;
+    gap: 0.2rem;
+  }
+
+  .nav-more {
+    flex: 1 1 0;
+  }
+
+  .nav-primary-tabs > button {
+    flex: 1 1 0;
+  }
+
+  .nav-primary-tabs > button,
+  .nav-more > summary {
+    font-size: 0.72rem;
+    min-height: 50px;
+    padding: 0.4rem 0.25rem;
+    width: 100%;
+  }
+
+  .nav-more-menu {
+    bottom: calc(100% + 0.5rem);
+    max-height: min(70dvh, 440px);
+    overflow-y: auto;
+    right: 0;
+    top: auto;
+  }
+
+  main {
+    padding: 1.1rem 1rem 2rem;
+  }
+
+  .today-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .last-updated {
+    text-align: left;
+  }
+
+  .today-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .today-grid > .card {
+    min-height: 190px;
+  }
+
+  .chat-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .chat-box input,
+  .chat-box label {
+    grid-column: 1 / -1;
+  }
+
+  .session-mode-row {
+    align-items: stretch;
+    display: grid;
+  }
+
+  .session-mode-row select {
+    min-height: 44px;
+    width: 100%;
+  }
+
+  .daily-focus-form,
+  .progress-report-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-focus-form label:nth-child(2) {
+    grid-column: auto;
+  }
+
+  .pomodoro-actions,
+  .daily-focus-actions,
+  .approval-actions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .pomodoro-actions .button,
+  .daily-focus-actions .button,
+  .approval-actions .button {
+    width: 100%;
+  }
+
+  .todo-actions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .todo-actions input {
+    width: 100%;
+  }
+}

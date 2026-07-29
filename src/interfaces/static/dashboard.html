@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trợ Lý Cá Nhân — Dashboard</title>
+  <link
+    rel="stylesheet"
+    href="/static/dashboard.css?v=20260729-approval-natural-1"
+  />
+  <link
+    rel="stylesheet"
+    href="/static/dashboard-ux.css?v=20260729-approval-natural-1"
+  />
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-brand">
+      <span class="app-mark" aria-hidden="true">TL</span>
+      <div>
+        <h1>Trợ Lý Cá Nhân</h1>
+        <p>Bộ não thứ hai, chạy trên máy của bạn</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button
+        class="action-center-trigger"
+        id="actionCenterButton"
+        type="button"
+        aria-controls="actionCenter"
+        aria-expanded="false"
+      >
+        Hành động
+        <span id="actionCenterCount" class="count-badge" hidden>0</span>
+      </button>
+      <span
+        class="status"
+        id="status"
+        role="status"
+        data-connection-state="connecting"
+      >
+        ● Đang kết nối
+      </span>
+    </div>
+  </header>
+
+  <details class="connection-settings">
+    <summary>Kết nối &amp; bảo mật</summary>
+    <div class="api-key-row">
+      <label for="apiKey">API Key của dashboard</label>
+      <input
+        type="password"
+        id="apiKey"
+        placeholder="X-API-Key"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button
+        class="button button-secondary"
+        id="applyApiKeyButton"
+        type="button"
+      >
+        Áp dụng và tải lại
+      </button>
+      <button
+        class="button button-secondary"
+        id="forgetApiKeyButton"
+        type="button"
+      >
+        Quên key
+      </button>
+      <span class="meta" id="api-key-status" role="status"></span>
+    </div>
+  </details>
+
+  <nav
+    id="primaryNavigation"
+    aria-label="Điều hướng dashboard"
+  >
+    <div class="nav-primary-tabs" data-dashboard-navigation>
+      <button class="active" data-panel="today" type="button">Hôm nay</button>
+      <button data-panel="chat" type="button">Chat</button>
+      <button id="todos-nav" data-panel="todos" type="button">
+        Việc cần làm
+      </button>
+      <button id="pomodoro-nav" data-panel="pomodoro" type="button">
+        Tập trung
+      </button>
+    </div>
+    <details class="nav-more" id="navMore">
+      <summary>Thêm</summary>
+      <div class="nav-more-menu" data-navigation-more-menu>
+        <button data-panel="calendar" type="button">Lịch &amp; nhắc</button>
+        <button
+          id="morning-briefings-nav"
+          data-panel="morning-briefings"
+          type="button"
+        >
+          Bản tin sáng
+        </button>
+        <button data-panel="memories" type="button">Ký ức</button>
+        <button data-panel="notes" type="button">Ghi chú &amp; ý tưởng</button>
+        <button data-panel="profile" type="button">Hồ sơ</button>
+      </div>
+    </details>
+  </nav>
+
+  <main>
+    <section id="today" class="panel active">
+      <div class="today-heading">
+        <div>
+          <p class="eyebrow">Tổng quan trong ngày</p>
+          <h2>Hôm nay</h2>
+          <p class="meta" id="todayDate"></p>
+        </div>
+        <span class="last-updated" id="dashboardUpdatedAt">
+          Đang tải dữ liệu local…
+        </span>
+      </div>
+      <div class="today-grid">
+        <article class="card today-focus-card">
+          <span class="card-kicker">Bắt đầu sâu</span>
+          <h3>Một phiên tập trung</h3>
+          <p>
+            Chọn việc quan trọng nhất, khóa mục tiêu rồi bắt đầu Pomodoro.
+          </p>
+          <button class="button" data-open-panel="pomodoro" type="button">
+            Mở Focus
+          </button>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Lịch kế tiếp</span>
+          <div id="todayNextEvent">
+            <p class="meta">Đang kiểm tra lịch local…</p>
+          </div>
+          <button
+            class="button button-secondary"
+            data-open-panel="calendar"
+            type="button"
+          >
+            Xem lịch
+          </button>
+        </article>
+        <article class="card today-todos-card">
+          <div class="card-heading-row">
+            <span class="card-kicker">Việc đang làm</span>
+            <button
+              class="text-button"
+              data-open-panel="todos"
+              type="button"
+            >
+              Xem tất cả
+            </button>
+          </div>
+          <div id="todayTodoList">
+            <p class="meta">Đang tải Todo…</p>
+          </div>
+        </article>
+        <article class="card">
+          <span class="card-kicker">Bản tin sáng</span>
+          <div id="todayBriefing">
+            <p class="meta">Đang tải bản tin local…</p>
+          </div>
+          <button
+            class="button button-secondary"
+            data-open-panel="morning-briefings"
+            type="button"
+          >
+            Mở bản tin
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <section id="chat" class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Trò chuyện</p>
+          <h2>Làm việc với trợ lý</h2>
+        </div>
+      </div>
+      <div class="session-mode-row">
+        <label for="sessionMode">Chế độ phiên:</label>
+        <select id="sessionMode">
+          <option value="local_assistant" selected>
+            Trợ lý local (local-only)
+          </option>
+          <option value="public_research">
+            Research public (không dùng dữ liệu nhạy cảm)
+          </option>
+        </select>
+        <span id="sessionModeHint">
+          Chế độ được khóa sau tin nhắn đầu tiên.
+        </span>
+      </div>
+      <div class="chat-box">
+        <label class="visually-hidden" for="chatInput">
+          Nội dung muốn gửi cho trợ lý
+        </label>
+        <input
+          id="chatInput"
+          placeholder="Nhắn với trợ lý..."
+          autocomplete="off"
+        />
+        <button class="button" id="sendChatButton" type="button">Gửi</button>
+        <button
+          class="button button-secondary"
+          id="newSessionButton"
+          type="button"
+        >
+          Phiên mới
+        </button>
+      </div>
+      <div id="chat-response" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="todos" class="panel">
+      <div class="todo-toolbar">
+        <button
+          class="button button-secondary"
+          id="enableNotificationsButton"
+          type="button"
+        >
+          Bật thông báo trên máy
+        </button>
+        <span class="meta" id="notification-status">
+          Nhắc giờ hoạt động khi dashboard đang mở; nhắc trễ sẽ hiện khi mở lại.
+        </span>
+      </div>
+      <div id="todo-reminder-alerts"></div>
+      <div id="todos-list"></div>
+    </section>
+
+    <section id="pomodoro" class="panel">
+      <div class="card pomodoro-card">
+        <p class="pomodoro-mode" id="pomodoroModeLabel">Tập trung</p>
+        <time
+          class="pomodoro-timer"
+          id="pomodoroTimer"
+          role="timer"
+          datetime="PT1500S"
+        >
+          25:00
+        </time>
+        <progress
+          class="pomodoro-progress"
+          id="pomodoroProgress"
+          aria-label="Tiến độ phiên Pomodoro hiện tại"
+          max="1500"
+          value="0"
+        ></progress>
+        <p class="meta" id="pomodoroCycleCount">
+          Đã hoàn thành 0 phiên tập trung · nghỉ dài mỗi 4 phiên
+        </p>
+        <div class="pomodoro-actions">
+          <button class="button" id="pomodoroStartPauseButton" type="button">
+            Bắt đầu
+          </button>
+          <button
+            class="button button-secondary"
+            id="pomodoroResetButton"
+            type="button"
+          >
+            Đặt lại phiên
+          </button>
+          <button
+            class="button button-secondary"
+            id="pomodoroSkipButton"
+            type="button"
+          >
+            Bỏ qua
+          </button>
+        </div>
+        <p
+          class="meta pomodoro-status"
+          id="pomodoroStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <div class="card daily-focus-card">
+        <h3>Daily Focus</h3>
+        <p class="meta" id="dailyFocusDate"></p>
+        <div class="daily-focus-form">
+          <label for="dailyFocusTodoSelect">
+            Một việc quan trọng nhất
+            <select id="dailyFocusTodoSelect">
+              <option value="">Chọn một Todo active</option>
+            </select>
+          </label>
+          <label for="dailyFocusNextAction">
+            Hành động tiếp theo thật cụ thể
+            <input
+              id="dailyFocusNextAction"
+              type="text"
+              maxlength="500"
+              required
+              placeholder="Ví dụ: viết phần mở đầu của báo cáo"
+            />
+          </label>
+          <label for="dailyFocusTargetSessions">
+            Mục tiêu nhẹ trong ngày
+            <select id="dailyFocusTargetSessions">
+              <option value="1">1 phiên focus</option>
+              <option value="2">2 phiên focus</option>
+              <option value="3">3 phiên focus</option>
+            </select>
+          </label>
+        </div>
+        <div class="daily-focus-actions">
+          <button class="button button-secondary" id="saveDailyFocusButton" type="button">
+            Lưu trọng tâm hôm nay
+          </button>
+          <button class="button" id="startDailyFocusButton" type="button">
+            Bắt đầu focus
+          </button>
+        </div>
+        <p id="dailyFocusSummary">
+          Chưa chọn trọng tâm cho hôm nay.
+        </p>
+        <p
+          class="meta daily-focus-status"
+          id="dailyFocusStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <div class="card focus-session-card">
+        <h3>Focus Session</h3>
+        <label class="focus-target-label" for="focusTodoSelect">
+          Việc muốn tập trung
+          <select id="focusTodoSelect">
+            <option value="">Không gắn Todo — tập trung tự do</option>
+          </select>
+        </label>
+        <p id="focusSessionCurrentTarget">
+          Phiên kế tiếp: Tập trung tự do
+        </p>
+        <p class="meta focus-session-help">
+          Mục tiêu được khóa khi bắt đầu focus. Kết thúc phiên không tự hoàn
+          thành hoặc thay đổi Todo.
+        </p>
+        <p
+          class="meta focus-session-status"
+          id="focusSessionStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <div
+        class="card pomodoro-phase-alert"
+        id="pomodoroPhaseAlert"
+        role="alert"
+        aria-atomic="true"
+        hidden
+      >
+        <div>
+          <strong>⏰ Pomodoro đã hoàn thành</strong>
+          <p id="pomodoroPhaseAlertMessage"></p>
+        </div>
+        <button
+          class="button button-secondary"
+          id="pomodoroDismissAlertButton"
+          type="button"
+        >
+          Đã xem
+        </button>
+      </div>
+
+      <div
+        class="card focus-check-in-card"
+        id="focusCheckInCard"
+        role="region"
+        aria-labelledby="focusCheckInHeading"
+        hidden
+      >
+        <h3 id="focusCheckInHeading" tabindex="-1">Check-in sau phiên</h3>
+        <p id="focusCheckInSummary"></p>
+        <label class="daily-focus-field" for="focusCheckInNote">
+          Một dòng tiến triển hoặc vướng mắc (không bắt buộc)
+          <textarea
+            id="focusCheckInNote"
+            maxlength="500"
+            rows="3"
+            placeholder="Điều gì đã thay đổi sau phiên này?"
+          ></textarea>
+        </label>
+        <div class="daily-focus-actions">
+          <button
+            class="button"
+            data-focus-check-in="progress"
+            type="button"
+          >
+            Đã tiến triển
+          </button>
+          <button
+            class="button button-secondary"
+            data-focus-check-in="blocked"
+            type="button"
+          >
+            Đang bị chặn
+          </button>
+          <button
+            class="button button-secondary"
+            data-focus-check-in="continue"
+            type="button"
+          >
+            Cần thêm một phiên
+          </button>
+          <button
+            class="button button-secondary"
+            data-focus-check-in="completion_requested"
+            id="requestTodoCompletionButton"
+            type="button"
+          >
+            Yêu cầu hoàn thành Todo
+          </button>
+        </div>
+        <p
+          class="meta daily-focus-status"
+          id="focusCheckInStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <details class="card pomodoro-config-card disclosure-card">
+        <summary>Tùy chỉnh Pomodoro và cảnh báo</summary>
+        <div class="pomodoro-settings">
+          <label for="pomodoroFocusMinutes">
+            Tập trung (phút)
+            <input
+              id="pomodoroFocusMinutes"
+              type="number"
+              min="1"
+              max="180"
+              step="1"
+              value="25"
+            />
+          </label>
+          <label for="pomodoroShortBreakMinutes">
+            Nghỉ ngắn (phút)
+            <input
+              id="pomodoroShortBreakMinutes"
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              value="5"
+            />
+          </label>
+          <label for="pomodoroLongBreakMinutes">
+            Nghỉ dài (phút)
+            <input
+              id="pomodoroLongBreakMinutes"
+              type="number"
+              min="1"
+              max="120"
+              step="1"
+              value="15"
+            />
+          </label>
+          <label for="pomodoroLongBreakEvery">
+            Nghỉ dài sau (phiên)
+            <input
+              id="pomodoroLongBreakEvery"
+              type="number"
+              min="1"
+              max="12"
+              step="1"
+              value="4"
+            />
+          </label>
+        </div>
+        <div class="pomodoro-actions">
+          <button
+            class="button button-secondary"
+            id="pomodoroApplySettingsButton"
+            type="button"
+          >
+            Áp dụng và đặt lại phiên
+          </button>
+          <button
+            class="button button-danger"
+            id="pomodoroResetCycleButton"
+            type="button"
+          >
+            Đặt lại toàn bộ chu kỳ
+          </button>
+        </div>
+        <fieldset
+          class="pomodoro-alert-settings"
+          aria-describedby="pomodoroAlertHelp"
+        >
+          <legend>Cảnh báo kết thúc phiên</legend>
+          <div class="pomodoro-alert-controls">
+            <label class="pomodoro-sound-toggle" for="pomodoroSoundEnabled">
+              <input id="pomodoroSoundEnabled" type="checkbox" checked />
+              Phát âm thanh khi hết phiên
+            </label>
+            <label
+              class="pomodoro-volume-control"
+              for="pomodoroSoundVolume"
+            >
+              Âm lượng
+              <input
+                id="pomodoroSoundVolume"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="60"
+              />
+              <output
+                id="pomodoroSoundVolumeValue"
+                for="pomodoroSoundVolume"
+              >
+                60%
+              </output>
+            </label>
+            <button
+              class="button button-secondary"
+              id="pomodoroTestSoundButton"
+              type="button"
+            >
+              Thử chuông kết thúc
+            </button>
+          </div>
+          <div class="pomodoro-actions">
+            <button
+              class="button button-secondary"
+              id="pomodoroNotificationButton"
+              type="button"
+              aria-describedby="pomodoroNotificationPermissionStatus pomodoroAlertHelp"
+            >
+              Bật desktop notification
+            </button>
+          </div>
+          <p
+            class="meta pomodoro-alert-status"
+            id="pomodoroNotificationPermissionStatus"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+          <p
+            class="meta pomodoro-alert-status"
+            id="pomodoroAlertSettingsStatus"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+          <p class="meta pomodoro-help" id="pomodoroAlertHelp">
+            Cấu hình được lưu trong trình duyệt này. Dashboard phải đang mở để
+            chuông và thông báo xuất hiện đúng giờ; phiên kế tiếp không tự khởi
+            động. Nút thử phát đúng chuông kết thúc; âm lượng của tab và macOS
+            cũng ảnh hưởng mức nghe thực tế.
+          </p>
+        </fieldset>
+      </details>
+
+      <details class="card focus-history-card disclosure-card">
+        <summary>Lịch sử tập trung</summary>
+        <p id="focusSessionSummary">Hôm nay: 0 phiên · 0 phút tập trung</p>
+        <div
+          class="focus-daily-summary"
+          id="focusSessionDailySummary"
+        ></div>
+        <div id="focusSessionHistory">
+          <div class="empty focus-history-empty">
+            Chưa có phiên focus hoàn thành.
+          </div>
+        </div>
+        <p class="meta focus-session-help">
+          Chỉ phiên focus kết thúc tự nhiên mới được ghi. Dữ liệu nằm trong
+          localStorage của browser này và không được gửi tới Agent hoặc API.
+        </p>
+      </details>
+
+      <details class="card daily-close-card disclosure-card">
+        <summary>Đóng ngày</summary>
+        <p id="dailyCloseSummary">
+          Cuối ngày, ghi lại tiến triển và bước tiếp theo để ngày mai dễ bắt đầu.
+        </p>
+        <label class="daily-focus-field" for="dailyCloseReflection">
+          Hôm nay đã tiến được gì?
+          <textarea
+            id="dailyCloseReflection"
+            maxlength="1000"
+            rows="4"
+            required
+            placeholder="Một kết quả nhỏ nhưng cụ thể..."
+          ></textarea>
+        </label>
+        <label class="daily-focus-field" for="dailyCloseNextStep">
+          Bước tiếp theo cho ngày mai (không bắt buộc)
+          <input
+            id="dailyCloseNextStep"
+            type="text"
+            maxlength="500"
+            placeholder="Việc nhỏ nhất giúp bắt đầu lại nhanh"
+          />
+        </label>
+        <div class="daily-focus-actions">
+          <button class="button" id="closeDailyFocusButton" type="button">
+            Đóng ngày
+          </button>
+        </div>
+        <p
+          class="meta daily-focus-status"
+          id="dailyCloseStatus"
+          aria-live="polite"
+        ></p>
+      </details>
+
+      <details class="card progress-report-card disclosure-card">
+        <summary>Báo cáo tiến triển tuần / tháng</summary>
+        <div class="progress-report-controls">
+          <label for="progressReportPeriod">
+            Chu kỳ
+            <select id="progressReportPeriod">
+              <option value="week">Theo tuần</option>
+              <option value="month">Theo tháng</option>
+            </select>
+          </label>
+          <label for="progressReportAnchor">
+            Ngày tham chiếu
+            <input id="progressReportAnchor" type="date" />
+          </label>
+        </div>
+        <p id="progressReportRange"></p>
+        <div class="progress-report-summary" id="progressReportSummary"></div>
+        <div id="progressReportBreakdown"></div>
+        <p
+          class="meta daily-focus-status"
+          id="progressReportStatus"
+          aria-live="polite"
+        >
+          Báo cáo dựa trên focus và check-in tự khai trong browser này.
+        </p>
+      </details>
+    </section>
+
+    <section id="calendar" class="panel">
+      <div class="resource-panel-heading">
+        <h2>Lịch &amp; nhắc</h2>
+        <p class="meta">
+          Xóa hoặc hủy luôn được chuyển sang chat để bạn duyệt trước.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="calendarLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <div class="resource-section" aria-labelledby="calendarEventsHeading">
+        <h3 id="calendarEventsHeading">Sự kiện</h3>
+        <div id="calendar-list"></div>
+      </div>
+      <div class="resource-section" aria-labelledby="scheduledTasksHeading">
+        <h3 id="scheduledTasksHeading">Nhắc &amp; tự động</h3>
+        <div id="scheduled-list"></div>
+      </div>
+    </section>
+    <section id="morning-briefings" class="panel">
+      <div class="morning-briefing-toolbar">
+        <div>
+          <h2>Bản tin sáng</h2>
+          <p class="meta">
+            Chi tiết được lưu local; notification chỉ hiện số lượng và giờ kế tiếp.
+          </p>
+        </div>
+        <button
+          class="button button-secondary"
+          id="refreshMorningBriefingsButton"
+          type="button"
+        >
+          Tải lại
+        </button>
+      </div>
+      <p
+        class="meta morning-briefing-status"
+        id="morningBriefingStatus"
+        aria-live="polite"
+      ></p>
+      <div id="morningBriefingsList"></div>
+    </section>
+    <section id="memories" class="panel">
+      <div class="resource-panel-heading">
+        <h2>Ký ức</h2>
+        <p class="meta">
+          Nút xóa chỉ tạo yêu cầu; dữ liệu chưa đổi cho tới khi bạn duyệt.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="memoriesLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <div id="memories-list"></div>
+    </section>
+    <section id="notes" class="panel">
+      <div class="resource-panel-heading">
+        <h2>Ghi chú &amp; ý tưởng</h2>
+        <p class="meta">
+          Gồm ghi chú local và nội dung nghiên cứu đã lưu.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="notesLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <div id="notes-list"></div>
+    </section>
+    <section id="profile" class="panel">
+      <div class="resource-panel-heading">
+        <h2>Hồ sơ</h2>
+        <p class="meta">
+          Context cá nhân được lưu local và chỉ dùng trong phiên phù hợp.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="profileLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <div id="profile-content"></div>
+    </section>
+  </main>
+
+  <aside
+    class="action-center"
+    id="actionCenter"
+    aria-labelledby="actionCenterHeading"
+    aria-describedby="actionCenterDescription"
+    hidden
+  >
+    <div class="action-center-header">
+      <div>
+        <p class="eyebrow">Bạn là người quyết định</p>
+        <h2 id="actionCenterHeading" tabindex="-1">Hành động chờ bạn duyệt</h2>
+      </div>
+      <button
+        class="icon-button"
+        id="closeActionCenterButton"
+        type="button"
+        aria-label="Đóng trung tâm hành động"
+      >
+        ×
+      </button>
+    </div>
+    <p class="meta" id="actionCenterDescription">
+      Agent chưa thay đổi dữ liệu cho tới khi bạn cho phép.
+    </p>
+    <p
+      class="action-center-status"
+      id="actionCenterStatus"
+      role="status"
+      aria-live="polite"
+    ></p>
+    <div id="approval-list"></div>
+  </aside>
+
+  <div
+    class="toast-region"
+    id="toastRegion"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <script
+    type="module"
+    src="/static/js/app.js?v=20260729-approval-natural-1"
+  ></script>
+</body>
+</html>

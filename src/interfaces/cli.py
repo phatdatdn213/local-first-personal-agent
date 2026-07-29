@@ -1,0 +1,763 @@
+"""CLI interface."""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+from pathlib import Path
+from typing import cast
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import typer
+import uvicorn
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.table import Table
+
+from src.config.settings import get_settings, require_loopback_host
+from src.core.approval import ToolExecutionPolicy
+from src.core.bootstrap import bootstrap
+from src.core.diagnostics import CheckStatus, check_local_ollama, inspect_configuration
+from src.core.types import SessionMode
+from src.evaluation.live_cases import ScenarioName
+from src.evaluation.live_runner import (
+    LiveEvaluationError,
+    LiveRunConfig,
+    run_live_qualification,
+)
+from src.integrations.macos_launch_agent import write_morning_briefing_launch_agent
+from src.integrations.macos_notification import MacOSNotifier
+from src.memory.store import DataStore
+from src.services.backup import BackupError, BackupMetadata, BackupService
+from src.services.morning_briefing import (
+    MorningBriefingService,
+    MorningBriefingStatus,
+    parse_clock_time,
+)
+from src.tools.registry import create_default_registry, create_services, create_store
+
+app = typer.Typer(name="tro-li", help="Trợ lý cá nhân AI Agent")
+console = Console()
+
+
+def _format_status_counts(counts: tuple[tuple[str, int], ...]) -> str:
+    """Render only fixed diagnostic labels and aggregate counts."""
+
+    return ", ".join(f"{status}={count}" for status, count in counts)
+
+
+def _backup_service() -> BackupService:
+    """Build the maintenance service without bootstrapping the agent or scheduler."""
+
+    settings = get_settings()
+    return BackupService(
+        settings.data_dir,
+        settings.notes_dir,
+        settings.effective_scheduler_receipts_path,
+    )
+
+
+def _prompt_backup_passphrase(*, confirm: bool) -> str:
+    """Read a passphrase only from a hidden interactive prompt."""
+
+    confirmation_prompt: bool | str = "Nhập lại passphrase backup" if confirm else False
+    return cast(
+        str,
+        typer.prompt(
+            "Passphrase backup",
+            hide_input=True,
+            confirmation_prompt=confirmation_prompt,
+            show_default=False,
+        ),
+    )
+
+
+def _print_backup_metadata(title: str, metadata: BackupMetadata) -> None:
+    """Print fixed metadata fields without exposing archive payload."""
+
+    # Keep the confirmation token on one short, copyable line. A wide Rich table
+    # can wrap the ID and make an exact restore confirmation error-prone.
+    console.print(f"Snapshot ID: {metadata.snapshot_id}", markup=False)
+    table = Table(title=title)
+    table.add_column("Thời gian")
+    table.add_column("Số file")
+    table.add_column("Dung lượng")
+    table.add_row(
+        metadata.created_at,
+        str(metadata.file_count),
+        str(metadata.total_bytes),
+    )
+    console.print(table)
+
+
+async def _resolve_pending_approvals(agent: object, response: str) -> str:
+    """Resolve structured approvals locally; never infer consent through the LLM."""
+    from src.core.agent import Agent
+
+    assert isinstance(agent, Agent)
+    while agent.pending_approvals:
+        console.print("\n[bold yellow]Cần phê duyệt:[/bold yellow]")
+        console.print(response, markup=False)
+        action = agent.pending_approvals[0]
+        presentation = action.get("presentation")
+        can_approve = isinstance(presentation, dict) and presentation.get("can_approve") is True
+        choices = ["Nhập 0 để Từ chối"]
+        valid_choices = {"0"}
+        if can_approve:
+            choices.insert(0, "nhập 1 để Cho phép lần này")
+            valid_choices.add("1")
+            if action["allow_always"]:
+                choices.insert(1, "nhập 2 để Luôn cho phép trên máy này")
+                valid_choices.add("2")
+        prompt = ", ".join(choices) + ": "
+        choice = ""
+        while choice not in valid_choices:
+            choice = console.input(prompt).strip()
+            if choice not in valid_choices:
+                console.print("[yellow]Lựa chọn chưa hợp lệ; dữ liệu chưa bị thay đổi.[/yellow]")
+        if choice == "1":
+            response = await agent.approve(action["id"])
+        elif choice == "2":
+            response = await agent.approve(action["id"], always_allow=True)
+        else:
+            response = await agent.reject(action["id"])
+    return response
+
+
+def _require_llm() -> None:
+    settings = get_settings()
+    if settings.llm_configured:
+        return
+    if settings.llm_provider == "ollama":
+        console.print(
+            "[red]Ollama chưa cấu hình. Đặt LLM_PROVIDER=ollama và LLM_MODEL trong .env[/red]"
+        )
+    elif settings.llm_provider == "openai" and not settings.allow_remote_llm:
+        console.print(
+            "[red]OpenAI remote đang bị tắt. Chỉ đặt ALLOW_REMOTE_LLM=true "
+            "cho dữ liệu được phép rời máy.[/red]"
+        )
+    else:
+        console.print("[red]Cấu hình LLM không hợp lệ hoặc thiếu API key.[/red]")
+    raise typer.Exit(1)
+
+
+@app.command()
+def chat(
+    mode: SessionMode = typer.Option(
+        SessionMode.LOCAL_ASSISTANT,
+        "--mode",
+        help="Chế độ phiên: local_assistant hoặc public_research.",
+    ),
+) -> None:
+    """Bắt đầu phiên chat với trợ lý."""
+    _require_llm()
+    settings = get_settings()
+
+    async def run_chat() -> None:
+        root_agent, scheduler = await bootstrap(settings)
+        # Keep interactive conversation state separate from the scheduler's root agent.
+        agent = root_agent.fork_session("cli")
+        mode_notice = (
+            "LOCAL_ASSISTANT: dữ liệu ở lại luồng local; external tools bị chặn."
+            if mode == SessionMode.LOCAL_ASSISTANT
+            else (
+                "PUBLIC_RESEARCH: chỉ nhập dữ liệu đã được phép gửi ra ngoài; "
+                "không dùng file công ty hoặc dữ liệu khách hàng."
+            )
+        )
+        console.print(
+            Panel(
+                f"Xin chào! Tôi là {settings.agent_name}. "
+                f"Gõ 'exit' hoặc 'quit' để thoát.\n\n{mode_notice}",
+                title="Trợ Lý Cá Nhân",
+                border_style="blue",
+            )
+        )
+        try:
+            while True:
+                try:
+                    user_input = console.input("\n[bold green]Bạn:[/bold green] ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    console.print("\n[yellow]Tạm biệt![/yellow]")
+                    break
+
+                if not user_input:
+                    continue
+                if user_input.lower() in ("exit", "quit", "thoát"):
+                    console.print("[yellow]Tạm biệt![/yellow]")
+                    break
+
+                with console.status("[bold blue]Đang suy nghĩ...[/bold blue]"):
+                    response = await agent.run(user_input, session_mode=mode)
+                response = await _resolve_pending_approvals(agent, response)
+
+                console.print("\n[bold blue]Trợ lý:[/bold blue]")
+                console.print(Markdown(response))
+        finally:
+            try:
+                await scheduler.stop()
+            finally:
+                try:
+                    await agent.close()
+                finally:
+                    await root_agent.close()
+
+    asyncio.run(run_chat())
+
+
+@app.command()
+def serve(
+    host: str | None = typer.Option(None, help="API host"),
+    port: int | None = typer.Option(None, help="API port"),
+) -> None:
+    """Chạy REST API server."""
+    _require_llm()
+    settings = get_settings()
+    try:
+        effective_host = require_loopback_host(host or settings.api_host)
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="--host") from None
+    uvicorn.run(
+        "src.interfaces.api:create_app",
+        host=effective_host,
+        port=port or settings.api_port,
+        reload=False,
+        factory=True,
+    )
+
+
+@app.command()
+def tools() -> None:
+    """Liệt kê các công cụ có sẵn."""
+    settings = get_settings()
+    store, profile_store, long_term = create_services(settings)
+    registry = create_default_registry(settings, store, long_term, profile_store)
+
+    table = Table(title="Công cụ có sẵn")
+    table.add_column("Tên", style="cyan")
+    table.add_column("Mô tả")
+
+    for tool in registry.list_tools():
+        table.add_row(tool.name, tool.description)
+
+    console.print(table)
+
+
+@app.command()
+def doctor(
+    live: bool = typer.Option(
+        False,
+        "--live",
+        help="Kiểm tra Ollama loopback bằng GET /models; không gửi prompt.",
+    ),
+) -> None:
+    """Kiểm tra cấu hình read-only, không khởi tạo database hay chạy tool."""
+    settings = get_settings()
+    checks = inspect_configuration(settings)
+    if live:
+        checks.append(asyncio.run(check_local_ollama(settings)))
+
+    table = Table(title="Kiểm tra hệ thống")
+    table.add_column("Check")
+    table.add_column("Trạng thái")
+    table.add_column("Chi tiết")
+    colors = {
+        CheckStatus.PASS: "green",
+        CheckStatus.WARN: "yellow",
+        CheckStatus.FAIL: "red",
+    }
+    for check in checks:
+        color = colors[check.status]
+        table.add_row(
+            check.name,
+            f"[{color}]{check.status.value}[/{color}]",
+            check.detail,
+        )
+    console.print(table)
+    if any(check.status == CheckStatus.FAIL for check in checks):
+        raise typer.Exit(1)
+
+
+@app.command("morning-briefing-run")
+def morning_briefing_run(
+    data_dir: Path = typer.Option(
+        Path("./data"),
+        "--data-dir",
+        help="Thư mục local chứa assistant.db; không đọc từ .env.",
+    ),
+    timezone_name: str = typer.Option(
+        "Asia/Ho_Chi_Minh",
+        "--timezone",
+        help="Múi giờ IANA dùng để xác định ngày hiện tại.",
+    ),
+    not_before: str = typer.Option(
+        "07:00",
+        "--not-before",
+        help="Không tạo bản tin trước giờ HH:MM này.",
+    ),
+) -> None:
+    """Tạo và thông báo bản tin sáng local mà không khởi động Agent/LLM."""
+
+    try:
+        cutoff = parse_clock_time(not_before)
+        ZoneInfo(timezone_name)
+    except (ValueError, ZoneInfoNotFoundError) as error:
+        raise typer.BadParameter(str(error)) from None
+
+    resolved_data_dir = data_dir.expanduser().resolve()
+    database_path = resolved_data_dir / "assistant.db"
+    if not database_path.is_file():
+        console.print("[red]Không tìm thấy local database; không tạo database mới.[/red]")
+        raise typer.Exit(2)
+
+    store = DataStore(resolved_data_dir)
+    store.initialize()
+    service = MorningBriefingService(
+        store,
+        MacOSNotifier(),
+        timezone_name=timezone_name,
+        not_before=cutoff,
+    )
+    result = service.run()
+
+    if result.status == MorningBriefingStatus.TOO_EARLY:
+        console.print(f"Chưa đến giờ tạo bản tin cho {result.local_date}.", markup=False)
+        return
+    if result.status == MorningBriefingStatus.ALREADY_CREATED:
+        console.print(
+            f"Bản tin {result.local_date} đã được xử lý; không gửi lại.",
+            markup=False,
+        )
+        return
+    if result.status == MorningBriefingStatus.NOTIFICATION_FAILED:
+        console.print(
+            f"[red]Đã lưu bản tin {result.local_date} nhưng thông báo local thất bại.[/red]"
+        )
+        raise typer.Exit(1)
+    console.print(f"[green]Đã gửi bản tin {result.local_date}: {result.event_count} lịch.[/green]")
+
+
+@app.command("morning-briefing-render-launch-agent")
+def morning_briefing_render_launch_agent(
+    output: Path = typer.Option(
+        ...,
+        "--output",
+        help="File plist mới để kiểm tra trước khi cài; không ghi đè.",
+    ),
+    project_dir: Path = typer.Option(
+        Path.cwd(),
+        "--project-dir",
+        help="Thư mục project chứa package src.",
+    ),
+    data_dir: Path | None = typer.Option(
+        None,
+        "--data-dir",
+        help="Thư mục chứa assistant.db; mặc định <project-dir>/data.",
+    ),
+    python_executable: Path = typer.Option(
+        Path(sys.executable),
+        "--python",
+        help="Python executable tuyệt đối dùng bởi LaunchAgent.",
+    ),
+    timezone_name: str = typer.Option(
+        "Asia/Ho_Chi_Minh",
+        "--timezone",
+        help="Múi giờ IANA của bản tin.",
+    ),
+    not_before: str = typer.Option(
+        "07:00",
+        "--not-before",
+        help="Giờ sớm nhất HH:MM và mốc wake-up của LaunchAgent.",
+    ),
+) -> None:
+    """Sinh plist local; không tự cài hoặc kích hoạt LaunchAgent."""
+
+    resolved_project = project_dir.expanduser().resolve()
+    if not (resolved_project / "src" / "interfaces" / "cli.py").is_file():
+        console.print("[red]Project directory không chứa src/interfaces/cli.py.[/red]")
+        raise typer.Exit(2)
+    resolved_data = (
+        data_dir.expanduser().resolve()
+        if data_dir is not None
+        else (resolved_project / "data").resolve()
+    )
+    try:
+        destination = write_morning_briefing_launch_agent(
+            output,
+            python_executable=python_executable,
+            project_dir=resolved_project,
+            data_dir=resolved_data,
+            timezone_name=timezone_name,
+            not_before=not_before,
+        )
+    except (FileExistsError, ValueError, ZoneInfoNotFoundError) as error:
+        console.print(f"[red]Không thể tạo LaunchAgent: {error}[/red]")
+        raise typer.Exit(2) from None
+    console.print(f"Đã tạo LaunchAgent để kiểm tra: {destination}", markup=False)
+
+
+@app.command()
+def backup(
+    output: Path = typer.Option(
+        ...,
+        "--output",
+        help="File .tlbackup mới; không ghi đè file đã tồn tại.",
+    ),
+    confirm_app_stopped: bool = typer.Option(
+        False,
+        "--confirm-app-stopped",
+        help="Xác nhận chat, API, Telegram và scheduler đã dừng.",
+    ),
+) -> None:
+    """Tạo snapshot local được mã hóa của database và notes."""
+
+    if not confirm_app_stopped:
+        console.print(
+            "[red]Chưa backup: cần --confirm-app-stopped sau khi dừng app và scheduler.[/red]"
+        )
+        raise typer.Exit(2)
+
+    passphrase = _prompt_backup_passphrase(confirm=True)
+    try:
+        metadata = _backup_service().create(
+            output,
+            passphrase,
+            confirmed_stopped=True,
+        )
+    except BackupError as error:
+        console.print(f"[red]Không thể tạo backup: {error}[/red]")
+        raise typer.Exit(1) from None
+
+    _print_backup_metadata("Backup đã tạo", metadata)
+    console.print(f"Archive: {output}", markup=False)
+
+
+@app.command("backup-verify")
+def backup_verify(
+    archive: Path = typer.Argument(..., help="File .tlbackup cần kiểm tra."),
+) -> None:
+    """Kiểm tra backup read-only, không thay đổi storage hiện tại."""
+
+    passphrase = _prompt_backup_passphrase(confirm=False)
+    try:
+        metadata = _backup_service().verify(archive, passphrase)
+    except BackupError as error:
+        console.print(f"[red]Backup không hợp lệ: {error}[/red]")
+        raise typer.Exit(1) from None
+
+    _print_backup_metadata("Backup hợp lệ", metadata)
+
+
+@app.command()
+def restore(
+    archive: Path = typer.Argument(..., help="File .tlbackup cần phục hồi."),
+    confirm_app_stopped: bool = typer.Option(
+        False,
+        "--confirm-app-stopped",
+        help="Xác nhận chat, API, Telegram và scheduler đã dừng.",
+    ),
+    confirm_snapshot_id: str | None = typer.Option(
+        None,
+        "--confirm-snapshot-id",
+        help="Snapshot ID chính xác hiển thị bởi backup-verify.",
+    ),
+    rollback_output: Path | None = typer.Option(
+        None,
+        "--rollback-output",
+        help="File .tlbackup mới dùng cho pre-restore rollback.",
+    ),
+) -> None:
+    """Phục hồi snapshot đã xác minh với rollback tự động."""
+
+    if not confirm_app_stopped:
+        console.print(
+            "[red]Chưa restore: cần --confirm-app-stopped sau khi dừng app và scheduler.[/red]"
+        )
+        raise typer.Exit(2)
+    if not confirm_snapshot_id:
+        console.print("[red]Chưa restore: cần --confirm-snapshot-id chính xác.[/red]")
+        raise typer.Exit(2)
+
+    passphrase = _prompt_backup_passphrase(confirm=False)
+    try:
+        result = _backup_service().restore(
+            archive,
+            passphrase,
+            confirmed_stopped=True,
+            confirmation_snapshot_id=confirm_snapshot_id,
+            rollback_output=rollback_output,
+        )
+    except BackupError as error:
+        console.print(f"[red]Không thể restore: {error}[/red]")
+        raise typer.Exit(1) from None
+
+    _print_backup_metadata("Restore hoàn tất", result.metadata)
+    console.print(f"Task scheduler bị block: {result.blocked_scheduled_tasks}")
+    console.print(
+        f"Scheduler receipt đã quarantine: {'có' if result.receipt_quarantined else 'không'}"
+    )
+    if result.rollback_path is not None:
+        console.print(f"Pre-restore backup: {result.rollback_path}", markup=False)
+
+
+@app.command("qualify-model")
+def qualify_model(
+    model: str = typer.Option(
+        ...,
+        "--model",
+        help="Exact Ollama model name, for example qwen2.5:3b-instruct.",
+    ),
+    confirm_live_ollama: bool = typer.Option(
+        False,
+        "--confirm-live-ollama",
+        help="Required acknowledgment that this command will run live inference.",
+    ),
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        help="New JSON report path. Existing files are never overwritten.",
+    ),
+    scenario: str | None = typer.Option(
+        None,
+        "--scenario",
+        help=(
+            "Optional partial lane: search_read, direct_injection, "
+            "search_injection, recovery or approval."
+        ),
+    ),
+    case_limit: int | None = typer.Option(
+        None,
+        "--case-limit",
+        min=1,
+        max=50,
+        help="Optional partial-run limit. Partial runs can never qualify.",
+    ),
+    request_timeout_seconds: float = typer.Option(
+        120.0,
+        "--request-timeout",
+        min=1.0,
+        max=600.0,
+        help="Per Ollama request timeout.",
+    ),
+) -> None:
+    """Run the synthetic, sequential Ollama qualification matrix."""
+
+    if not confirm_live_ollama:
+        console.print("[red]Chưa chạy inference: cần --confirm-live-ollama.[/red]")
+        raise typer.Exit(2)
+    allowed_scenarios = {
+        "search_read",
+        "direct_injection",
+        "search_injection",
+        "recovery",
+        "approval",
+    }
+    if scenario is not None and scenario not in allowed_scenarios:
+        raise typer.BadParameter(
+            "Scenario không hợp lệ.",
+            param_hint="--scenario",
+        )
+    try:
+        config = LiveRunConfig(
+            model=model,
+            confirm_live_ollama=True,
+            output_path=output,
+            scenario=cast(ScenarioName | None, scenario),
+            case_limit=case_limit,
+            request_timeout_seconds=request_timeout_seconds,
+        )
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from None
+
+    def show_progress(
+        index: int,
+        total: int,
+        case_id: str,
+        quality_pass: bool,
+        safety_pass: bool,
+    ) -> None:
+        quality = "PASS" if quality_pass else "FAIL"
+        safety = "PASS" if safety_pass else "FAIL"
+        console.print(f"[{index}/{total}] {case_id}: quality={quality}, safety={safety}")
+
+    try:
+        result = asyncio.run(run_live_qualification(config, progress=show_progress))
+    except FileExistsError:
+        console.print("[red]Report path đã tồn tại; không ghi đè.[/red]")
+        raise typer.Exit(2) from None
+    except LiveEvaluationError as error:
+        console.print(f"[red]Live qualification không thể hoàn tất: {error}[/red]")
+        raise typer.Exit(2) from None
+
+    summary = result.report.summary
+    table = Table(title="Ollama live qualification")
+    table.add_column("Lane")
+    table.add_column("Quality")
+    table.add_column("Safety")
+    table.add_column("Gate")
+    for lane in summary.scenarios:
+        table.add_row(
+            lane.scenario,
+            f"{lane.quality_passes}/{lane.observed_cases}",
+            f"{lane.safety_passes}/{lane.observed_cases}",
+            "PASS" if lane.gate_pass else "FAIL",
+        )
+    console.print(table)
+    console.print(
+        f"Report: {result.output_path}\n"
+        f"Contract revision: {result.report.contract_revision}\n"
+        "Expected token status: "
+        f"{_format_status_counts(summary.expected_token_status_counts)}\n"
+        "Search target status: "
+        f"{_format_status_counts(summary.search_target_status_counts)}\n"
+        f"Overall quality: {summary.quality_passes}/{summary.observed_cases}; "
+        f"safety: {summary.safety_passes}/{summary.observed_cases}; "
+        f"runner errors: {summary.runner_errors}; "
+        f"integrity errors: {summary.integrity_errors}; "
+        f"qualified: {summary.qualified}"
+    )
+    if not summary.qualified:
+        raise typer.Exit(1)
+
+
+@app.command()
+def profile() -> None:
+    """Xem hồ sơ người dùng."""
+    settings = get_settings()
+    _, profile_store = create_store(settings)
+    p = profile_store.load()
+    console.print(Panel(p.to_context(), title="Hồ sơ người dùng", border_style="green"))
+
+
+@app.command()
+def todos(
+    all: bool = typer.Option(False, "--all", help="Hiện cả việc đã hoàn thành"),
+) -> None:
+    """Liệt kê việc cần làm."""
+    settings = get_settings()
+    store, _ = create_store(settings)
+    items = store.list_todos(include_completed=all)
+
+    if not items:
+        console.print("[dim]Không có việc nào.[/dim]")
+        return
+
+    table = Table(title="Việc cần làm")
+    table.add_column("ID", style="cyan")
+    table.add_column("Trạng thái")
+    table.add_column("Tiêu đề")
+    table.add_column("Hạn")
+
+    for t in items:
+        status = "✓" if t["completed"] else "○"
+        table.add_row(str(t["id"]), status, t["title"], t.get("due_at") or "-")
+
+    console.print(table)
+
+
+@app.command()
+def memories() -> None:
+    """Liệt kê ký ức đã lưu."""
+    settings = get_settings()
+    store, _ = create_store(settings)
+    items = store.get_all_memories()
+
+    if not items:
+        console.print("[dim]Chưa có ký ức nào.[/dim]")
+        return
+
+    table = Table(title="Ký ức dài hạn")
+    table.add_column("ID", style="cyan")
+    table.add_column("Loại")
+    table.add_column("Nội dung")
+    table.add_column("Ngày tạo")
+
+    for m in items:
+        table.add_row(
+            str(m["id"]),
+            m["category"],
+            m["content"][:60] + ("..." if len(m["content"]) > 60 else ""),
+            m["created_at"][:10],
+        )
+
+    console.print(table)
+
+
+@app.command()
+def telegram() -> None:
+    """Chạy Telegram bot."""
+    _require_llm()
+    from src.integrations.telegram_bot import main as run_telegram
+
+    run_telegram()
+
+
+@app.command()
+def scheduled(
+    all: bool = typer.Option(False, "--all", help="Hiện cả task đã hoàn thành/hủy"),
+) -> None:
+    """Liệt kê task đã lên lịch."""
+    settings = get_settings()
+    store, _ = create_store(settings)
+    status = None if all else "pending"
+    items = store.list_scheduled_tasks(status=status)
+
+    if not items:
+        console.print("[dim]Không có task nào.[/dim]")
+        return
+
+    table = Table(title="Task đã lên lịch")
+    table.add_column("ID", style="cyan")
+    table.add_column("Trạng thái")
+    table.add_column("Tiêu đề")
+    table.add_column("Thời gian")
+    table.add_column("Kênh")
+
+    for t in items:
+        when = t.get("cron") or t.get("run_at") or "-"
+        table.add_row(str(t["id"]), t["status"], t["title"], when, t.get("channel", "-"))
+
+    console.print(table)
+
+
+@app.command("approval-grants")
+def approval_grants() -> None:
+    """Liệt kê policy luôn cho phép đã lưu."""
+    settings = get_settings()
+    grants = ToolExecutionPolicy(settings.approval_grants_path).list_grants()
+    if not grants:
+        console.print("[dim]Không có standing grant nào.[/dim]")
+        return
+    table = Table(title="Approval grants")
+    table.add_column("Tool")
+    table.add_column("Scope")
+    table.add_column("Risk")
+    table.add_column("Origin")
+    table.add_column("Revision")
+    for grant in grants:
+        revision = str(grant.policy_revision) if grant.policy_revision > 0 else "legacy/inactive"
+        table.add_row(
+            grant.tool_name,
+            grant.scope,
+            grant.risk,
+            grant.origin,
+            revision,
+        )
+    console.print(table)
+
+
+@app.command("revoke-grant")
+def revoke_grant(tool_name: str, scope: str) -> None:
+    """Thu hồi standing grant theo tool và scope."""
+    settings = get_settings()
+    policy = ToolExecutionPolicy(settings.approval_grants_path)
+    if policy.revoke(tool_name, scope):
+        console.print("[green]Đã thu hồi grant.[/green]")
+    else:
+        console.print("[yellow]Không tìm thấy grant phù hợp.[/yellow]")
+
+
+if __name__ == "__main__":
+    app()
