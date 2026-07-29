@@ -172,9 +172,10 @@ def test_backup_uses_hidden_confirmed_passphrase_and_no_llm_bootstrap(
         input=f"{PASSPHRASE}\n{PASSPHRASE}\n",
     )
 
+    rendered_stdout = "".join(result.stdout.splitlines())
     settings = _settings(tmp_path)
     assert result.exit_code == 0, result.output
-    assert PASSPHRASE not in result.stdout
+    assert PASSPHRASE not in rendered_stdout
     assert service.create_calls == [(output, PASSPHRASE, True)]
     assert constructor_calls == [
         (
@@ -183,8 +184,8 @@ def test_backup_uses_hidden_confirmed_passphrase_and_no_llm_bootstrap(
             settings.effective_scheduler_receipts_path,
         )
     ]
-    assert SNAPSHOT_ID in result.stdout
-    assert output.name in result.stdout
+    assert SNAPSHOT_ID in rendered_stdout
+    assert output.name in rendered_stdout
 
 
 def test_backup_verify_is_read_only_and_uses_one_hidden_prompt(
