@@ -73,3 +73,25 @@ test("rejects malformed events and isolates optional listeners", () => {
   unsubscribeBroken();
   unsubscribeSafe();
 });
+
+test("preserves the explicit local-day boundary cause", () => {
+  const received = [];
+  const unsubscribe = subscribePomodoroEvents((event) => {
+    received.push(event);
+  });
+
+  const published = publishPomodoroEvent({
+    type: POMODORO_EVENTS.cycleReset,
+    cause: "day_boundary",
+    occurredAt: 1_800_000_000_000,
+    current: {
+      mode: "focus",
+      completedFocusSessions: 0,
+      cycleDate: "2027-01-15",
+    },
+  });
+
+  assert.equal(published, true);
+  assert.equal(received[0].cause, "day_boundary");
+  unsubscribe();
+});

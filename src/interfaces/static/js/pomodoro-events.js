@@ -13,7 +13,13 @@ export const POMODORO_EVENTS = Object.freeze({
 });
 
 const EVENT_TYPES = new Set(Object.values(POMODORO_EVENTS));
-const EVENT_CAUSES = new Set(["user", "timer", "reload", "storage"]);
+const EVENT_CAUSES = new Set([
+  "user",
+  "timer",
+  "reload",
+  "storage",
+  "day_boundary",
+]);
 const listeners = new Set();
 
 export function subscribePomodoroEvents(listener) {

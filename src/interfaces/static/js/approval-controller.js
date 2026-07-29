@@ -12,7 +12,6 @@ export function createApprovalController({
   documentRef = globalThis.document,
   drawer,
   heading,
-  lookupTodo = () => undefined,
   onDecision,
   status,
   trigger,
@@ -77,18 +76,8 @@ export function createApprovalController({
     trigger.classList.toggle("has-pending-action", pendingCount > 0);
   }
 
-  function enrichAction(action) {
-    const todo = lookupTodo(Number(action?.arguments?.todo_id));
-    return todo
-      ? {
-          ...action,
-          display_context: `Việc cần làm số ${todo.id} — ${todo.title}`,
-        }
-      : action;
-  }
-
   function render(items, { focus = true } = {}) {
-    const approvals = (Array.isArray(items) ? items : []).map(enrichAction);
+    const approvals = Array.isArray(items) ? items : [];
     presenter.render(approvals);
     updateCount(approvals.length);
     if (approvals.length) {

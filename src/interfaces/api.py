@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import compare_digest
@@ -35,6 +36,80 @@ from src.tools.registry import create_store
 
 STATIC_DIR = Path(__file__).parent / "static"
 DASHBOARD_PATH = STATIC_DIR / "dashboard.html"
+PENDING_APPROVAL_NOTICE = (
+    "Có hành động đang chờ bạn kiểm tra trong mục Hành động. Chưa có dữ liệu nào bị thay đổi."
+)
+
+
+def _approval_text(value: object, *, limit: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.split())[:limit]
+
+
+def _approval_presentation_for_http(value: object) -> dict[str, Any]:
+    fallback = {
+        "title": "Hành động chưa có mô tả an toàn",
+        "description": (
+            "Giao diện chưa thể giải thích rõ hành động này. "
+            "Hành động chưa được thực hiện; hãy từ chối."
+        ),
+        "impact": "Hệ thống chưa xác định được tác động của hành động này.",
+        "fields": [],
+        "can_approve": False,
+    }
+    if not isinstance(value, Mapping):
+        return fallback
+
+    title = _approval_text(value.get("title"), limit=180)
+    description = _approval_text(value.get("description"), limit=500)
+    impact = _approval_text(value.get("impact"), limit=500)
+    if not title or not description or not impact:
+        return fallback
+
+    fields: list[dict[str, str]] = []
+    raw_fields = value.get("fields")
+    if isinstance(raw_fields, list):
+        for raw_field in raw_fields[:12]:
+            if not isinstance(raw_field, Mapping):
+                continue
+            label = _approval_text(raw_field.get("label"), limit=80)
+            field_value = _approval_text(raw_field.get("value"), limit=1_200)
+            if label and field_value:
+                fields.append({"label": label, "value": field_value})
+
+    return {
+        "title": title,
+        "description": description,
+        "impact": impact,
+        "fields": fields,
+        "can_approve": value.get("can_approve") is True,
+    }
+
+
+def _pending_approvals_for_http(
+    actions: Iterable[object],
+) -> list[dict[str, Any]]:
+    """Project internal approval records onto the human-facing HTTP contract."""
+
+    public_actions: list[dict[str, Any]] = []
+    for action in actions:
+        if not isinstance(action, Mapping):
+            continue
+        action_id = _approval_text(action.get("id"), limit=128)
+        if not action_id:
+            continue
+        presentation = _approval_presentation_for_http(action.get("presentation"))
+        public_actions.append(
+            {
+                "id": action_id,
+                "allow_always": (
+                    presentation["can_approve"] is True and action.get("allow_always") is True
+                ),
+                "presentation": presentation,
+            }
+        )
+    return public_actions
 
 
 class ChatRequest(BaseModel):
@@ -139,6 +214,10 @@ def create_app(
                 duration_ms=timer.elapsed_ms,
             )
             response.headers["X-Trace-ID"] = trace.trace_id
+            if request.url.path == "/dashboard":
+                response.headers["Cache-Control"] = "no-store"
+            elif request.url.path.startswith("/static/"):
+                response.headers["Cache-Control"] = "no-cache, must-revalidate"
             return response
 
     def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
@@ -188,10 +267,11 @@ def create_app(
         result: AgentInteractionResult,
         session_id: str,
     ) -> ChatResponse:
+        has_pending_approval = bool(result.pending_approvals)
         return ChatResponse(
-            response=result.response,
+            response=(PENDING_APPROVAL_NOTICE if has_pending_approval else result.response),
             finished=result.finished,
-            pending_approvals=list(result.pending_approvals),
+            pending_approvals=_pending_approvals_for_http(result.pending_approvals),
             session_id=session_id,
             session_mode=result.session_mode,
             effective_classification=result.effective_classification,
@@ -248,7 +328,7 @@ def create_app(
         session_id = require_session_id(x_session_id)
         try:
             async with current_sessions().lease(session_id) as lease:
-                return await lease.agent.pending_approvals_snapshot()
+                return _pending_approvals_for_http(await lease.agent.pending_approvals_snapshot())
         except SessionNotFoundError:
             raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
 

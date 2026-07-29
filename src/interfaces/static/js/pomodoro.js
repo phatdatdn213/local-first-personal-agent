@@ -1,14 +1,15 @@
 import {
+  LEGACY_POMODORO_STORAGE_KEY,
   POMODORO_MODES,
   POMODORO_STORAGE_KEY,
   applyPomodoroConfig,
   completePomodoroPhase,
   ensurePomodoroPhaseIdentity,
   getPomodoroRemainingSeconds,
+  isPomodoroStateForCurrentDay,
   pausePomodoro,
   pomodoroModeDurationSeconds,
   resetPomodoroCycle,
-  resetPomodoroPhase,
   skipPomodoroPhase,
   startPomodoro,
 } from "./pomodoro-state.js";
@@ -72,6 +73,7 @@ function pomodoroSnapshot(now = Date.now()) {
     phaseId: pomodoroState.phaseId,
     phaseStartedAt: pomodoroState.phaseStartedAt,
     completedFocusSessions: pomodoroState.completedFocusSessions,
+    cycleDate: pomodoroState.cycleDate,
     config: Object.freeze({ ...pomodoroState.config }),
   });
 }
@@ -122,7 +124,7 @@ function renderPomodoro(now = Date.now()) {
     ? "Tạm dừng"
     : "Bắt đầu";
   element("pomodoroCycleCount").textContent =
-    `Đã hoàn thành ${pomodoroState.completedFocusSessions} phiên tập trung · ` +
+    `Hôm nay đã hoàn thành ${pomodoroState.completedFocusSessions} phiên tập trung · ` +
     `nghỉ dài mỗi ${pomodoroState.config.longBreakEvery} phiên`;
 
   element("pomodoroFocusMinutes").value =
@@ -147,7 +149,7 @@ function finishPomodoroPhase(now = Date.now(), cause = "timer") {
     Number.isSafeInteger(deadline) && deadline > 0 && deadline <= now
       ? deadline
       : now;
-  const transition = completePomodoroPhase(pomodoroState);
+  const transition = completePomodoroPhase(pomodoroState, now);
   pomodoroState = transition.state;
   const persisted = persistPomodoroState();
   publishLifecycleEvent({
@@ -182,14 +184,46 @@ function reconcileExpiredPomodoro(now = Date.now(), cause = "timer") {
   return false;
 }
 
+function reconcilePomodoroDay(now = Date.now()) {
+  if (isPomodoroStateForCurrentDay(pomodoroState, now)) return false;
+  const previous = pomodoroSnapshot(now);
+  pomodoroState = resetPomodoroCycle(pomodoroState, now);
+  const persisted = persistPomodoroState();
+  publishLifecycleEvent({
+    type: POMODORO_EVENTS.cycleReset,
+    cause: "day_boundary",
+    occurredAt: now,
+    persisted,
+    previous,
+  });
+  setPomodoroStatus(
+    "Đã bắt đầu chu kỳ Pomodoro mới cho hôm nay; số phiên được tính lại từ 0.",
+  );
+  renderPomodoro(now);
+  return true;
+}
+
+function reconcilePomodoroLifecycle(now = Date.now(), cause = "timer") {
+  const expired = reconcileExpiredPomodoro(now, cause);
+  const dayChanged = reconcilePomodoroDay(now);
+  return { dayChanged, expired };
+}
+
 function tickPomodoro() {
-  if (!pomodoroState.running) return;
-  if (!reconcileExpiredPomodoro(Date.now(), "timer")) renderPomodoro();
+  const now = Date.now();
+  const reconciliation = reconcilePomodoroLifecycle(now, "timer");
+  if (
+    !reconciliation.expired &&
+    !reconciliation.dayChanged &&
+    pomodoroState.running
+  ) {
+    renderPomodoro(now);
+  }
 }
 
 function togglePomodoro() {
   const now = Date.now();
-  if (reconcileExpiredPomodoro(now, "timer")) return;
+  if (reconcilePomodoroLifecycle(now, "timer").expired) return;
   const previous = pomodoroSnapshot(now);
   const wasRunning = pomodoroState.running;
   if (wasRunning) {
@@ -229,28 +263,34 @@ function togglePomodoro() {
   renderPomodoro(now);
 }
 
-function resetCurrentPomodoroPhase() {
+function stopPomodoroCycle(
+  message = "Đã dừng Pomodoro và đặt lại chu kỳ hôm nay.",
+) {
   const now = Date.now();
-  if (reconcileExpiredPomodoro(now, "timer")) return;
+  reconcileExpiredPomodoro(now, "timer");
+  if (reconcilePomodoroDay(now)) {
+    setPomodoroStatus(message);
+    return;
+  }
   const previous = pomodoroSnapshot(now);
-  pomodoroState = resetPomodoroPhase(pomodoroState);
+  pomodoroState = resetPomodoroCycle(pomodoroState, now);
   const persisted = persistPomodoroState();
   publishLifecycleEvent({
-    type: POMODORO_EVENTS.phaseReset,
+    type: POMODORO_EVENTS.cycleReset,
     cause: "user",
     occurredAt: now,
     persisted,
     previous,
   });
-  setPomodoroStatus(`Đã đặt lại phiên ${modeLabel(pomodoroState.mode)}.`);
-  renderPomodoro();
+  setPomodoroStatus(message);
+  renderPomodoro(now);
 }
 
 function skipCurrentPomodoroPhase() {
   const now = Date.now();
-  if (reconcileExpiredPomodoro(now, "timer")) return;
+  if (reconcilePomodoroLifecycle(now, "timer").expired) return;
   const previous = pomodoroSnapshot(now);
-  const transition = skipPomodoroPhase(pomodoroState);
+  const transition = skipPomodoroPhase(pomodoroState, now);
   pomodoroState = transition.state;
   const persisted = persistPomodoroState();
   publishLifecycleEvent({
@@ -273,25 +313,12 @@ function skipCurrentPomodoroPhase() {
 }
 
 function resetCurrentPomodoroCycle() {
-  const now = Date.now();
-  if (reconcileExpiredPomodoro(now, "timer")) return;
-  const previous = pomodoroSnapshot(now);
-  pomodoroState = resetPomodoroCycle(pomodoroState);
-  const persisted = persistPomodoroState();
-  publishLifecycleEvent({
-    type: POMODORO_EVENTS.cycleReset,
-    cause: "user",
-    occurredAt: now,
-    persisted,
-    previous,
-  });
-  setPomodoroStatus("Đã đặt lại toàn bộ chu kỳ Pomodoro.");
-  renderPomodoro();
+  stopPomodoroCycle("Đã đặt lại chu kỳ Pomodoro hôm nay.");
 }
 
 function applyPomodoroSettings() {
   const now = Date.now();
-  if (reconcileExpiredPomodoro(now, "timer")) return;
+  if (reconcilePomodoroLifecycle(now, "timer").expired) return;
   if (pomodoroState.running) {
     setPomodoroStatus("Hãy tạm dừng trước khi đổi cấu hình.");
     return;
@@ -302,7 +329,7 @@ function applyPomodoroSettings() {
     shortBreakMinutes: element("pomodoroShortBreakMinutes").value,
     longBreakMinutes: element("pomodoroLongBreakMinutes").value,
     longBreakEvery: element("pomodoroLongBreakEvery").value,
-  });
+  }, now);
   if (updated === null) {
     setPomodoroStatus("Cấu hình không hợp lệ; hãy kiểm tra lại các giới hạn.");
     return;
@@ -327,12 +354,18 @@ function applyPomodoroSettings() {
 }
 
 function synchronizePomodoroFromStorage(event) {
-  if (event.key !== POMODORO_STORAGE_KEY) return;
+  if (
+    event.key !== POMODORO_STORAGE_KEY &&
+    event.key !== LEGACY_POMODORO_STORAGE_KEY
+  ) {
+    return;
+  }
   const now = Date.now();
   const previous = pomodoroSnapshot(now);
   pomodoroState = loadPomodoroState();
   storageAvailable = true;
-  if (!reconcileExpiredPomodoro(now, "storage")) {
+  const reconciliation = reconcilePomodoroLifecycle(now, "storage");
+  if (!reconciliation.expired && !reconciliation.dayChanged) {
     publishLifecycleEvent({
       type: POMODORO_EVENTS.storageSynced,
       cause: "storage",
@@ -349,13 +382,14 @@ export function initializePomodoro() {
   if (timerId !== null) return;
   initialized = true;
   const now = Date.now();
+  const reconciliation = reconcilePomodoroLifecycle(now, "reload");
   pomodoroState = ensurePomodoroPhaseIdentity(
     pomodoroState,
     generatePomodoroPhaseId(),
     now,
   );
   const persisted = persistPomodoroState();
-  if (!reconcileExpiredPomodoro(now, "reload")) {
+  if (!reconciliation.expired && !reconciliation.dayChanged) {
     publishLifecycleEvent({
       type: POMODORO_EVENTS.initialized,
       cause: "reload",
@@ -384,7 +418,7 @@ export function initializePomodoro() {
   );
   element("pomodoroResetButton").addEventListener(
     "click",
-    resetCurrentPomodoroPhase,
+    () => stopPomodoroCycle(),
   );
   element("pomodoroSkipButton").addEventListener(
     "click",
@@ -408,6 +442,10 @@ export function initializePomodoro() {
 
 export function startFocusPomodoro() {
   if (!initialized) return { started: false, reason: "not_initialized" };
+  const reconciliation = reconcilePomodoroLifecycle(Date.now(), "timer");
+  if (reconciliation.expired) {
+    return { started: false, reason: "phase_completed" };
+  }
   if (pomodoroState.running) {
     return {
       started: false,

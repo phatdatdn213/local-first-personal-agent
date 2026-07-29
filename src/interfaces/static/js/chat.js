@@ -9,7 +9,6 @@ import {
   resetActiveSession,
 } from "./session.js";
 import { state } from "./state.js";
-import { getTodoById } from "./todo-catalog.js";
 import { element } from "./ui.js";
 
 let reloadDashboard = async () => {};
@@ -283,7 +282,6 @@ export function initializeChat({ reloadAll }) {
     countBadge: element("actionCenterCount"),
     drawer: element("actionCenter"),
     heading: element("actionCenterHeading"),
-    lookupTodo: getTodoById,
     onDecision({ actionId, decision }) {
       void resolveApproval(actionId, decision);
     },

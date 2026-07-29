@@ -39,7 +39,7 @@ import {
 import {
   initializePomodoro,
   startFocusPomodoro,
-} from "./pomodoro.js?v=20260728-pomodoro-alerts-1";
+} from "./pomodoro.js?v=20260729-daily-cycle-2";
 import {
   REFRESH_MODES,
   createRefreshCoordinator,

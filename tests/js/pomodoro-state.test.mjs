@@ -13,29 +13,44 @@ const pomodoro = await import(
 
 const {
   DEFAULT_POMODORO_CONFIG,
+  LEGACY_POMODORO_STORAGE_KEY,
   POMODORO_MODES,
+  POMODORO_STORAGE_KEY,
   POMODORO_STATE_VERSION,
   applyPomodoroConfig,
   completePomodoroPhase,
   createPomodoroState,
   ensurePomodoroPhaseIdentity,
   getPomodoroRemainingSeconds,
+  isPomodoroStateForCurrentDay,
   normalizePomodoroState,
   parsePomodoroConfig,
   pausePomodoro,
+  pomodoroLocalDateKey,
   resetPomodoroCycle,
   resetPomodoroPhase,
   skipPomodoroPhase,
   startPomodoro,
 } = pomodoro;
 
-const FIXED_NOW = 1_800_000_000_000;
+const FIXED_NOW = new Date(2026, 6, 28, 10, 0, 0).getTime();
+const NEXT_DAY = new Date(2026, 6, 29, 10, 0, 0).getTime();
+
+function createFixedState(config = DEFAULT_POMODORO_CONFIG) {
+  return createPomodoroState(config, FIXED_NOW);
+}
 
 test("creates the documented 25/5/15/4 default state", () => {
-  const state = createPomodoroState();
+  const state = createFixedState();
 
   assert.deepEqual(state.config, DEFAULT_POMODORO_CONFIG);
   assert.equal(state.version, POMODORO_STATE_VERSION);
+  assert.equal(state.cycleDate, pomodoroLocalDateKey(FIXED_NOW));
+  assert.equal(POMODORO_STORAGE_KEY, "tro-li-pomodoro-state-v2");
+  assert.equal(
+    LEGACY_POMODORO_STORAGE_KEY,
+    "tro-li-pomodoro-state-v1",
+  );
   assert.equal(state.mode, POMODORO_MODES.focus);
   assert.equal(state.running, false);
   assert.equal(state.remainingSeconds, 25 * 60);
@@ -91,7 +106,7 @@ test("validates config without coercing blank, boolean, or array values", () => 
 
 test("uses an absolute deadline and preserves phase identity when paused", () => {
   const running = startPomodoro(
-    createPomodoroState(),
+    createFixedState(),
     FIXED_NOW,
     "phase-1",
   );
@@ -122,7 +137,7 @@ test("uses an absolute deadline and preserves phase identity when paused", () =>
 
 test("reset restores the current phase without changing the cycle count", () => {
   const paused = {
-    ...createPomodoroState(),
+    ...createFixedState(),
     remainingSeconds: 42,
     completedFocusSessions: 2,
   };
@@ -136,14 +151,17 @@ test("reset restores the current phase without changing the cycle count", () => 
 });
 
 test("skip never counts focus completion and moves breaks back to focus", () => {
-  const skippedFocus = skipPomodoroPhase(createPomodoroState());
+  const skippedFocus = skipPomodoroPhase(createFixedState(), FIXED_NOW);
 
   assert.equal(skippedFocus.completedMode, POMODORO_MODES.focus);
   assert.equal(skippedFocus.nextMode, POMODORO_MODES.shortBreak);
   assert.equal(skippedFocus.state.completedFocusSessions, 0);
   assert.equal(skippedFocus.state.running, false);
 
-  const skippedBreak = skipPomodoroPhase(skippedFocus.state);
+  const skippedBreak = skipPomodoroPhase(
+    skippedFocus.state,
+    FIXED_NOW,
+  );
   assert.equal(skippedBreak.completedMode, POMODORO_MODES.shortBreak);
   assert.equal(skippedBreak.nextMode, POMODORO_MODES.focus);
   assert.equal(skippedBreak.state.completedFocusSessions, 0);
@@ -151,10 +169,10 @@ test("skip never counts focus completion and moves breaks back to focus", () => 
 
 test("natural focus completion counts once and schedules every fourth long break", () => {
   const fourthFocus = {
-    ...createPomodoroState(),
+    ...createFixedState(),
     completedFocusSessions: 3,
   };
-  const transition = completePomodoroPhase(fourthFocus);
+  const transition = completePomodoroPhase(fourthFocus, FIXED_NOW);
 
   assert.equal(transition.completedMode, POMODORO_MODES.focus);
   assert.equal(transition.nextMode, POMODORO_MODES.longBreak);
@@ -163,23 +181,24 @@ test("natural focus completion counts once and schedules every fourth long break
   assert.equal(transition.state.running, false);
   assert.equal(transition.state.phaseId, null);
 
-  const afterBreak = completePomodoroPhase(transition.state);
+  const afterBreak = completePomodoroPhase(transition.state, FIXED_NOW);
   assert.equal(afterBreak.completedMode, POMODORO_MODES.longBreak);
   assert.equal(afterBreak.nextMode, POMODORO_MODES.focus);
   assert.equal(afterBreak.state.completedFocusSessions, 4);
 });
 
 test("corrupt, wrong-version, and unsafe future states fail closed", () => {
-  assert.deepEqual(normalizePomodoroState(null, FIXED_NOW), createPomodoroState());
-  assert.deepEqual(normalizePomodoroState([], FIXED_NOW), createPomodoroState());
+  const fresh = createFixedState();
+  assert.deepEqual(normalizePomodoroState(null, FIXED_NOW), fresh);
+  assert.deepEqual(normalizePomodoroState([], FIXED_NOW), fresh);
   assert.deepEqual(
     normalizePomodoroState({ version: 999 }, FIXED_NOW),
-    createPomodoroState(),
+    fresh,
   );
 
   const unsafeFuture = normalizePomodoroState(
     {
-      ...createPomodoroState(),
+      ...fresh,
       running: true,
       endsAt: FIXED_NOW + (25 * 60 + 1) * 1000,
     },
@@ -191,19 +210,20 @@ test("corrupt, wrong-version, and unsafe future states fail closed", () => {
 });
 
 test("an expired reload transitions once into a paused next phase", () => {
+  const now = Date.now();
   const expired = normalizePomodoroState(
     {
-      ...createPomodoroState(),
+      ...createPomodoroState(undefined, now),
       running: true,
-      endsAt: Date.now() - 1_000,
+      endsAt: now - 1_000,
     },
-    Date.now(),
+    now,
   );
 
   assert.equal(expired.running, true);
-  assert.equal(getPomodoroRemainingSeconds(expired), 0);
+  assert.equal(getPomodoroRemainingSeconds(expired, now), 0);
 
-  const transition = completePomodoroPhase(expired);
+  const transition = completePomodoroPhase(expired, now);
   assert.equal(transition.state.mode, POMODORO_MODES.shortBreak);
   assert.equal(transition.state.completedFocusSessions, 1);
   assert.equal(transition.state.running, false);
@@ -212,7 +232,7 @@ test("an expired reload transitions once into a paused next phase", () => {
 
 test("adds a stable identity to a legacy running phase", () => {
   const legacy = {
-    ...createPomodoroState(),
+    ...createFixedState(),
     running: true,
     endsAt: FIXED_NOW + 20 * 60 * 1000,
     remainingSeconds: 20 * 60,
@@ -232,7 +252,7 @@ test("adds a stable identity to a legacy running phase", () => {
 
 test("infers elapsed time when resuming a legacy paused partial phase", () => {
   const legacyPaused = {
-    ...createPomodoroState(),
+    ...createFixedState(),
     remainingSeconds: 10 * 60,
   };
   const resumed = startPomodoro(
@@ -251,7 +271,7 @@ test("infers elapsed time when resuming a legacy paused partial phase", () => {
 
 test("applying settings resets only the current phase and cycle reset is explicit", () => {
   const state = {
-    ...createPomodoroState(),
+    ...createFixedState(),
     completedFocusSessions: 2,
     remainingSeconds: 40,
   };
@@ -260,7 +280,7 @@ test("applying settings resets only the current phase and cycle reset is explici
     shortBreakMinutes: "8",
     longBreakMinutes: "25",
     longBreakEvery: "3",
-  });
+  }, FIXED_NOW);
 
   assert.ok(updated);
   assert.equal(updated.remainingSeconds, 40 * 60);
@@ -272,13 +292,80 @@ test("applying settings resets only the current phase and cycle reset is explici
       shortBreakMinutes: 8,
       longBreakMinutes: 25,
       longBreakEvery: 3,
-    }),
+    }, FIXED_NOW),
     null,
   );
 
-  const reset = resetPomodoroCycle(updated);
+  const reset = resetPomodoroCycle(updated, FIXED_NOW);
   assert.deepEqual(reset.config, updated.config);
   assert.equal(reset.mode, POMODORO_MODES.focus);
   assert.equal(reset.completedFocusSessions, 0);
   assert.equal(reset.remainingSeconds, 40 * 60);
+});
+
+test("migrates a legacy v1 state into a fresh current-day cycle", () => {
+  const migrated = normalizePomodoroState(
+    {
+      version: 1,
+      mode: POMODORO_MODES.longBreak,
+      running: true,
+      completedFocusSessions: 3,
+      config: {
+        focusMinutes: 40,
+        shortBreakMinutes: 8,
+        longBreakMinutes: 25,
+        longBreakEvery: 3,
+      },
+    },
+    FIXED_NOW,
+  );
+
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.cycleDate, pomodoroLocalDateKey(FIXED_NOW));
+  assert.equal(migrated.mode, POMODORO_MODES.focus);
+  assert.equal(migrated.running, false);
+  assert.equal(migrated.completedFocusSessions, 0);
+  assert.equal(migrated.remainingSeconds, 40 * 60);
+  assert.equal(migrated.config.longBreakEvery, 3);
+});
+
+test("detects a local day boundary without discarding the old state early", () => {
+  const yesterday = {
+    ...createFixedState(),
+    completedFocusSessions: 3,
+  };
+  const normalized = normalizePomodoroState(yesterday, NEXT_DAY);
+
+  assert.equal(normalized.completedFocusSessions, 3);
+  assert.equal(normalized.cycleDate, pomodoroLocalDateKey(FIXED_NOW));
+  assert.equal(isPomodoroStateForCurrentDay(normalized, NEXT_DAY), false);
+
+  const reset = resetPomodoroCycle(normalized, NEXT_DAY);
+  assert.equal(reset.cycleDate, pomodoroLocalDateKey(NEXT_DAY));
+  assert.equal(reset.completedFocusSessions, 0);
+  assert.equal(reset.mode, POMODORO_MODES.focus);
+  assert.deepEqual(reset.config, yesterday.config);
+  assert.equal(isPomodoroStateForCurrentDay(reset, NEXT_DAY), true);
+});
+
+test("pause and resume on the same local day preserve the cycle count", () => {
+  const running = startPomodoro(
+    {
+      ...createFixedState(),
+      completedFocusSessions: 2,
+    },
+    FIXED_NOW,
+    "same-day-phase",
+  );
+  const paused = pausePomodoro(running, FIXED_NOW + 10_000);
+  const resumed = startPomodoro(
+    paused,
+    FIXED_NOW + 20_000,
+    "replacement-id",
+  );
+
+  assert.equal(paused.completedFocusSessions, 2);
+  assert.equal(resumed.completedFocusSessions, 2);
+  assert.equal(resumed.phaseId, "same-day-phase");
+  assert.equal(resumed.cycleDate, pomodoroLocalDateKey(FIXED_NOW));
 });

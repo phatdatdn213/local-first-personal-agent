@@ -92,22 +92,25 @@ function fixture() {
         return selector === '[data-panel="todos"]' ? sourceTab : null;
       },
     },
-    lookupTodo(id) {
-      return id === 7 ? { id: 7, title: "Báo cáo" } : undefined;
-    },
     onDecision() {},
   });
   return { controller, elements, sourceTab };
 }
 
-test("opens the drawer, updates its badge, and enriches local Todo context", () => {
+test("opens the drawer and updates its badge from the safe presentation", () => {
   const { controller, elements } = fixture();
 
   const count = controller.render([
     {
       id: "action-7",
-      tool: "complete_todo",
-      arguments: { todo_id: 7 },
+      allow_always: false,
+      presentation: {
+        title: "Đánh dấu việc là đã hoàn thành",
+        description: "Chuyển việc đã chọn sang danh sách hoàn thành.",
+        impact: "Dữ liệu lưu trên máy này sẽ được thay đổi.",
+        fields: [{ label: "Việc cần làm", value: "Số 7" }],
+        can_approve: true,
+      },
     },
   ]);
 
@@ -117,7 +120,9 @@ test("opens the drawer, updates its badge, and enriches local Todo context", () 
   assert.equal(elements.heading.focused, true);
   assert.equal(elements.countBadge.textContent, "1");
   assert.equal(elements.countBadge.hidden, false);
-  assert.match(elements.container.innerHTML, /Việc cần làm số 7 — Báo cáo/);
+  assert.match(elements.container.innerHTML, /Đánh dấu việc là đã hoàn thành/);
+  assert.match(elements.container.innerHTML, /<dd>Số 7<\/dd>/);
+  assert.doesNotMatch(elements.container.innerHTML, /complete_todo|todo_id/);
 });
 
 test("closing restores focus to the source control or its navigation tab", () => {

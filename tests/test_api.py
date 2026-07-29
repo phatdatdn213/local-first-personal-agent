@@ -162,8 +162,7 @@ def test_dashboard_complete_todo_command_uses_approval_without_model(
 
     assert chat_response.status_code == 200
     assert chat_response.json()["finished"] is False
-    assert action["tool"] == "complete_todo"
-    assert action["arguments"] == {"todo_id": todo_id}
+    assert set(action) == {"id", "allow_always", "presentation"}
     assert action["presentation"]["title"] == "Đánh dấu việc là đã hoàn thành"
     assert action["presentation"]["can_approve"] is True
     assert "complete_todo" not in chat_response.json()["response"]
@@ -311,7 +310,12 @@ def test_dashboard_endpoint(
     assert 'data-panel="pomodoro"' in dashboard
     assert 'id="pomodoroStartPauseButton"' in dashboard
     assert "initializePomodoro" in scripts
+    assert "tro-li-pomodoro-state-v2" in scripts
     assert "tro-li-pomodoro-state-v1" in scripts
+    assert "isPomodoroStateForCurrentDay" in pomodoro_script
+    assert "day_boundary" in scripts
+    assert "Hôm nay đã hoàn thành" in dashboard
+    assert "Dừng &amp; đặt lại" in dashboard
     assert 'id="pomodoroPhaseAlert"' in dashboard
     assert 'id="pomodoroSoundEnabled"' in dashboard
     assert 'id="pomodoroSoundVolume"' in dashboard
@@ -393,15 +397,19 @@ def test_dashboard_endpoint(
 def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
     app = create_app(make_test_settings(tmp_path))
     with TestClient(app) as client:
-        dashboard = client.get("/dashboard").text
+        response = client.get("/dashboard")
+        dashboard = response.text
 
-    assert 'href="/static/dashboard.css?v=20260729-approval-natural-1"' in dashboard
-    assert 'href="/static/dashboard-ux.css?v=20260729-approval-natural-1"' in dashboard
-    assert 'src="/static/js/app.js?v=20260729-approval-natural-1"' in dashboard
+    assert response.headers["cache-control"] == "no-store"
+    assert 'href="/static/dashboard.css?v=20260729-approval-pomodoro-2"' in dashboard
+    assert 'href="/static/dashboard-ux.css?v=20260729-approval-pomodoro-2"' in dashboard
+    assert 'src="/static/js/app.js?v=20260729-approval-pomodoro-2"' in dashboard
     assert "<style" not in dashboard.lower()
     assert not re.search(r"<script(?![^>]*\bsrc=)", dashboard, re.IGNORECASE)
     assert not re.search(r"\son[a-z]+\s*=", dashboard, re.IGNORECASE)
     assert not re.search(r"\sstyle\s*=", dashboard, re.IGNORECASE)
+    assert "HUMAN-IN-THE-LOOP" not in dashboard
+    assert "Chi tiết kỹ thuật" not in dashboard
 
     element_ids = re.findall(r"""\bid=["']([^"']+)["']""", dashboard)
     assert len(element_ids) == len(set(element_ids))
@@ -429,6 +437,7 @@ def test_static_assets_have_expected_mime_types(
     assert ux_responsive_css.headers.get("content-type", "").startswith("text/css")
     assert javascript.status_code == 200
     assert "javascript" in javascript.headers.get("content-type", "")
+    assert javascript.headers["cache-control"] == "no-cache, must-revalidate"
 
 
 def test_static_assets_reject_path_traversal(
@@ -481,6 +490,13 @@ def test_http_approval_flow_uses_server_side_pending_action(
                     "origin": "interactive",
                     "created_at": "2026-01-01T00:00:00+00:00",
                     "allow_always": True,
+                    "presentation": {
+                        "title": "Lưu thay đổi trên máy",
+                        "description": "Lưu nội dung đã mô tả vào dữ liệu local.",
+                        "impact": "Dữ liệu trên máy này sẽ được thay đổi.",
+                        "fields": [{"label": "Nội dung", "value": "Bản ghi đã chọn"}],
+                        "can_approve": True,
+                    },
                 }
             ]
             self.approval_grants = []
@@ -491,6 +507,9 @@ def test_http_approval_flow_uses_server_side_pending_action(
         def fork_session(self, session_ref: str):
             return self
 
+        async def pending_approvals_snapshot(self) -> list[dict[str, Any]]:
+            return list(self.pending_approvals)
+
         async def run_result(
             self,
             message: str,
@@ -500,7 +519,10 @@ def test_http_approval_flow_uses_server_side_pending_action(
             self.session_modes.append(session_mode)
             self.session_mode = session_mode
             return AgentInteractionResult(
-                response="pending",
+                response=(
+                    "Cần phê duyệt: opaque-id — local_write "
+                    "[local_write/default] args={'safe': True}"
+                ),
                 finished=False,
                 pending_approvals=tuple(self.pending_approvals),
                 run_id="run-id",
@@ -565,6 +587,13 @@ def test_http_approval_flow_uses_server_side_pending_action(
             json={"message": "invalid", "session_mode": "unknown"},
         )
         session_id = chat_response.json()["session_id"]
+        approvals = client.get(
+            "/approvals",
+            headers={
+                "X-API-Key": "expected",
+                "X-Session-ID": session_id,
+            },
+        )
         response = client.post(
             "/approvals/opaque-id/approve",
             headers={
@@ -580,8 +609,20 @@ def test_http_approval_flow_uses_server_side_pending_action(
         )
 
     assert chat_response.status_code == 200
+    assert chat_response.json()["response"] == api_module.PENDING_APPROVAL_NOTICE
+    assert set(chat_response.json()["pending_approvals"][0]) == {
+        "id",
+        "allow_always",
+        "presentation",
+    }
+    serialized_chat = chat_response.text
+    assert "args=" not in serialized_chat
+    assert "local_write" not in serialized_chat
+    assert "'safe'" not in serialized_chat
     assert chat_response.json()["session_mode"] == "local_assistant"
     assert chat_response.json()["effective_classification"] == "local_only"
+    assert approvals.status_code == 200
+    assert approvals.json() == chat_response.json()["pending_approvals"]
     assert invalid_mode.status_code == 422
     assert response.status_code == 200
     assert response.json()["response"] == "approved"

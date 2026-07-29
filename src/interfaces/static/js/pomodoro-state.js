@@ -1,5 +1,6 @@
-export const POMODORO_STORAGE_KEY = "tro-li-pomodoro-state-v1";
-export const POMODORO_STATE_VERSION = 1;
+export const LEGACY_POMODORO_STORAGE_KEY = "tro-li-pomodoro-state-v1";
+export const POMODORO_STORAGE_KEY = "tro-li-pomodoro-state-v2";
+export const POMODORO_STATE_VERSION = 2;
 
 export const POMODORO_MODES = Object.freeze({
   focus: "focus",
@@ -22,6 +23,7 @@ const CONFIG_LIMITS = Object.freeze({
 });
 const MAX_PHASE_ID_LENGTH = 128;
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+const LOCAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 
 function integerInRange(value, [minimum, maximum]) {
   if (
@@ -67,10 +69,26 @@ export function pomodoroModeDurationSeconds(mode, config) {
   return normalized.focusMinutes * 60;
 }
 
-export function createPomodoroState(config = DEFAULT_POMODORO_CONFIG) {
+export function pomodoroLocalDateKey(now = Date.now()) {
+  const date = new Date(now);
+  if (Number.isNaN(date.getTime())) {
+    return pomodoroLocalDateKey(Date.now());
+  }
+  return [
+    String(date.getFullYear()).padStart(4, "0"),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+export function createPomodoroState(
+  config = DEFAULT_POMODORO_CONFIG,
+  now = Date.now(),
+) {
   const normalizedConfig = normalizePomodoroConfig(config);
   return {
     version: POMODORO_STATE_VERSION,
+    cycleDate: pomodoroLocalDateKey(now),
     mode: POMODORO_MODES.focus,
     running: false,
     remainingSeconds: pomodoroModeDurationSeconds(
@@ -124,10 +142,27 @@ export function normalizePomodoroState(value, now = Date.now()) {
   if (
     !value ||
     typeof value !== "object" ||
-    Array.isArray(value) ||
-    value.version !== POMODORO_STATE_VERSION
+    Array.isArray(value)
   ) {
-    return createPomodoroState();
+    return createPomodoroState(DEFAULT_POMODORO_CONFIG, now);
+  }
+  if (value.version === 1) {
+    return createPomodoroState(
+      normalizePomodoroConfig(value.config),
+      now,
+    );
+  }
+  if (value.version !== POMODORO_STATE_VERSION) {
+    return createPomodoroState(DEFAULT_POMODORO_CONFIG, now);
+  }
+  if (
+    typeof value.cycleDate !== "string" ||
+    !LOCAL_DATE_PATTERN.test(value.cycleDate)
+  ) {
+    return createPomodoroState(
+      normalizePomodoroConfig(value.config),
+      now,
+    );
   }
   const config = normalizePomodoroConfig(value.config);
   const mode = normalizedMode(value.mode);
@@ -156,6 +191,7 @@ export function normalizePomodoroState(value, now = Date.now()) {
   if (!canResume) {
     return {
       version: POMODORO_STATE_VERSION,
+      cycleDate: value.cycleDate,
       mode,
       running: false,
       remainingSeconds: storedRemaining,
@@ -171,6 +207,7 @@ export function normalizePomodoroState(value, now = Date.now()) {
 
   return {
     version: POMODORO_STATE_VERSION,
+    cycleDate: value.cycleDate,
     mode,
     running: true,
     remainingSeconds: Math.min(
@@ -183,6 +220,16 @@ export function normalizePomodoroState(value, now = Date.now()) {
     completedFocusSessions,
     config,
   };
+}
+
+export function isPomodoroStateForCurrentDay(
+  state,
+  now = Date.now(),
+) {
+  return (
+    state?.version === POMODORO_STATE_VERSION &&
+    state?.cycleDate === pomodoroLocalDateKey(now)
+  );
 }
 
 export function getPomodoroRemainingSeconds(state, now = Date.now()) {
@@ -230,8 +277,8 @@ export function pausePomodoro(state, now = Date.now()) {
   };
 }
 
-export function resetPomodoroPhase(state) {
-  const normalized = normalizePomodoroState(state);
+export function resetPomodoroPhase(state, now = Date.now()) {
+  const normalized = normalizePomodoroState(state, now);
   return {
     ...normalized,
     running: false,
@@ -256,8 +303,12 @@ function nextPomodoroMode(state, completedFocus) {
     : POMODORO_MODES.shortBreak;
 }
 
-function transitionPomodoroPhase(state, completedFocus) {
-  const normalized = normalizePomodoroState(state);
+function transitionPomodoroPhase(
+  state,
+  completedFocus,
+  now = Date.now(),
+) {
+  const normalized = normalizePomodoroState(state, now);
   const completedMode = normalized.mode;
   const nextMode = nextPomodoroMode(normalized, completedFocus);
   const completedFocusSessions =
@@ -283,22 +334,27 @@ function transitionPomodoroPhase(state, completedFocus) {
   };
 }
 
-export function completePomodoroPhase(state) {
-  const normalized = normalizePomodoroState(state);
+export function completePomodoroPhase(state, now = Date.now()) {
+  const normalized = normalizePomodoroState(state, now);
   return transitionPomodoroPhase(
     normalized,
     normalized.mode === POMODORO_MODES.focus,
+    now,
   );
 }
 
-export function skipPomodoroPhase(state) {
-  return transitionPomodoroPhase(state, false);
+export function skipPomodoroPhase(state, now = Date.now()) {
+  return transitionPomodoroPhase(state, false, now);
 }
 
-export function applyPomodoroConfig(state, config) {
+export function applyPomodoroConfig(
+  state,
+  config,
+  now = Date.now(),
+) {
   const parsedConfig = parsePomodoroConfig(config);
   if (parsedConfig === null) return null;
-  const normalized = normalizePomodoroState(state);
+  const normalized = normalizePomodoroState(state, now);
   return {
     ...normalized,
     running: false,
@@ -337,6 +393,9 @@ export function ensurePomodoroPhaseIdentity(
   };
 }
 
-export function resetPomodoroCycle(state) {
-  return createPomodoroState(normalizePomodoroConfig(state?.config));
+export function resetPomodoroCycle(state, now = Date.now()) {
+  return createPomodoroState(
+    normalizePomodoroConfig(state?.config),
+    now,
+  );
 }
