@@ -12,17 +12,58 @@ from src.memory.store import DataStore
 from src.mcp.client import MCPClientManager
 from src.mcp.config import load_mcp_config
 from src.services.calendar import CalendarService
+from src.services.activity_history import ActivityHistoryService
+from src.services.inbox import InboxService
 from src.services.notes import NotesService
+from src.services.obsidian import ObsidianResearchService
+from src.services.projects import ProjectService
 from src.tools.base import Tool
-from src.tools.builtin.calendar_tools import CreateCalendarEventTool, ListCalendarEventsTool
+from src.tools.builtin.calendar_tools import (
+    CreateCalendarEventTool,
+    DeleteCalendarEventTool,
+    ListCalendarEventsTool,
+)
+from src.tools.builtin.activity_tools import RecordFocusSessionTool, SetDailyFocusTargetTool
 from src.tools.builtin.echo import EchoTool
 from src.tools.builtin.get_time import GetTimeTool
-from src.tools.builtin.memory_tools import SaveMemoryTool, SearchMemoryTool
-from src.tools.builtin.note_tools import CreateNoteTool, GetNoteTool, SearchNotesTool
+from src.tools.builtin.memory_tools import DeleteMemoryTool, SaveMemoryTool, SearchMemoryTool
+from src.tools.builtin.inbox_tools import (
+    ArchiveInboxItemTool,
+    CaptureInboxItemTool,
+    ConvertInboxToNoteTool,
+    ConvertInboxToTodoTool,
+    LinkInboxToProjectTool,
+    ReviewInboxItemTool,
+)
+from src.tools.builtin.note_tools import (
+    CreateNoteTool,
+    DeleteNoteTool,
+    GetNoteTool,
+    SearchNotesTool,
+)
+from src.tools.builtin.obsidian_tools import SaveResearchNoteTool
 from src.tools.builtin.profile_tool import UpdateProfileTool
+from src.tools.builtin.project_tools import (
+    ChangeProjectMilestoneStatusTool,
+    ChangeProjectStatusTool,
+    CreateProjectMilestoneTool,
+    CreateProjectTool,
+    LinkTodoToProjectTool,
+    UpdateProjectTool,
+)
 from src.tools.builtin.read_file import ReadFileTool
 from src.tools.builtin.search_local_files import SearchLocalFilesTool
-from src.tools.builtin.todo_tools import AddTodoTool, CompleteTodoTool, ListTodosTool
+from src.tools.builtin.todo_tools import (
+    AddTodoTool,
+    ArchiveTodoTool,
+    ClearTodoReminderTool,
+    CompleteTodoTool,
+    DeleteCompletedTodoTool,
+    DeleteTodoTool,
+    ListTodosTool,
+    RestoreArchivedTodoTool,
+    SetTodoReminderTool,
+)
 from src.tools.builtin.web_search import WebSearchTool
 from src.tools.validation import validate_tool_schema
 
@@ -56,23 +97,56 @@ def create_default_registry(
     registry = ToolRegistry()
     calendar = CalendarService(store, settings)
     notes = NotesService(store, settings.notes_dir)
+    obsidian_research = ObsidianResearchService(store, settings.notes_dir)
+    activities = ActivityHistoryService(store)
+    projects = ProjectService(store)
+    inbox = InboxService(store, notes)
 
     registry.register(EchoTool())
     registry.register(GetTimeTool())
     registry.register(ReadFileTool(settings.allowed_read_roots))
-    registry.register(SearchLocalFilesTool(settings.allowed_read_roots))
+    registry.register(
+        SearchLocalFilesTool(
+            settings.allowed_read_roots,
+            output_limit=settings.tool_result_max_chars,
+        )
+    )
     registry.register(WebSearchTool(default_max_results=settings.web_search_max_results))
     registry.register(SaveMemoryTool(long_term))
     registry.register(SearchMemoryTool(long_term))
+    registry.register(DeleteMemoryTool(long_term))
     registry.register(UpdateProfileTool(profile_store))
     registry.register(AddTodoTool(store))
     registry.register(ListTodosTool(store))
     registry.register(CompleteTodoTool(store))
+    registry.register(ArchiveTodoTool(store))
+    registry.register(RestoreArchivedTodoTool(store))
+    registry.register(DeleteCompletedTodoTool(store))
+    registry.register(DeleteTodoTool(store))
+    registry.register(SetTodoReminderTool(store))
+    registry.register(ClearTodoReminderTool(store))
+    registry.register(RecordFocusSessionTool(activities))
+    registry.register(SetDailyFocusTargetTool(activities))
+    registry.register(CreateProjectTool(projects))
+    registry.register(UpdateProjectTool(projects))
+    registry.register(ChangeProjectStatusTool(projects))
+    registry.register(CreateProjectMilestoneTool(projects))
+    registry.register(ChangeProjectMilestoneStatusTool(projects))
+    registry.register(LinkTodoToProjectTool(projects))
+    registry.register(CaptureInboxItemTool(inbox))
+    registry.register(ReviewInboxItemTool(inbox))
+    registry.register(ArchiveInboxItemTool(inbox))
+    registry.register(ConvertInboxToTodoTool(inbox))
+    registry.register(ConvertInboxToNoteTool(inbox))
+    registry.register(LinkInboxToProjectTool(inbox))
     registry.register(CreateCalendarEventTool(calendar))
     registry.register(ListCalendarEventsTool(calendar))
+    registry.register(DeleteCalendarEventTool(calendar))
     registry.register(CreateNoteTool(notes))
     registry.register(SearchNotesTool(notes))
     registry.register(GetNoteTool(notes))
+    registry.register(DeleteNoteTool(notes))
+    registry.register(SaveResearchNoteTool(obsidian_research))
     return registry
 
 

@@ -1,0 +1,98 @@
+import {
+  fetchProjectDetail,
+  fetchProjectPage,
+  fetchProjectSchema,
+} from "../projects/requests.js";
+import {
+  fetchActivityReview,
+  fetchActivitySchema,
+} from "../activity-history/requests.js";
+
+export const TODAY_PROJECT_LIMIT = 6;
+
+const DEFAULT_REQUESTS = Object.freeze({
+  fetchActivityReview,
+  fetchActivitySchema,
+  fetchProjectDetail,
+  fetchProjectPage,
+  fetchProjectSchema,
+});
+
+function safeProjectId(value) {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function uniqueProjectIds(items, limit) {
+  const result = [];
+  const seen = new Set();
+  for (const item of Array.isArray(items) ? items : []) {
+    const projectId = safeProjectId(item?.id);
+    if (projectId === null || seen.has(projectId)) continue;
+    seen.add(projectId);
+    result.push(projectId);
+    if (result.length >= limit) break;
+  }
+  return result;
+}
+
+async function loadProjectContext(requests) {
+  const schema = await requests.fetchProjectSchema();
+  if (schema?.ready !== true) {
+    return Object.freeze({ available: false, projects: [] });
+  }
+  const active = await requests.fetchProjectPage({
+    limit: TODAY_PROJECT_LIMIT,
+    offset: 0,
+    status: "active",
+  });
+  const activeIds = uniqueProjectIds(active?.items, TODAY_PROJECT_LIMIT);
+  const remaining = TODAY_PROJECT_LIMIT - activeIds.length;
+  let pausedIds = [];
+  if (remaining > 0) {
+    const paused = await requests.fetchProjectPage({
+      limit: remaining,
+      offset: 0,
+      status: "paused",
+    });
+    pausedIds = uniqueProjectIds(paused?.items, remaining);
+  }
+  const projects = await Promise.all(
+    [...activeIds, ...pausedIds].map((projectId) =>
+      requests.fetchProjectDetail(projectId),
+    ),
+  );
+  return Object.freeze({ available: true, projects: Object.freeze(projects) });
+}
+
+async function loadActivityContext(requests, { localDate, timezone }) {
+  const schema = await requests.fetchActivitySchema();
+  if (schema?.ready !== true) {
+    return Object.freeze({ available: false, review: null });
+  }
+  const review = await requests.fetchActivityReview({
+    anchorDate: localDate,
+    period: "daily",
+    timezone,
+  });
+  return Object.freeze({ available: true, review });
+}
+
+function laneResult(result, emptyValue) {
+  if (result.status === "fulfilled") return result.value;
+  return Object.freeze({ ...emptyValue, failed: true });
+}
+
+export async function loadTodayCockpitContext(
+  { localDate, timezone },
+  requests = DEFAULT_REQUESTS,
+) {
+  const [projects, activity] = await Promise.allSettled([
+    loadProjectContext(requests),
+    loadActivityContext(requests, { localDate, timezone }),
+  ]);
+  return Object.freeze({
+    activity: laneResult(activity, { available: false, review: null }),
+    projects: laneResult(projects, { available: false, projects: [] }),
+  });
+}

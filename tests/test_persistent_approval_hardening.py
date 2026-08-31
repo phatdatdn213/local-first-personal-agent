@@ -13,7 +13,13 @@ import pytest
 from src.config.settings import Settings
 from src.core.agent import Agent
 from src.core.approval import PolicyOutcome, RiskLevel, ToolExecutionPolicy
-from src.core.types import DataClassification, Message, ToolCall, ToolResult
+from src.core.types import (
+    DataClassification,
+    Message,
+    ToolBatchRejectionCode,
+    ToolCall,
+    ToolResult,
+)
 from src.llm.provider import LLMProvider
 from src.memory.session import SessionMemory
 from src.memory.store import DataStore
@@ -58,6 +64,7 @@ class DefaultLocalWriteTool(Tool):
 
     def __init__(self, *, succeed: bool = True) -> None:
         self.execute_count = 0
+        self.call_arguments: list[dict[str, Any]] = []
         self.succeed = succeed
 
     def approval_scope(self, arguments: dict[str, Any]) -> str:
@@ -65,6 +72,7 @@ class DefaultLocalWriteTool(Tool):
 
     async def execute(self, **kwargs: Any) -> ToolResult:
         self.execute_count += 1
+        self.call_arguments.append(dict(kwargs))
         if not self.succeed:
             return ToolResult(success=False, output="", error="expected failure")
         return ToolResult(success=True, output="written")
@@ -144,13 +152,40 @@ async def test_default_local_write_rejects_forged_always_request(tmp_path: Path)
 
     forged = await agent.approve_result(action_id, always_allow=True)
 
-    assert "không hỗ trợ always allow" in forged.response
+    assert "Không thể cấp quyền tự động lâu dài" in forged.response
     assert len(forged.pending_approvals) == 1
     assert tool.execute_count == 0
     assert not (tmp_path / "approval_grants.json").exists()
 
     assert await agent.approve(action_id, always_allow=False) == "done"
     assert tool.execute_count == 1
+
+
+@pytest.mark.asyncio
+async def test_mutating_public_approval_preview_cannot_change_pending_action(
+    tmp_path: Path,
+) -> None:
+    tool = DefaultLocalWriteTool()
+    original_arguments = {"content": "approved-content", "scope": "scope-a"}
+    call = ToolCall(
+        id="write",
+        name=tool.name,
+        arguments=original_arguments,
+    )
+    agent = make_agent(tmp_path, FakeLLM([(None, [call]), ("done", [])]), [tool])
+
+    await agent.run("write")
+    preview = agent.pending_approvals[0]
+    preview["arguments"]["content"] = "tampered-content"
+    preview["arguments"]["scope"] = "scope-b"
+    preview["presentation"]["title"] = "Mô tả bị sửa"
+
+    fresh_preview = agent.pending_approvals[0]
+    assert fresh_preview["arguments"] == original_arguments
+    assert fresh_preview["presentation"]["title"] != "Mô tả bị sửa"
+
+    assert await agent.approve(preview["id"]) == "done"
+    assert tool.call_arguments == [original_arguments]
 
 
 @pytest.mark.asyncio
@@ -501,7 +536,7 @@ async def test_risk_change_invalidates_pending_action(tmp_path: Path):
     assert any(
         step.tool_result
         and step.tool_result.error
-        and "scope đã thay đổi" in step.tool_result.error
+        and "phạm vi đã thay đổi" in step.tool_result.error
         for step in agent.state.steps
     )
 
@@ -558,7 +593,7 @@ async def test_add_todo_remains_approve_once_only(tmp_path: Path):
     assert pending.pending_approvals[0]["allow_always"] is False
     assert pending.pending_approvals[0]["persistent_scope"] is None
     assert pending.pending_approvals[0]["policy_revision"] is None
-    assert "always allow" not in pending.response
+    assert "Luôn cho phép trên máy này" not in pending.response
     assert store.list_todos(include_completed=True) == []
 
     forged = await agent.approve_result(action_id, always_allow=True)
@@ -617,7 +652,7 @@ async def test_duplicate_tool_call_id_rejects_whole_batch(tmp_path: Path):
         ToolCall(id="duplicate", name=tool.name, arguments={"content": "one"}),
         ToolCall(id="duplicate", name=tool.name, arguments={"content": "two"}),
     ]
-    agent = make_agent(tmp_path, FakeLLM([(None, calls)]), [tool])
+    agent = make_agent(tmp_path, FakeLLM([(None, calls), ("clean", [])]), [tool])
 
     result = await agent.run_result("write")
 
@@ -625,6 +660,10 @@ async def test_duplicate_tool_call_id_rejects_whole_batch(tmp_path: Path):
     assert result.finished
     assert result.pending_approvals == ()
     assert tool.execute_count == 0
+    assert agent.state.tool_batch_rejections == [ToolBatchRejectionCode.INVALID_OR_DUPLICATE_ID]
+
+    assert await agent.run("status") == "clean"
+    assert agent.state.tool_batch_rejections == []
 
 
 @pytest.mark.asyncio

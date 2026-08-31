@@ -1,0 +1,136 @@
+.research-library-heading,
+.research-toolbar,
+.research-search-form,
+.research-detail-heading {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.research-library-heading,
+.research-detail-heading {
+  justify-content: space-between;
+}
+
+.research-library-heading .meta {
+  margin-top: 0.35rem;
+  max-width: 760px;
+}
+
+.research-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+
+.research-search-form {
+  flex: 1 1 420px;
+}
+
+.research-search-form label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.research-search-form input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  flex: 1 1 240px;
+  font: inherit;
+  min-height: 44px;
+  padding: 0.7rem 0.8rem;
+}
+
+.research-library-grid {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.35fr);
+}
+
+.research-list {
+  display: grid;
+  gap: 0.75rem;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+
+.research-note-card {
+  margin-bottom: 0;
+}
+
+.research-note-title {
+  background: var(--transparent-surface);
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.research-note-title:hover,
+.research-note-title:focus-visible,
+.research-note-title[aria-current="true"] {
+  color: var(--info);
+}
+
+.research-detail-card {
+  margin-bottom: 0;
+  position: sticky;
+  top: 1rem;
+}
+
+.research-detail-content {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  font-family: inherit;
+  line-height: 1.6;
+  margin-top: 1rem;
+  max-height: 55vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  white-space: pre-wrap;
+}
+
+.research-sources {
+  margin-top: 1rem;
+}
+
+.research-sources li {
+  color: var(--info);
+  overflow-wrap: anywhere;
+}
+
+#researchStatus[data-kind="error"] {
+  color: var(--danger-soft);
+}
+
+#researchStatus[data-kind="success"] {
+  color: var(--success);
+}
+
+@media (max-width: 56.25rem) {
+  .research-library-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .research-library-heading,
+  .research-toolbar,
+  .research-search-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .research-detail-card {
+    position: static;
+  }
+}

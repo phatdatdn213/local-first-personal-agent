@@ -4,9 +4,27 @@ from typing import Any
 
 import pytest
 
+from src.config.model_baseline import REFERENCE_LOCAL_CHAT_MODEL
 from src.config.settings import Settings
-from src.llm.factory import create_embedding_provider, create_llm_provider
+from src.llm.factory import (
+    OLLAMA_DEFAULT_CHAT,
+    create_embedding_provider,
+    create_llm_provider,
+)
 from src.llm.openai import OpenAIProvider
+
+
+def test_default_local_model_is_the_reference_baseline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    settings = Settings(_env_file=None)
+
+    llm = create_llm_provider(settings)
+
+    assert settings.llm_model == "qwen2.5:3b-instruct"
+    assert OLLAMA_DEFAULT_CHAT == REFERENCE_LOCAL_CHAT_MODEL
+    assert llm._model == REFERENCE_LOCAL_CHAT_MODEL
 
 
 def test_ollama_provider():
@@ -14,6 +32,7 @@ def test_ollama_provider():
         _env_file=None,
         llm_provider="ollama",
         llm_model="llama3.2",
+        llm_temperature=0.25,
         ollama_base_url="http://localhost:11434/v1",
         embedding_model="nomic-embed-text",
     )
@@ -21,6 +40,7 @@ def test_ollama_provider():
     assert isinstance(llm, OpenAIProvider)
     assert llm._base_url == "http://localhost:11434/v1"
     assert llm._model == "llama3.2"
+    assert llm._temperature == 0.25
 
     emb = create_embedding_provider(settings)
     assert emb._base_url == "http://localhost:11434/v1"
@@ -167,3 +187,9 @@ def test_settings_reject_inverted_retry_delays():
             llm_retry_base_delay_seconds=2,
             llm_retry_max_delay_seconds=1,
         )
+
+
+@pytest.mark.parametrize("temperature", [-0.01, 2.01])
+def test_settings_rejects_temperature_outside_supported_range(temperature: float) -> None:
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, llm_temperature=temperature)

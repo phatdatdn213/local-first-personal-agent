@@ -1,0 +1,91 @@
+:root {
+  --native-color-scheme: dark;
+  color-scheme: var(--native-color-scheme);
+  --bg: #0f1419;
+  --card: #1a2332;
+  --surface-raised: #202b3d;
+  --surface-soft: #141c27;
+  --border: #2d3a4f;
+  --text: #e7ecf3;
+  --muted: #a8b5c6;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --success: #86efac;
+  --green: #22c55e;
+  --info: #93c5fd;
+  --warning: #fbbf24;
+  --danger: #b91c1c;
+  --danger-strong: #7f1d1d;
+  --on-accent: #ffffff;
+  --focus-ring: #93c5fd;
+  --focus-preview-background: #090b0f;
+  --focus-preview-border: #5c6878;
+  --focus-preview-text: #f4f7fb;
+  --focus-preview-muted: #b8c2cf;
+  --focus-preview-accent: #facc15;
+  --warning-soft: #fcd34d;
+  --danger-soft: #fca5a5;
+  --danger-border: #f87171;
+  --accent-soft: #60a5fa;
+  --border-strong: #475569;
+  --info-soft: #bfdbfe;
+  --warning-border: #f59e0b;
+  --warning-surface-soft: #3a2b12;
+  --success-surface-soft: #172f29;
+  --success-border: #34d399;
+  --success-soft: #a7f3d0;
+  --on-warning: #241900;
+  --page-background-color: var(--bg);
+  --page-background-image: none;
+  --page-background-position: center top;
+  --page-background-repeat: no-repeat;
+  --page-background-size: cover;
+  --card-background: var(--card);
+  --card-border-color: var(--border);
+  --card-shadow: none;
+  --todo-surface: var(--card);
+  --todo-border: var(--border);
+  --todo-stripe-shadow: none;
+  --inbox-surface: var(--card);
+  --inbox-border: var(--border);
+  --project-surface: var(--card);
+  --project-border: var(--border);
+  --project-progress-background: transparent;
+  --focus-surface: var(--card);
+  --focus-border: #3b4e6b;
+  --focus-card-background:
+    radial-gradient(circle at 50% 25%, rgb(37 99 235 / 17%), transparent 55%),
+    var(--card);
+  --today-focus-background:
+    radial-gradient(circle at 100% 0, rgb(59 130 246 / 25%), transparent 46%),
+    var(--card);
+  --approval-surface: var(--surface-soft);
+  --approval-card-background: var(--card);
+  --approval-border: var(--border-strong);
+  --approval-shadow: var(--shadow-large);
+  --transparent-surface: transparent;
+  --brand-background: linear-gradient(145deg, var(--accent), #4f46e5);
+  --brand-shadow: 0 8px 24px rgb(37 99 235 / 24%);
+  --navigation-background: rgb(15 20 25 / 94%);
+  --navigation-mobile-background: rgb(15 20 25 / 97%);
+  --warning-stripe-shadow: inset 4px 0 0 var(--warning-border);
+  --shell-width: 1180px;
+  --radius-small: 7px;
+  --radius-medium: 8px;
+  --radius-large: 12px;
+  --radius-icon: 9px;
+  --radius-feature: 10px;
+  --radius-brand: 11px;
+  --radius-feature-rem: 0.75rem;
+  --radius-feature-wide: 0.8rem;
+  --radius-pill: 999px;
+  --control-height: 44px;
+  --shadow-large: 0 24px 80px rgb(0 0 0 / 35%);
+}
+
+/*
+ * Canonical responsive thresholds:
+ * wide layout 56.25rem, compact shell 48rem, narrow feature 38.75rem.
+ * Media queries cannot consume custom properties, so the values are repeated
+ * literally and guarded by frontend style-contract tests.
+ */

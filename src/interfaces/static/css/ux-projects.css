@@ -1,0 +1,128 @@
+.projects-heading,
+.projects-list-card .resource-panel-heading,
+.project-detail .resource-panel-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.projects-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(17rem, 0.75fr) minmax(0, 1.6fr);
+}
+
+.projects-workspace,
+.project-form,
+.project-inline-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.projects-list-card,
+.project-form,
+.project-detail {
+  background: var(--project-surface);
+  border-color: var(--project-border);
+}
+
+.project-list-button {
+  background: var(--transparent-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature-rem);
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+  padding: 0.75rem;
+  text-align: left;
+  width: 100%;
+}
+
+.project-list-button[aria-current="true"],
+.project-list-button:hover,
+.project-list-button:focus-visible {
+  border-color: var(--accent);
+}
+
+.project-list-meta,
+.project-progress-grid,
+.project-status-actions,
+.projects-pagination {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.projects-pagination {
+  justify-content: space-between;
+  margin-top: 0.8rem;
+}
+
+.project-progress {
+  background: var(--project-progress-background);
+  border-radius: var(--radius-feature-rem);
+  margin: 0.8rem 0;
+  padding: 0.75rem;
+}
+
+.project-progress-grid > span {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.35rem 0.65rem;
+}
+
+.project-status-actions {
+  margin-bottom: 1rem;
+}
+
+.project-edit-details,
+.project-subsection {
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.project-edit-details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: 0.8rem;
+}
+
+.project-inline-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.75rem;
+}
+
+.project-inline-form button {
+  align-self: end;
+}
+
+.project-milestone-item,
+.project-todo-item {
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.65rem 0;
+}
+
+.project-milestone-item:last-child,
+.project-todo-item:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 56.25rem) {
+  .projects-layout,
+  .project-inline-form {
+    grid-template-columns: 1fr;
+  }
+
+  .projects-heading {
+    flex-direction: column;
+  }
+}

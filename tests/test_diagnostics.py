@@ -47,10 +47,30 @@ def test_static_diagnostics_do_not_initialize_data_store(tmp_path: Path):
     checks = {check.name: check for check in inspect_configuration(settings)}
 
     assert checks["llm"].status == CheckStatus.PASS
+    assert checks["model_baseline"].status == CheckStatus.PASS
+    assert "model digest" in checks["model_baseline"].detail
+    assert "source revision" in checks["model_baseline"].detail
     assert checks["data_dir"].status == CheckStatus.WARN
     assert checks["api_auth"].status == CheckStatus.WARN
     assert checks["scheduler_restore"].status == CheckStatus.PASS
     assert not data_dir.exists()
+
+
+def test_static_diagnostics_warn_when_local_model_differs_from_reference_baseline(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_provider="ollama",
+        llm_model="experimental-model",
+        data_dir=tmp_path,
+    )
+
+    checks = {check.name: check for check in inspect_configuration(settings)}
+
+    assert checks["model_baseline"].status == CheckStatus.WARN
+    assert "experimental-model" not in checks["model_baseline"].detail
+    assert "experimental-model" not in repr(checks)
 
 
 @pytest.mark.asyncio

@@ -27,6 +27,7 @@ _ALLOWED_METADATA = {
     "method",
     "origin",
     "outcome",
+    "parse_recovered",
     "persistent",
     "provider",
     "requested_mode",
@@ -101,7 +102,14 @@ class EventTimer:
 def _safe_value(key: str, value: Any) -> str | int | float | bool:
     if key in {"finished", "persistent"}:
         return value if isinstance(value, bool) else "redacted"
-    if key in {"attempt", "count", "duration_ms", "status_code", "step"}:
+    if key in {
+        "attempt",
+        "count",
+        "duration_ms",
+        "parse_recovered",
+        "status_code",
+        "step",
+    }:
         if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
             return round(value, 3) if isinstance(value, float) else value
         return "redacted"

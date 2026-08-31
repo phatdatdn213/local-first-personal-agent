@@ -88,6 +88,23 @@ async def test_chat_retries_connection_failure_then_returns_success():
 
 
 @pytest.mark.asyncio
+async def test_chat_passes_configured_temperature_to_sdk():
+    create = AsyncMock(return_value=chat_response("ok"))
+    provider = OpenAIProvider(
+        api_key="ollama",
+        model="local-model",
+        base_url="http://localhost:11434/v1",
+        retry_policy=fast_retry_policy(),
+        temperature=0.25,
+    )
+    provider._client = fake_chat_client(create)  # type: ignore[assignment]
+
+    await provider.chat([Message(role=Role.USER, content="hello")])
+
+    assert create.await_args.kwargs["temperature"] == 0.25
+
+
+@pytest.mark.asyncio
 async def test_chat_does_not_retry_authentication_and_hides_provider_payload():
     secret_marker = "SECRET-PROVIDER-BODY"
     request = httpx.Request("POST", "https://api.example.invalid/v1/chat")

@@ -14,6 +14,7 @@ from src.integrations.telegram_bot import (
     EXTERNAL_CHANNEL_WARNING,
     EXTERNAL_OUTPUT_BLOCKED,
     TelegramBotApp,
+    parse_approval_callback,
     parse_public_request,
 )
 
@@ -54,9 +55,11 @@ class FakeMessage:
         self.text = text
         self.chat = FakeChat()
         self.replies: list[str] = []
+        self.reply_markups: list[object | None] = []
 
-    async def reply_text(self, text: str) -> None:
+    async def reply_text(self, text: str, **kwargs: object) -> None:
         self.replies.append(text)
+        self.reply_markups.append(kwargs.get("reply_markup"))
 
 
 class FakeTelegramUpdate:
@@ -64,11 +67,46 @@ class FakeTelegramUpdate:
         self.effective_user = SimpleNamespace(id=user_id)
         self.effective_chat = SimpleNamespace(id=chat_id)
         self.message = FakeMessage(text)
+        self.callback_query = None
+
+
+class FakeCallbackQuery:
+    def __init__(self, data: str) -> None:
+        self.data = data
+        self.answers: list[tuple[str | None, bool]] = []
+        self.edits: list[tuple[str, object | None]] = []
+
+    async def answer(
+        self,
+        text: str | None = None,
+        *,
+        show_alert: bool = False,
+    ) -> None:
+        self.answers.append((text, show_alert))
+
+    async def edit_message_text(
+        self,
+        text: str,
+        *,
+        reply_markup: object | None = None,
+    ) -> None:
+        self.edits.append((text, reply_markup))
 
 
 def _install_fake_telegram(monkeypatch: pytest.MonkeyPatch) -> None:
+    class InlineKeyboardButton:
+        def __init__(self, text: str, *, callback_data: str) -> None:
+            self.text = text
+            self.callback_data = callback_data
+
+    class InlineKeyboardMarkup:
+        def __init__(self, rows: list[list[InlineKeyboardButton]]) -> None:
+            self.inline_keyboard = rows
+
     module = ModuleType("telegram")
     module.Update = FakeTelegramUpdate  # type: ignore[attr-defined]
+    module.InlineKeyboardButton = InlineKeyboardButton  # type: ignore[attr-defined]
+    module.InlineKeyboardMarkup = InlineKeyboardMarkup  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "telegram", module)
 
 
@@ -78,6 +116,24 @@ def test_parse_public_request_is_explicit_and_bounded_to_command_args():
     assert parse_public_request(["   "]) is None
     assert parse_public_request("public text without command routing") is None
     assert parse_public_request(["safe", 1]) is None
+
+
+def test_approval_callback_parser_accepts_only_bounded_opaque_ids():
+    action_id = "a" * 32
+    assert parse_approval_callback(f"approval:once:{action_id}") == (
+        "once",
+        action_id,
+    )
+    assert parse_approval_callback(f"approval:always:{action_id}") == (
+        "always",
+        action_id,
+    )
+    assert parse_approval_callback(f"approval:reject:{action_id}") == (
+        "reject",
+        action_id,
+    )
+    assert parse_approval_callback("approval:once:visible-tool-name") is None
+    assert parse_approval_callback(f"approval:execute:{action_id}") is None
 
 
 @pytest.mark.asyncio
@@ -176,6 +232,124 @@ async def test_public_command_routes_only_explicit_request_in_public_research_mo
     assert agent.calls == [("thời tiết Hà Nội", SessionMode.PUBLIC_RESEARCH)]
     assert update.message.chat.actions == ["typing"]
     assert update.message.replies == ["public-ok"]
+
+
+@pytest.mark.asyncio
+async def test_public_approval_uses_natural_buttons_without_showing_action_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    update = FakeTelegramUpdate("/public lưu nghiên cứu")
+    action_id = "a" * 32
+
+    class PendingAgent:
+        async def run_result(
+            self,
+            request: str,
+            *,
+            session_mode: SessionMode,
+        ) -> SimpleNamespace:
+            return SimpleNamespace(
+                response=(
+                    "Cần phê duyệt: có 1 hành động đang chờ bạn xác nhận.\n"
+                    "1. Lưu ghi chú nghiên cứu vào Obsidian"
+                ),
+                effective_classification=DataClassification.PUBLIC,
+                pending_approvals=(
+                    {
+                        "id": action_id,
+                        "allow_always": False,
+                        "presentation": {"can_approve": True},
+                    },
+                ),
+            )
+
+    @asynccontextmanager
+    async def lease_agent(_chat_id: int) -> AsyncIterator[PendingAgent]:
+        yield PendingAgent()
+
+    monkeypatch.setattr(bot, "_lease_agent", lease_agent)
+
+    await bot._handle_public(
+        update,
+        SimpleNamespace(args=["lưu", "nghiên", "cứu"]),
+    )
+
+    assert action_id not in update.message.replies[0]
+    markup = update.message.reply_markups[0]
+    labels = [button.text for row in markup.inline_keyboard for button in row]
+    assert labels == ["Cho phép hành động 1", "Từ chối hành động 1"]
+    callbacks = [button.callback_data for row in markup.inline_keyboard for button in row]
+    assert callbacks == [
+        f"approval:once:{action_id}",
+        f"approval:reject:{action_id}",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_approval_button_resolves_the_hidden_action_id(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _install_fake_telegram(monkeypatch)
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=False,
+        telegram_allowed_user_ids="7",
+    )
+    bot = TelegramBotApp(settings)
+    action_id = "b" * 32
+    update = FakeTelegramUpdate("")
+    update.callback_query = FakeCallbackQuery(f"approval:once:{action_id}")
+
+    class ApprovalAgent:
+        def __init__(self) -> None:
+            self.pending_approvals = [
+                {
+                    "id": action_id,
+                    "allow_always": False,
+                    "presentation": {"can_approve": True},
+                }
+            ]
+            self.approved: tuple[str, bool] | None = None
+
+        async def approve_result(
+            self,
+            requested_id: str,
+            *,
+            always_allow: bool,
+        ) -> SimpleNamespace:
+            self.approved = (requested_id, always_allow)
+            self.pending_approvals = []
+            return SimpleNamespace(
+                response="Đã lưu ghi chú nghiên cứu.",
+                effective_classification=DataClassification.PUBLIC,
+                pending_approvals=(),
+            )
+
+    agent = ApprovalAgent()
+
+    @asynccontextmanager
+    async def lease_agent(_chat_id: int) -> AsyncIterator[ApprovalAgent]:
+        yield agent
+
+    monkeypatch.setattr(bot, "_lease_agent", lease_agent)
+
+    await bot._handle_approval_callback(update, object())
+
+    assert agent.approved == (action_id, False)
+    assert update.callback_query.answers == [(None, False)]
+    assert update.callback_query.edits == [("Đã lưu ghi chú nghiên cứu.", None)]
+    assert action_id not in update.callback_query.edits[0][0]
 
 
 @pytest.mark.asyncio

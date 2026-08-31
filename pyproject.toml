@@ -16,6 +16,7 @@ dependencies = [
     "mcp>=1.8",
     "duckduckgo-search>=7.0",
     "apscheduler>=3.10",
+    "cryptography>=44.0",
 ]
 
 [project.optional-dependencies]

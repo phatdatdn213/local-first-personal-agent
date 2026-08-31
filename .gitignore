@@ -24,6 +24,8 @@ venv/
 *.p12
 *.pfx
 *.log
+*.tlbackup
+.troly-backup.lock
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/

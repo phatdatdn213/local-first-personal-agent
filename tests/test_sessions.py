@@ -192,6 +192,24 @@ async def test_session_ttl_and_capacity_are_enforced(
     await manager.close()
 
 
+@pytest.mark.asyncio
+async def test_delete_waits_for_active_lease_and_blocks_new_leases(
+    tmp_path: Path,
+):
+    manager = SessionManager(make_root_agent(tmp_path), max_count=2, ttl_seconds=60)
+    session_id = await manager.create()
+
+    async with manager.lease(session_id):
+        assert await manager.delete(session_id)
+        assert manager.count == 1
+        with pytest.raises(SessionNotFoundError):
+            async with manager.lease(session_id):
+                pass
+
+    assert manager.count == 0
+    await manager.close()
+
+
 class APISessionAgent:
     def __init__(self, session_ref: str) -> None:
         self._session_ref = session_ref
@@ -286,7 +304,10 @@ def test_api_creates_and_routes_isolated_sessions(
     assert first_followup.headers["X-Trace-ID"] == first_followup.json()["trace_id"]
 
 
-def test_dashboard_uses_per_tab_session_storage(tmp_path: Path):
+def test_dashboard_uses_per_tab_session_storage(
+    tmp_path: Path,
+    dashboard_assets,
+):
     settings = Settings(
         _env_file=None,
         llm_provider="disabled",
@@ -295,11 +316,11 @@ def test_dashboard_uses_per_tab_session_storage(tmp_path: Path):
         api_auth_required=False,
     )
     with TestClient(create_app(settings)) as client:
-        dashboard = client.get("/dashboard").text
+        dashboard, scripts = dashboard_assets(client)
 
-    assert "sessionStorage" in dashboard
-    assert "X-Session-ID" in dashboard
+    assert "sessionStorage" in scripts
+    assert "tro-li-session-id" in scripts
+    assert "X-Session-ID" in scripts
     assert 'value="local_assistant" selected' in dashboard
     assert 'value="public_research"' in dashboard
-    assert "session_mode: requestedMode" in dashboard
-    assert "select.disabled = locked" in dashboard
+    assert "session_mode" in scripts

@@ -1,0 +1,58 @@
+.activity-history-card,
+.activity-history-grid,
+.activity-review-controls,
+.activity-review-summary,
+.activity-review-details {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.activity-history-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.activity-review-controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+
+.activity-review-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.activity-metric,
+.activity-review-list,
+.activity-focus-draft {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature-wide);
+  padding: 0.85rem;
+  min-width: 0;
+}
+
+.activity-metric {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.activity-metric strong {
+  font-size: 1.35rem;
+}
+
+.activity-review-details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.activity-review-list ul,
+.activity-missing-data {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+@media (max-width: 48rem) {
+  .activity-history-grid,
+  .activity-review-controls,
+  .activity-review-summary,
+  .activity-review-details {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,61 @@
+const SURFACES = Object.freeze({
+  answer: "askKnowledgeSurface",
+  library: "research-library",
+  public_research: "publicResearchSurface",
+  search: "knowledgeSearchSurface",
+});
+
+export function createKnowledgeWorkspaceView({ documentRef = document } = {}) {
+  let activeSurface = "search";
+  let initialized = false;
+
+  function showSurface(value) {
+    const surface = Object.hasOwn(SURFACES, value) ? value : "search";
+    activeSurface = surface;
+    for (const button of documentRef.querySelectorAll(
+      "[data-knowledge-workspace-tab]",
+    )) {
+      const active = button.dataset.knowledgeWorkspaceTab === surface;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+    }
+    for (const [name, id] of Object.entries(SURFACES)) {
+      const section = documentRef.getElementById(id);
+      section.hidden = name !== surface;
+    }
+    return surface;
+  }
+
+  function initialize() {
+    if (initialized) return false;
+    initialized = true;
+    for (const button of documentRef.querySelectorAll(
+      "[data-knowledge-workspace-tab]",
+    )) {
+      button.addEventListener("click", () => {
+        showSurface(button.dataset.knowledgeWorkspaceTab);
+      });
+    }
+    showSurface(activeSurface);
+    return true;
+  }
+
+  function setPublicResearchAvailability({ manualAvailable = false } = {}) {
+    const button = documentRef.getElementById("researchStartCloudButton");
+    const status = documentRef.getElementById("publicResearchCapabilityStatus");
+    button.disabled = manualAvailable !== true;
+    button.dataset.manualAvailable = String(manualAvailable === true);
+    button.dataset.cloudAvailable = "false";
+    status.dataset.kind = manualAvailable === true ? "info" : "warning";
+    status.textContent = manualAvailable === true
+      ? "Public Research chỉ sẵn sàng qua Manual. Cloud API vẫn bị tắt và không thể chạy."
+      : "Public Research chưa sẵn sàng. Cloud API vẫn bị tắt và không thể chạy.";
+  }
+
+  return Object.freeze({
+    activeSurface: () => activeSurface,
+    initialize,
+    setPublicResearchAvailability,
+    showSurface,
+  });
+}

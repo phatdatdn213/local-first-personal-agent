@@ -1,0 +1,554 @@
+/*
+ * Current local capability styles for Chat, Todo, local resources and Focus.
+ * Global tokens, reset, components and shell remain owned by their dedicated
+ * design-system modules.
+ */
+
+.chat-box {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.chat-box input {
+  flex: 1;
+  font-size: 0.9rem;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+}
+
+.chat-box > button {
+  padding: 0.75rem 1.25rem;
+}
+
+#chat-response {
+  line-height: 1.5;
+  margin-top: 1rem;
+  white-space: pre-wrap;
+}
+
+.session-mode-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.session-mode-row label,
+.session-mode-row span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.session-mode-row select {
+  padding: 0.5rem 0.75rem;
+}
+
+.todo-toolbar,
+.todo-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.todo-toolbar {
+  margin-bottom: 1rem;
+}
+
+.todo-card {
+  background: var(--todo-surface);
+  border-color: var(--todo-border);
+  box-shadow: var(--card-shadow), var(--todo-stripe-shadow);
+}
+
+.todo-toolbar button,
+.todo-actions button {
+  background: var(--border);
+  border: none;
+  border-radius: var(--radius-small);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0.45rem 0.7rem;
+}
+
+.todo-actions {
+  margin-top: 0.75rem;
+}
+
+.todo-actions button.danger {
+  background: var(--danger-strong);
+}
+
+.todo-actions input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  padding: 0.4rem 0.55rem;
+}
+
+.todo-group-title {
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  margin: 1rem 0 0.6rem;
+  text-transform: uppercase;
+}
+
+.reminder-alert {
+  background: var(--warning-surface-soft);
+  border-color: var(--warning-border);
+}
+
+.approval-button {
+  margin-right: 0.5rem;
+}
+
+.profile-context {
+  white-space: pre-wrap;
+}
+
+.profile-context {
+  font-size: 0.9rem;
+}
+
+.morning-briefing-toolbar,
+.morning-briefing-heading,
+.morning-briefing-event {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.morning-briefing-toolbar {
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.morning-briefing-toolbar h2 {
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+}
+
+.morning-briefing-status {
+  min-height: 1.2rem;
+  margin-bottom: 0.75rem;
+}
+
+.morning-briefing-heading {
+  gap: 1rem;
+}
+
+.morning-briefing-heading strong {
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.morning-briefing-events {
+  margin-top: 0.75rem;
+}
+
+.morning-briefing-event {
+  border-top: 1px solid var(--border);
+  gap: 1rem;
+  padding: 0.75rem 0;
+}
+
+.morning-briefing-event strong {
+  font-size: 0.85rem;
+}
+
+.briefing-event-state {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.briefing-event-state.upcoming {
+  border-color: var(--accent);
+  color: var(--info);
+}
+
+.briefing-event-state.ongoing {
+  border-color: var(--green);
+  color: var(--success);
+}
+
+.briefing-event-state.past {
+  color: var(--muted);
+}
+
+.morning-briefing-empty {
+  padding: 1rem 0;
+}
+
+.pomodoro-card,
+.pomodoro-config-card,
+.focus-session-card,
+.focus-history-card,
+.daily-focus-card,
+.focus-check-in-card,
+.daily-close-card,
+.progress-report-card {
+  background: var(--focus-surface);
+  border-color: var(--focus-border);
+  max-width: 720px;
+}
+
+.daily-focus-form,
+.progress-report-controls {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  margin-top: 0.9rem;
+}
+
+.daily-focus-form label,
+.daily-focus-field,
+.progress-report-controls label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.8rem;
+  gap: 0.4rem;
+}
+
+.daily-focus-next-action-field {
+  grid-column: span 2;
+}
+
+.daily-focus-form input,
+.daily-focus-form select,
+.daily-focus-field input,
+.daily-focus-field textarea,
+.progress-report-controls input,
+.progress-report-controls select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.6rem 0.7rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.daily-focus-field {
+  margin-top: 0.85rem;
+}
+
+.daily-focus-form .daily-focus-field {
+  margin-top: 0;
+}
+
+.daily-focus-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.daily-focus-card > p:not(.meta),
+.focus-check-in-card > p:not(.meta),
+.daily-close-card > p:not(.meta),
+.progress-report-card > p:not(.meta) {
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-top: 0.75rem;
+}
+
+.daily-focus-status {
+  line-height: 1.5;
+  min-height: 1.2rem;
+  padding-top: 0.75rem;
+}
+
+.progress-report-summary {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin-top: 0.85rem;
+}
+
+.progress-report-metric {
+  background: var(--bg);
+  border-radius: var(--radius-medium);
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem;
+}
+
+.progress-report-metric strong {
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+.progress-report-day {
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem 0;
+}
+
+.progress-report-day:first-child {
+  margin-top: 0.65rem;
+}
+
+.progress-report-day-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+}
+
+.progress-report-day > p:not(.meta) {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.progress-report-empty {
+  padding: 1.25rem 0;
+}
+
+.focus-target-label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.8rem;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.focus-target-label select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  font-size: 0.9rem;
+  padding: 0.6rem 0.7rem;
+  width: 100%;
+}
+
+.focus-session-card > p:not(.meta),
+.focus-history-card > p:not(.meta) {
+  color: var(--text);
+  font-size: 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.focus-session-help {
+  line-height: 1.5;
+  margin-top: 0.75rem;
+}
+
+.focus-session-status {
+  min-height: 1.2rem;
+}
+
+.focus-history-item {
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0;
+}
+
+.focus-daily-summary {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.focus-daily-item {
+  align-items: center;
+  background: var(--bg);
+  border-radius: var(--radius-small);
+  display: flex;
+  justify-content: space-between;
+  padding: 0.55rem 0.65rem;
+}
+
+.focus-daily-item strong {
+  font-size: 0.8rem;
+}
+
+.focus-history-item:first-child {
+  margin-top: 0.5rem;
+}
+
+.focus-history-item strong {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.focus-history-empty {
+  padding: 1.25rem 0;
+}
+
+.pomodoro-card {
+  text-align: center;
+}
+
+.pomodoro-card .pomodoro-mode {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pomodoro-timer {
+  display: block;
+  font-size: clamp(3.5rem, 12vw, 6.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  margin: 1rem 0;
+}
+
+.pomodoro-progress {
+  accent-color: var(--accent);
+  display: block;
+  height: 0.75rem;
+  margin: 0 auto 0.75rem;
+  width: min(100%, 560px);
+}
+
+.pomodoro-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.pomodoro-status {
+  min-height: 1.2rem;
+  padding-top: 0.75rem;
+}
+
+.pomodoro-phase-alert {
+  align-items: center;
+  background: var(--success-surface-soft);
+  border-color: var(--success-border);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.pomodoro-phase-alert strong {
+  color: var(--success-soft);
+}
+
+.pomodoro-phase-alert p {
+  line-height: 1.5;
+  margin-top: 0.35rem;
+}
+
+.pomodoro-settings {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  margin-top: 1rem;
+}
+
+.pomodoro-settings label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.8rem;
+  gap: 0.4rem;
+}
+
+.pomodoro-settings input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  font-size: 0.9rem;
+  padding: 0.55rem 0.65rem;
+  width: 100%;
+}
+
+.pomodoro-alert-settings {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature);
+  margin-top: 1rem;
+  padding: 1rem;
+}
+
+.pomodoro-alert-settings legend {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0 0.4rem;
+}
+
+.pomodoro-alert-controls {
+  align-items: center;
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: minmax(190px, 1fr) minmax(230px, 1.4fr) auto;
+}
+
+.pomodoro-sound-toggle {
+  align-items: center;
+  color: var(--text);
+  display: flex;
+  font-size: 0.85rem;
+  gap: 0.55rem;
+  min-height: 24px;
+}
+
+.pomodoro-sound-toggle input,
+.pomodoro-volume-control input {
+  accent-color: var(--accent);
+}
+
+.pomodoro-volume-control {
+  align-items: center;
+  color: var(--muted);
+  display: grid;
+  font-size: 0.8rem;
+  gap: 0.55rem;
+  grid-template-columns: auto minmax(100px, 1fr) 3rem;
+}
+
+.pomodoro-volume-control input {
+  width: 100%;
+}
+
+.pomodoro-volume-control output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pomodoro-alert-status {
+  line-height: 1.5;
+  min-height: 1.2rem;
+  padding-top: 0.5rem;
+}
+
+.pomodoro-help {
+  line-height: 1.5;
+  margin-top: 1rem;
+}
+
+@media (max-width: 38.75rem) {
+  .daily-focus-form label:nth-child(2) {
+    grid-column: span 1;
+  }
+
+  .pomodoro-phase-alert {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pomodoro-alert-controls {
+    grid-template-columns: 1fr;
+  }
+}

@@ -36,11 +36,14 @@ def test_event_helper_rejects_unknown_fields_and_redacts_unsafe_values(
 
     with operation_context():
         emit_event("safe.event", status=SENTINEL)
+        emit_event("safe.event", count=2, parse_recovered=1)
         with pytest.raises(ValueError):
             emit_event("safe.event", payload=SENTINEL)
 
     assert SENTINEL not in caplog.text
     assert "status=redacted" in caplog.text
+    assert "count=2" in caplog.text
+    assert "parse_recovered=1" in caplog.text
 
 
 @pytest.mark.asyncio

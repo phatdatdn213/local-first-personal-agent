@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
+from typing import Any, AsyncIterator, Mapping, Sequence
 
 from src.config.settings import Settings, get_settings
 from src.core.agent import Agent, create_agent
@@ -20,6 +21,7 @@ EXTERNAL_CHANNEL_WARNING = (
     "xác nhận được phép gửi ra ngoài."
 )
 EXTERNAL_OUTPUT_BLOCKED = "Kết quả đã bị giữ lại vì phiên không còn được phân loại PUBLIC."
+_APPROVAL_CALLBACK = re.compile(r"^approval:(once|always|reject):([0-9a-f]{32})$")
 
 
 def parse_public_request(args: object) -> str | None:
@@ -39,6 +41,26 @@ def external_safe_response(result: object) -> str:
     if classification == DataClassification.PUBLIC and isinstance(response, str):
         return response
     return EXTERNAL_OUTPUT_BLOCKED
+
+
+def parse_approval_callback(value: object) -> tuple[str, str] | None:
+    """Decode only callbacks generated for a current opaque approval ID."""
+
+    if not isinstance(value, str):
+        return None
+    match = _APPROVAL_CALLBACK.fullmatch(value)
+    if match is None:
+        return None
+    return match.group(1), match.group(2)
+
+
+def _public_pending_approvals(result: object) -> tuple[Mapping[str, Any], ...]:
+    if getattr(result, "effective_classification", None) != DataClassification.PUBLIC:
+        return ()
+    pending = getattr(result, "pending_approvals", ())
+    if not isinstance(pending, (list, tuple)):
+        return ()
+    return tuple(item for item in pending if isinstance(item, Mapping))
 
 
 class TelegramBotApp:
@@ -159,15 +181,120 @@ class TelegramBotApp:
                     request,
                     session_mode=SessionMode.PUBLIC_RESEARCH,
                 )
-                response = external_safe_response(result)
-            if len(response) > 4000:
-                for i in range(0, len(response), 4000):
-                    await update.message.reply_text(response[i : i + 4000])
-            else:
-                await update.message.reply_text(response)
+            await self._reply_with_result(update.message, result)
         except Exception:
             logger.error("Telegram handler failed")
             await update.message.reply_text("Không thể xử lý yêu cầu lúc này.")
+
+    def _approval_markup(
+        self,
+        pending: Sequence[Mapping[str, Any]],
+    ) -> object | None:
+        if not pending:
+            return None
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
+        rows = []
+        for index, action in enumerate(pending, start=1):
+            action_id = action.get("id")
+            if not isinstance(action_id, str) or re.fullmatch(r"[0-9a-f]{32}", action_id) is None:
+                continue
+            presentation = action.get("presentation")
+            can_approve = (
+                isinstance(presentation, Mapping) and presentation.get("can_approve") is True
+            )
+            if can_approve:
+                rows.append(
+                    [
+                        InlineKeyboardButton(
+                            f"Cho phép hành động {index}",
+                            callback_data=f"approval:once:{action_id}",
+                        )
+                    ]
+                )
+                if action.get("allow_always") is True:
+                    rows.append(
+                        [
+                            InlineKeyboardButton(
+                                f"Luôn cho phép hành động {index}",
+                                callback_data=f"approval:always:{action_id}",
+                            )
+                        ]
+                    )
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        f"Từ chối hành động {index}",
+                        callback_data=f"approval:reject:{action_id}",
+                    )
+                ]
+            )
+        return InlineKeyboardMarkup(rows) if rows else None
+
+    async def _reply_with_result(self, message: object, result: object) -> None:
+        response = external_safe_response(result)
+        pending = _public_pending_approvals(result)
+        markup = self._approval_markup(pending)
+        reply_text = getattr(message, "reply_text")
+        chunks = [response[index : index + 4000] for index in range(0, len(response), 4000)]
+        if not chunks:
+            chunks = [""]
+        for index, chunk in enumerate(chunks):
+            if index == len(chunks) - 1 and markup is not None:
+                await reply_text(chunk, reply_markup=markup)
+            else:
+                await reply_text(chunk)
+
+    async def _handle_approval_callback(self, update: object, context: object) -> None:
+        from telegram import Update
+
+        assert isinstance(update, Update)
+        query = getattr(update, "callback_query", None)
+        if (
+            query is None
+            or not update.effective_user
+            or not update.effective_chat
+            or not self._is_allowed(update.effective_user.id)
+        ):
+            return
+        parsed = parse_approval_callback(getattr(query, "data", None))
+        if parsed is None:
+            await query.answer("Yêu cầu xác nhận không hợp lệ.", show_alert=True)
+            return
+        await query.answer()
+        decision, action_id = parsed
+        async with self._lease_agent(update.effective_chat.id) as agent:
+            action = next(
+                (item for item in agent.pending_approvals if item.get("id") == action_id),
+                None,
+            )
+            if action is None:
+                await query.edit_message_text(
+                    "Hành động này không còn chờ xác nhận hoặc đã được xử lý."
+                )
+                return
+            presentation = action.get("presentation")
+            can_approve = (
+                isinstance(presentation, Mapping) and presentation.get("can_approve") is True
+            )
+            if decision != "reject" and not can_approve:
+                await query.edit_message_text(
+                    "Hành động chưa có mô tả đủ rõ nên chỉ có thể từ chối."
+                )
+                return
+            if decision == "always" and action.get("allow_always") is not True:
+                await query.edit_message_text("Hành động này chỉ có thể được cho phép một lần.")
+                return
+            if decision == "reject":
+                result = await agent.reject_result(action_id)
+            else:
+                result = await agent.approve_result(
+                    action_id,
+                    always_allow=decision == "always",
+                )
+            response = external_safe_response(result)
+            markup = self._approval_markup(_public_pending_approvals(result))
+        await query.edit_message_text(response[:4000], reply_markup=markup)
 
     async def _handle_approval(
         self,
@@ -184,7 +311,9 @@ class TelegramBotApp:
             return
         args = getattr(context, "args", [])
         if not args:
-            await update.message.reply_text("Thiếu approval ID.")
+            await update.message.reply_text(
+                "Hãy dùng nút Cho phép hoặc Từ chối bên dưới yêu cầu đang chờ."
+            )
             return
         async with self._lease_agent(update.effective_chat.id) as agent:
             if decision == "reject":
@@ -214,7 +343,13 @@ class TelegramBotApp:
 
     def run(self) -> None:
         try:
-            from telegram.ext import Application, CommandHandler, MessageHandler, filters
+            from telegram.ext import (
+                Application,
+                CallbackQueryHandler,
+                CommandHandler,
+                MessageHandler,
+                filters,
+            )
         except ImportError as e:
             raise SystemExit("Cần cài python-telegram-bot: pip install -e '.[telegram]'") from e
 
@@ -230,6 +365,12 @@ class TelegramBotApp:
         app.add_handler(CommandHandler("approve", self._handle_approve))
         app.add_handler(CommandHandler("always", self._handle_always))
         app.add_handler(CommandHandler("reject", self._handle_reject))
+        app.add_handler(
+            CallbackQueryHandler(
+                self._handle_approval_callback,
+                pattern=_APPROVAL_CALLBACK.pattern,
+            )
+        )
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self._handle_message))
 
         logger.info("Telegram bot đang chạy...")

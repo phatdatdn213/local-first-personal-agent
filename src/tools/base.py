@@ -7,8 +7,7 @@ from copy import deepcopy
 from typing import Any
 
 from src.core.approval import RiskLevel
-from src.core.types import DataClassification
-from src.core.types import ToolResult
+from src.core.types import DataClassification, SessionMode, ToolResult
 from src.tools.validation import validate_tool_arguments
 
 
@@ -20,6 +19,23 @@ class Tool(ABC):
     # New tools fail closed in public sessions until their output is reviewed.
     output_classification = DataClassification.LOCAL_ONLY
     external_data_transfer = False
+    # Tools are available in both trust modes by default. A narrower, immutable
+    # allowlist lets a tool opt into only the mode whose data-flow contract it
+    # implements. Runtime validation treats malformed metadata as unavailable.
+    allowed_session_modes: frozenset[SessionMode] = frozenset(
+        {
+            SessionMode.LOCAL_ASSISTANT,
+            SessionMode.PUBLIC_RESEARCH,
+        }
+    )
+    # Unmatched requests advertise only general-purpose tools. Specialized
+    # tools can opt out while remaining available through an explicit/intent
+    # route. This must be an exact bool at runtime.
+    routing_fallback_enabled: bool = True
+    # Some authority-bearing tools must disappear entirely when deterministic
+    # routing is disabled; merely opting out of fallback is not sufficient in
+    # that mode. This must also remain an exact bool.
+    explicit_routing_only: bool = False
     # Persistent approval is deliberately opt-in. A tool must declare a
     # positive policy revision, a finite set of static scopes and return one of
     # those scopes from persistent_approval_scope().

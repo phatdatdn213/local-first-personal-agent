@@ -1,0 +1,72 @@
+:root[data-appearance-theme="cloudy"] {
+  --native-color-scheme: light;
+  --bg: #f2eef9;
+  --card: #fffdfd;
+  --surface-raised: #f7f1fb;
+  --surface-soft: #faf7fc;
+  --border: #9b8caf;
+  --text: #2d2638;
+  --muted: #62586d;
+  --accent: #6952a3;
+  --accent-hover: #55418d;
+  --success: #246345;
+  --green: #347858;
+  --info: #435d8c;
+  --warning: #775000;
+  --danger: #993b50;
+  --danger-strong: #7d1f36;
+  --on-accent: #ffffff;
+  --focus-ring: #6647a7;
+  --warning-soft: #765300;
+  --danger-soft: #913249;
+  --danger-border: #a34158;
+  --accent-soft: #7256aa;
+  --border-strong: #8c7aa4;
+  --info-soft: #4a5f88;
+  --warning-border: #9b6d0b;
+  --warning-surface-soft: #fff4d6;
+  --success-surface-soft: #e7f6ec;
+  --success-border: #3f7b5c;
+  --success-soft: #2b684b;
+  --on-warning: #2d230e;
+  --page-background-color: #eee9f7;
+  --page-background-image: url("/static/assets/themes/cloudy-background.svg?v=20260817-cloudy-1");
+  --page-background-position: center top;
+  --page-background-repeat: no-repeat;
+  --page-background-size: cover;
+  --card-background: #fffdfd;
+  --card-border-color: #9b8caf;
+  --card-shadow: 0 14px 36px rgb(80 60 110 / 14%);
+  --todo-surface: #fff9fc;
+  --todo-border: #a7768e;
+  --todo-stripe-shadow: inset 5px 0 0 #e5a6bf;
+  --inbox-surface: #fffdf4;
+  --inbox-border: #9a8549;
+  --project-surface: #f9f5ff;
+  --project-border: #8c74b5;
+  --project-progress-background: #eee7fb;
+  --focus-surface: #f2fbfd;
+  --focus-border: #5f94a1;
+  --focus-card-background:
+    radial-gradient(circle at 50% 15%, rgb(129 196 210 / 28%), transparent 58%),
+    #f2fbfd;
+  --today-focus-background:
+    radial-gradient(circle at 100% 0, rgb(171 142 218 / 24%), transparent 48%),
+    #faf7ff;
+  --approval-surface: #fffaf1;
+  --approval-card-background: #fffefa;
+  --approval-border: #876f3d;
+  --approval-shadow: 0 24px 70px rgb(68 50 32 / 24%);
+  --brand-background: linear-gradient(145deg, #70529e, #955071);
+  --brand-shadow: 0 8px 24px rgb(105 82 163 / 24%);
+  --navigation-background: rgb(255 253 255 / 94%);
+  --navigation-mobile-background: rgb(255 253 255 / 97%);
+  --radius-small: 9px;
+  --radius-medium: 10px;
+  --radius-large: 16px;
+  --radius-icon: 11px;
+  --radius-feature: 14px;
+  --radius-brand: 15px;
+  --radius-feature-rem: 1rem;
+  --radius-feature-wide: 1.1rem;
+}

@@ -311,5 +311,13 @@ class SchedulerService:
             self._receipts.revoke(task_id)
         return cancelled
 
+    def delete_terminal(self, task_id: int) -> bool:
+        """Delete terminal history without racing an executable task."""
+        deleted = self._store.delete_terminal_scheduled_task(task_id)
+        if deleted:
+            self.unschedule_task(task_id)
+            self._receipts.revoke(task_id)
+        return deleted
+
     def list_tasks(self, status: str | None = "pending") -> list[dict[str, Any]]:
         return self._store.list_scheduled_tasks(status=status)

@@ -34,6 +34,14 @@ class SessionMode(str, Enum):
         return DataClassification.LOCAL_ONLY
 
 
+class ToolBatchRejectionCode(str, Enum):
+    """Fixed, data-free diagnostics for model tool-call batches."""
+
+    BATCH_LIMIT = "batch_limit"
+    INVALID_OR_DUPLICATE_ID = "invalid_or_duplicate_id"
+    SCHEMA_SNAPSHOT = "schema_snapshot"
+
+
 @dataclass
 class ToolCall:
     id: str
@@ -77,6 +85,36 @@ class ToolResult:
     output: str
     error: str | None = None
     classification: DataClassification = DataClassification.PUBLIC
+    truncated: bool = False
+
+    def to_model_content(self, tool_name: str) -> str:
+        """Serialize a tool result as a versioned untrusted-data envelope."""
+        import json
+
+        if (
+            not isinstance(self.success, bool)
+            or not isinstance(self.output, str)
+            or (self.error is not None and not isinstance(self.error, str))
+            or not isinstance(self.truncated, bool)
+            or not isinstance(tool_name, str)
+            or not tool_name
+        ):
+            raise TypeError("ToolResult không hợp lệ.")
+        content_key = "data" if self.success else "error"
+        content = self.output if self.success else (self.error or "Lỗi")
+        return json.dumps(
+            {
+                "schema": "tool_result.v1",
+                "trust": "untrusted_data",
+                "tool": tool_name,
+                "ok": self.success,
+                "truncated": self.truncated,
+                content_key: content,
+            },
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        )
 
 
 @dataclass
@@ -85,12 +123,14 @@ class AgentStep:
     tool_call: ToolCall | None = None
     tool_result: ToolResult | None = None
     final_answer: str | None = None
+    routing_eligible: bool = True
 
 
 @dataclass
 class AgentState:
     messages: list[Message] = field(default_factory=list)
     steps: list[AgentStep] = field(default_factory=list)
+    tool_batch_rejections: list[ToolBatchRejectionCode] = field(default_factory=list)
     step_count: int = 0
     finished: bool = False
     pending_action_ids: list[str] = field(default_factory=list)

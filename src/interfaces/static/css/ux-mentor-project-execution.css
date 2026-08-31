@@ -1,0 +1,82 @@
+.mentor-project-execution {
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+}
+
+.mentor-project-controls,
+.mentor-project-stage-heading,
+.mentor-project-activity,
+.mentor-project-actions,
+.mentor-project-milestone-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.mentor-project-controls,
+.mentor-project-stage-heading,
+.mentor-project-activity {
+  justify-content: space-between;
+}
+
+.mentor-project-select-label,
+.mentor-project-activity-copy,
+.mentor-project-option-label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: min(100%, 18rem);
+}
+
+.mentor-project-milestone-controls {
+  align-items: end;
+}
+
+.mentor-project-option-label {
+  flex: 1 1 14rem;
+}
+
+.mentor-project-stage {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature-wide);
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem;
+}
+
+.mentor-project-state {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.6rem;
+}
+
+.mentor-project-state[data-state="already_imported"],
+.mentor-project-state[data-state="already_linked"] {
+  border-color: var(--success);
+}
+
+.mentor-project-state[data-state="conflict"] {
+  border-color: var(--danger);
+}
+
+.mentor-project-activity {
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+}
+
+.mentor-project-milestone-preview {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .mentor-project-controls,
+  .mentor-project-stage-heading,
+  .mentor-project-activity,
+  .mentor-project-milestone-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

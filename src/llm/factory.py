@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from src.config.model_baseline import REFERENCE_LOCAL_CHAT_MODEL
 from src.config.settings import Settings
 from src.llm.embeddings import EmbeddingProvider
 from src.llm.openai import OpenAIProvider
@@ -9,7 +10,7 @@ from src.llm.provider import LLMProvider
 from src.llm.resilience import RetryPolicy
 
 OLLAMA_DEFAULT_EMBEDDING = "nomic-embed-text"
-OLLAMA_DEFAULT_CHAT = "llama3.2"
+OLLAMA_DEFAULT_CHAT = REFERENCE_LOCAL_CHAT_MODEL
 OPENAI_DEFAULT_EMBEDDING = "text-embedding-3-small"
 OPENAI_DEFAULT_CHAT = "gpt-4o-mini"
 
@@ -35,6 +36,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
             model=settings.llm_model or OLLAMA_DEFAULT_CHAT,
             base_url=settings.ollama_base_url,
             retry_policy=retry_policy,
+            temperature=settings.llm_temperature,
         )
     if settings.llm_provider == "openai":
         if not settings.allow_remote_llm:
@@ -48,6 +50,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
             api_key=settings.openai_api_key,
             model=model,
             retry_policy=retry_policy,
+            temperature=settings.llm_temperature,
         )
     raise ValueError(f"LLM provider không hỗ trợ: {settings.llm_provider}")
 

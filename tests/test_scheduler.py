@@ -8,9 +8,15 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from src.config.settings import Settings
+from src.core.approval import PolicyOutcome, RiskLevel, ToolExecutionPolicy
+from src.core.todo_request import MAX_SQLITE_ROWID
 from src.core.types import DataClassification, SessionMode
 from src.memory.store import DataStore
 from src.services.scheduler import SchedulerService, _parse_daily_cron
+from src.tools.builtin.schedule_tools import (
+    CancelScheduledTaskTool,
+    DeleteScheduledTaskTool,
+)
 
 
 def test_parse_daily_cron():
@@ -90,3 +96,55 @@ async def test_scheduler_does_not_restore_unapproved_pending_tasks(tmp_path: Pat
         assert scheduler._scheduler.get_job(f"task-{task_id}") is None
     finally:
         await scheduler.stop()
+
+
+@pytest.mark.asyncio
+async def test_delete_scheduled_task_tool_requires_terminal_status(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        scheduler_enabled=True,
+    )
+    store = DataStore(tmp_path)
+    store.initialize()
+    task_id = store.insert_scheduled_task(
+        title="Xóa lịch sử",
+        prompt="Nội dung",
+        run_at="2099-01-01T00:00:00+00:00",
+    )
+    scheduler = SchedulerService(store, settings)
+    tool = DeleteScheduledTaskTool(scheduler)
+
+    decision = ToolExecutionPolicy().evaluate(tool, {"task_id": task_id})
+
+    assert tool.risk_level is RiskLevel.DESTRUCTIVE
+    assert tool.approval_scope({"task_id": task_id}) == (f"scheduled-task:{task_id}:delete")
+    assert decision.outcome is PolicyOutcome.REQUIRE_APPROVAL
+    assert decision.allow_always is False
+    assert (await tool.execute(task_id=task_id)).success is False
+    assert scheduler.cancel(task_id) is True
+    assert (await tool.execute(task_id=task_id)).success is True
+    assert store.get_scheduled_task(task_id) is None
+
+    invalid = await tool.execute(task_id=MAX_SQLITE_ROWID + 1)
+    assert invalid.success is False
+    assert invalid.error == "task_id không hợp lệ"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("task_id", (None, False, True, "1", 1.0, 0))
+async def test_cancel_scheduled_task_rejects_id_coercion(
+    tmp_path: Path,
+    task_id: object,
+) -> None:
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+    store = DataStore(tmp_path)
+    store.initialize()
+    tool = CancelScheduledTaskTool(SchedulerService(store, settings))
+
+    result = await tool.execute(task_id=task_id)
+
+    assert result.success is False
+    assert result.error == "task_id không hợp lệ"

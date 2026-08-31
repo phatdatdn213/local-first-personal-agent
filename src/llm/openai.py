@@ -74,11 +74,13 @@ class OpenAIProvider(LLMProvider):
         model: str,
         base_url: str | None = None,
         retry_policy: RetryPolicy | None = None,
+        temperature: float = 0.0,
     ) -> None:
         self._api_key = api_key
         self._model = model
         self._base_url = base_url
         self._retry_policy = retry_policy or RetryPolicy()
+        self._temperature = temperature
         self._client: AsyncOpenAI | None = None
 
     def _get_client(self) -> AsyncOpenAI:
@@ -110,6 +112,7 @@ class OpenAIProvider(LLMProvider):
         kwargs: dict[str, Any] = {
             "model": self._model,
             "messages": api_messages,
+            "temperature": self._temperature,
         }
         if tools:
             kwargs["tools"] = tools

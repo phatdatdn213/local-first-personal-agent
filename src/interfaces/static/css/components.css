@@ -1,0 +1,245 @@
+.panel {
+  display: none;
+  min-width: 0;
+}
+
+.panel.active {
+  display: block;
+}
+
+.panel * {
+  min-width: 0;
+}
+
+.panel-heading,
+.today-heading,
+.resource-panel-heading {
+  margin-bottom: 1.25rem;
+}
+
+.panel-heading h2,
+.today-heading h2 {
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+
+.panel-load-status {
+  color: var(--warning);
+  line-height: 1.45;
+  margin-top: 0.45rem;
+  min-height: 0;
+}
+
+.card {
+  background: var(--card-background);
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--radius-large);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+}
+
+.card h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.35rem;
+}
+
+.card p,
+.card .meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.card > p:not(.meta) {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.connection-recovery-card {
+  align-items: center;
+  border-color: var(--warning-border);
+  box-shadow: var(--warning-stripe-shadow);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.connection-recovery-card[data-connection-recovery-state="offline"] {
+  border-color: var(--danger-border);
+  box-shadow: inset 5px 0 0 var(--danger);
+}
+
+.connection-recovery-copy h2 {
+  font-size: 1.05rem;
+  margin-bottom: 0.3rem;
+}
+
+.connection-recovery-copy p {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.connection-recovery-action {
+  flex: 0 0 auto;
+}
+
+.card-heading-row {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.empty {
+  color: var(--muted);
+  padding: 2rem;
+  text-align: center;
+}
+
+.guided-empty-state {
+  align-items: center;
+  background: var(--surface-soft);
+  border: 1px dashed var(--card-border-color);
+  border-radius: var(--radius-large);
+  display: grid;
+  gap: 0.65rem;
+  justify-items: center;
+  margin-block: 0.75rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.guided-empty-state[hidden],
+html:not([data-dashboard-connection-state="ready"]) .guided-empty-state {
+  display: none;
+}
+
+.guided-empty-state > * {
+  margin: 0;
+}
+
+.guided-empty-title {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.guided-empty-examples {
+  color: var(--muted);
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  max-width: 32rem;
+  padding-inline-start: 1.25rem;
+  text-align: left;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.eyebrow,
+.card-kicker {
+  color: var(--info);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.button {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-medium);
+  color: var(--on-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  min-height: var(--control-height);
+  padding: 0.5rem 0.75rem;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.button-secondary {
+  background: var(--border);
+  color: var(--text);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
+.button-danger {
+  background: var(--danger-strong);
+}
+
+button {
+  font: inherit;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  font: inherit;
+  max-width: 100%;
+  min-height: var(--control-height);
+}
+
+input[type="range"],
+summary {
+  min-height: 24px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+:where(button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.resource-panel-heading h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.35rem;
+}
+
+.resource-section + .resource-section {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+}
+
+.resource-section > h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+
+.resource-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

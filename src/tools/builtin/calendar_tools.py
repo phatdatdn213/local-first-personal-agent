@@ -5,10 +5,15 @@ from datetime import datetime
 from typing import Any
 
 from src.core.approval import RiskLevel
+from src.core.todo_request import MAX_SQLITE_ROWID
 from src.core.types import DataClassification
 from src.core.types import ToolResult
 from src.services.calendar import CalendarService
 from src.tools.base import Tool
+
+
+def _valid_event_id(value: object) -> bool:
+    return type(value) is int and 1 <= value <= MAX_SQLITE_ROWID
 
 
 class CreateCalendarEventTool(Tool):
@@ -130,3 +135,44 @@ class ListCalendarEventsTool(Tool):
                 + f" (id: {eid})"
             )
         return ToolResult(success=True, output="\n".join(lines))
+
+
+class DeleteCalendarEventTool(Tool):
+    name = "delete_calendar_event"
+    description = "Xóa vĩnh viễn đúng một sự kiện local; không xóa sự kiện bên ngoài."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "event_id": {
+                "type": "integer",
+                "description": "ID sự kiện local cần xóa",
+                "minimum": 1,
+                "maximum": MAX_SQLITE_ROWID,
+            },
+        },
+        "required": ["event_id"],
+        "additionalProperties": False,
+    }
+    risk_level = RiskLevel.DESTRUCTIVE
+    output_classification = DataClassification.LOCAL_ONLY
+    routing_fallback_enabled = False
+
+    def __init__(self, calendar: CalendarService) -> None:
+        self._calendar = calendar
+
+    def approval_scope(self, arguments: dict[str, Any]) -> str:
+        return f"calendar-event:{arguments.get('event_id', 'invalid')}:delete"
+
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        event_id = kwargs.get("event_id")
+        if not _valid_event_id(event_id):
+            return ToolResult(success=False, output="", error="event_id không hợp lệ")
+        assert isinstance(event_id, int)
+        deleted = await asyncio.to_thread(self._calendar.delete_event, event_id)
+        if not deleted:
+            return ToolResult(
+                success=False,
+                output="",
+                error=f"Không tìm thấy sự kiện local #{event_id}.",
+            )
+        return ToolResult(success=True, output=f"Đã xóa sự kiện local #{event_id}.")

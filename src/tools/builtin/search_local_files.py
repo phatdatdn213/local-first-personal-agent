@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import threading
 import time
@@ -17,10 +18,10 @@ from src.core.local_files import (
     is_within,
     resolve_allowed_roots,
 )
+from src.core.search_request import MAX_QUERY_CHARS
 from src.core.types import DataClassification, ToolResult
 from src.tools.base import Tool
 
-MAX_QUERY_CHARS = 256
 MAX_PATH_CHARS = 1_024
 MAX_DIRECTORIES_SCANNED = 500
 MAX_ENTRIES_SCANNED = 5_000
@@ -121,52 +122,95 @@ def _render_matches(
     matches: list[_Match],
     *,
     output_limit: int = MAX_OUTPUT_CHARS,
-) -> str:
-    rendered = ""
-    output_limit = max(1, output_limit)
+) -> tuple[str, int]:
+    rendered_lines: list[str] = []
+    rendered_chars = 0
+    output_limit = max(0, output_limit)
     for match in matches:
-        relative_path = _safe_fragment(match.relative_path)
-        relative_path = f"root[{match.root_index + 1}]/{relative_path}"
-        item = f"{relative_path}:{match.line_number}: {match.excerpt}"
-        separator = "\n" if rendered else ""
-        remaining = output_limit - len(rendered)
-        candidate = separator + item
-        if len(candidate) <= remaining:
-            rendered += candidate
-            continue
-        if remaining > 3:
-            rendered += candidate[: remaining - 3] + "..."
-        else:
-            rendered += candidate[:remaining]
-        break
-    return rendered
-
-
-def _render_result(matches: list[_Match], *, scan_limited: bool) -> str:
-    output_limit = max(1, MAX_OUTPUT_CHARS)
-    if not scan_limited:
-        return (
-            _render_matches(
-                matches,
-                output_limit=output_limit,
-            )
-            or _NO_RESULTS
+        root_index = match.root_index + 1
+        display_path = _safe_fragment(match.relative_path)
+        match_text = f"root[{root_index}]/{display_path}:{match.line_number}: {match.excerpt}"
+        item = json.dumps(
+            {
+                "read_file_args": {
+                    "path": match.relative_path,
+                    "root_index": root_index,
+                },
+                "match_text": match_text,
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
         )
+        candidate_length = len(item) + (1 if rendered_lines else 0)
+        if rendered_chars + candidate_length > output_limit:
+            break
+        rendered_lines.append(item)
+        rendered_chars += candidate_length
+    return "\n".join(rendered_lines), len(rendered_lines)
 
-    if output_limit <= len(_LIMIT_NOTICE) + 4:
-        if output_limit <= 3:
-            return _LIMIT_NOTICE[:output_limit]
-        return _LIMIT_NOTICE[: output_limit - 3] + "..."
 
-    body_limit = output_limit - len(_LIMIT_NOTICE) - 1
-    body = (
-        _render_matches(
-            matches,
-            output_limit=body_limit,
-        )
-        or _NO_RESULTS
+def _render_meta(*, truncated: bool, message: str, output_limit: int) -> str:
+    candidates: tuple[dict[str, Any], ...] = (
+        {
+            "meta": {
+                "truncated": truncated,
+                "message": message,
+            }
+        },
+        {"truncated": truncated},
+        {},
     )
-    return f"{body}\n{_LIMIT_NOTICE}"
+    for candidate in candidates:
+        rendered = json.dumps(
+            candidate,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        if len(rendered) <= output_limit:
+            return rendered
+    return ""
+
+
+def _render_result(
+    matches: list[_Match],
+    *,
+    scan_limited: bool,
+    output_limit: int,
+) -> tuple[str, bool]:
+    output_limit = max(0, output_limit)
+    if not matches:
+        message = _LIMIT_NOTICE if scan_limited else _NO_RESULTS
+        return (
+            _render_meta(
+                truncated=scan_limited,
+                message=message,
+                output_limit=output_limit,
+            ),
+            scan_limited,
+        )
+
+    body, rendered_count = _render_matches(
+        matches,
+        output_limit=output_limit,
+    )
+    if not scan_limited and rendered_count == len(matches):
+        return body, False
+
+    notice = _render_meta(
+        truncated=True,
+        message=_LIMIT_NOTICE,
+        output_limit=output_limit,
+    )
+    body_limit = max(0, output_limit - len(notice) - (1 if notice else 0))
+    body, _ = _render_matches(
+        matches,
+        output_limit=body_limit,
+    )
+    if not body:
+        return notice, True
+    if not notice:
+        return body, True
+    return f"{body}\n{notice}", True
 
 
 class SearchLocalFilesTool(Tool):
@@ -175,7 +219,8 @@ class SearchLocalFilesTool(Tool):
     name = "search_local_files"
     description = (
         "Tìm chuỗi literal theo từng dòng trong file text UTF-8 thuộc phạm vi local "
-        "được phép. Kết quả ghi root[n]; truyền n vào root_index của read_file để đọc."
+        "được phép. Mỗi dòng kết quả là JSON; truyền nguyên object read_file_args "
+        "cho read_file. Trường match_text giữ dạng root[n]/path:line để đọc."
     )
     parameters = {
         "type": "object",
@@ -188,15 +233,22 @@ class SearchLocalFilesTool(Tool):
             },
             "path": {
                 "type": "string",
-                "description": "Thư mục con tương đối trong các root được phép",
-                "minLength": 1,
+                "description": (
+                    "Thư mục con tương đối do người dùng cung cấp rõ ràng. "
+                    "Bỏ trống field này để tìm toàn bộ root; không tự đoán "
+                    "repository/docs/notes. Chuỗi rỗng được hiểu là '.'."
+                ),
+                "minLength": 0,
                 "maxLength": MAX_PATH_CHARS,
                 "default": ".",
             },
             "root_index": {
                 "type": "integer",
-                "description": "Chỉ tìm trong một root 1-based; bỏ trống để tìm lần lượt",
-                "minimum": 1,
+                "description": (
+                    "Chỉ dùng root 1-based khi người dùng cung cấp rõ ràng; "
+                    "bỏ trống hoặc dùng 0 để tìm lần lượt mọi root, không tự đoán."
+                ),
+                "minimum": 0,
                 "maximum": MAX_LOCAL_ROOTS,
             },
             "case_sensitive": {
@@ -219,9 +271,19 @@ class SearchLocalFilesTool(Tool):
     output_classification = DataClassification.LOCAL_ONLY
     external_data_transfer = False
 
-    def __init__(self, allowed_roots: list[Path] | None = None) -> None:
+    def __init__(
+        self,
+        allowed_roots: list[Path] | None = None,
+        *,
+        output_limit: int | None = None,
+    ) -> None:
+        if output_limit is not None and (
+            not isinstance(output_limit, int) or isinstance(output_limit, bool) or output_limit < 2
+        ):
+            raise ValueError("Giới hạn output không hợp lệ.")
         roots = [Path.cwd()] if allowed_roots is None else allowed_roots
         self._allowed_roots = resolve_allowed_roots(roots)
+        self._output_limit = output_limit
 
     async def execute(self, **kwargs: Any) -> ToolResult:
         # A bounded scan can still touch slow storage. Keep it off the agent's
@@ -250,9 +312,10 @@ class SearchLocalFilesTool(Tool):
             return self._failure(_INVALID_QUERY_ERROR)
 
         path_value = kwargs.get("path", ".")
+        if path_value == "":
+            path_value = "."
         if (
             not isinstance(path_value, str)
-            or not path_value
             or len(path_value) > MAX_PATH_CHARS
             or "\x00" in path_value
         ):
@@ -281,6 +344,8 @@ class SearchLocalFilesTool(Tool):
             return self._failure(_BLOCKED_SCOPE_ERROR)
 
         requested_root = kwargs.get("root_index")
+        if requested_root == 0:
+            requested_root = None
         if requested_root is not None and (
             not isinstance(requested_root, int)
             or isinstance(requested_root, bool)
@@ -363,14 +428,21 @@ class SearchLocalFilesTool(Tool):
                 match.line_number,
             )
         )
-        output = _render_result(
+        output_limit = (
+            MAX_OUTPUT_CHARS
+            if self._output_limit is None
+            else min(MAX_OUTPUT_CHARS, self._output_limit)
+        )
+        output, output_truncated = _render_result(
             matches,
             scan_limited=stop,
+            output_limit=output_limit,
         )
         return ToolResult(
             success=True,
             output=output,
             classification=DataClassification.LOCAL_ONLY,
+            truncated=output_truncated,
         )
 
     def _resolve_search_roots(

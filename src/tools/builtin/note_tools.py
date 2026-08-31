@@ -3,10 +3,15 @@
 from typing import Any
 
 from src.core.approval import RiskLevel
+from src.core.todo_request import MAX_SQLITE_ROWID
 from src.core.types import DataClassification
 from src.core.types import ToolResult
 from src.services.notes import NotesService
 from src.tools.base import Tool
+
+
+def _valid_note_id(value: object) -> bool:
+    return type(value) is int and 1 <= value <= MAX_SQLITE_ROWID
 
 
 class CreateNoteTool(Tool):
@@ -104,3 +109,47 @@ class GetNoteTool(Tool):
             success=True,
             output=f"# {note['title']}\n\n{note.get('content', '')}",
         )
+
+
+class DeleteNoteTool(Tool):
+    name = "delete_note"
+    description = "Xóa vĩnh viễn đúng một ghi chú local và file markdown được quản lý."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "note_id": {
+                "type": "integer",
+                "description": "ID ghi chú cần xóa",
+                "minimum": 1,
+                "maximum": MAX_SQLITE_ROWID,
+            },
+        },
+        "required": ["note_id"],
+        "additionalProperties": False,
+    }
+    risk_level = RiskLevel.DESTRUCTIVE
+    output_classification = DataClassification.LOCAL_ONLY
+    routing_fallback_enabled = False
+
+    def __init__(self, notes: NotesService) -> None:
+        self._notes = notes
+
+    def approval_scope(self, arguments: dict[str, Any]) -> str:
+        return f"note:{arguments.get('note_id', 'invalid')}:delete"
+
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        note_id = kwargs.get("note_id")
+        if not _valid_note_id(note_id):
+            return ToolResult(success=False, output="", error="note_id không hợp lệ")
+        assert isinstance(note_id, int)
+        try:
+            deleted = self._notes.delete(note_id)
+        except (OSError, RuntimeError, ValueError) as error:
+            return ToolResult(success=False, output="", error=str(error))
+        if not deleted:
+            return ToolResult(
+                success=False,
+                output="",
+                error=f"Không tìm thấy ghi chú #{note_id}.",
+            )
+        return ToolResult(success=True, output=f"Đã xóa vĩnh viễn ghi chú #{note_id}.")

@@ -1,0 +1,269 @@
+"""Phase 23 offline qualification on temporary SQLite only."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from src.config.settings import Settings
+from src.core.access_profile import AccessProfile, build_route_matrix, capability_projection
+from src.interfaces.api import STATIC_DIR, create_app
+from src.memory.activity_migrations import migrate_activity_history_v1
+from src.memory.project_migrations import migrate_projects_v1
+from src.tools.registry import create_store
+
+KEY = "9" * 32
+BACKUP = "a" * 32
+HEADERS = {"X-API-Key": KEY}
+
+
+def _ready(tmp_path: Path) -> tuple[Settings, Any]:
+    settings = Settings(
+        _env_file=None,
+        llm_provider="disabled",
+        llm_model="",
+        data_dir=tmp_path / "data",
+        notes_dir=tmp_path / "notes",
+        approval_grants_path=tmp_path / "approvals.json",
+        scheduler_receipts_path=tmp_path / "scheduler.json",
+        scheduler_enabled=False,
+        api_key=KEY,
+        api_auth_required=True,
+        access_profile=AccessProfile.TAILNET_WORK_WRITE,
+        remote_write_backup_snapshot_id=BACKUP,
+        google_calendar_enabled=False,
+    )
+    store, _ = create_store(settings)
+    migrate_projects_v1(store.db_path, approved=True, verified_backup_snapshot_id="b" * 32)
+    migrate_activity_history_v1(
+        store.db_path,
+        approved=True,
+        verified_backup_snapshot_id="c" * 32,
+    )
+    return settings, store
+
+
+def _stage(client: TestClient, path: str, payload: dict[str, object]) -> dict[str, Any]:
+    response = client.post(path, headers=HEADERS, json=payload)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _approve(client: TestClient, proposal: dict[str, Any]):
+    return client.post(
+        f"/approvals/{proposal['pending_approval']['id']}/approve",
+        headers={**HEADERS, "X-Session-ID": proposal["session_id"]},
+        json={"always_allow": False},
+    )
+
+
+def test_exact_capabilities_reads_and_privacy_locks(tmp_path: Path) -> None:
+    settings, store = _ready(tmp_path)
+    store.insert_scheduled_task(
+        "Synthetic schedule",
+        "SECRET_PROMPT_CANARY",
+        run_at="2026-08-30T09:00:00+07:00",
+    )
+    projection = capability_projection(
+        AccessProfile.TAILNET_WORK_WRITE,
+        build_route_matrix(STATIC_DIR),
+    )
+    capabilities = projection["remote_write_capabilities"]
+    assert isinstance(capabilities, dict)
+    for name in (
+        "todo_create",
+        "todo_edit",
+        "todo_complete",
+        "todo_archive",
+        "todo_restore",
+        "calendar_local",
+        "activity_write",
+        "morning_briefing_read",
+        "scheduled_read",
+        "projects",
+        "notes_read",
+        "inbox_read",
+        "local_ai_status_read",
+    ):
+        assert capabilities[name] is True
+
+    with TestClient(create_app(settings)) as client:
+        scheduled = client.get("/scheduled", headers=HEADERS)
+        briefing = client.get("/morning-briefings", headers=HEADERS)
+        profile = client.get("/profile", headers=HEADERS)
+        memory = client.get("/memories", headers=HEADERS)
+        chat = client.post("/chat", headers=HEADERS, json={"message": "mutate"})
+        unknown = client.get("/unknown", headers=HEADERS)
+    assert scheduled.status_code == briefing.status_code == 200
+    assert "SECRET_PROMPT_CANARY" not in scheduled.text
+    assert (
+        profile.status_code == memory.status_code == chat.status_code == unknown.status_code == 403
+    )
+
+
+def test_todo_full_lifecycle_preview_once_replay_and_stale_guard(tmp_path: Path) -> None:
+    settings, store = _ready(tmp_path)
+    with TestClient(create_app(settings)) as client:
+        create = _stage(
+            client,
+            "/todos/proposals",
+            {"action": "create_todo", "title": "Synthetic daily work"},
+        )
+        assert store.list_todos(status="all") == []
+        assert _approve(client, create).status_code == 200
+        todo = store.list_todos(status="all")[0]
+        todo_id = todo["id"]
+
+        update = _stage(
+            client,
+            "/todos/proposals",
+            {
+                "action": "update_todo",
+                "todo_id": todo_id,
+                "title": "Synthetic daily work updated",
+                "description": "bounded",
+            },
+        )
+        assert store.get_todo(todo_id)["title"] == "Synthetic daily work"
+        assert _approve(client, update).status_code == 200
+        assert store.get_todo(todo_id)["title"] == "Synthetic daily work updated"
+
+        for action, expected_before, expected_after in (
+            ("complete_todo", "active", "completed"),
+            ("archive_todo", "completed", "archived"),
+            ("restore_todo", "archived", "completed"),
+        ):
+            assert store.get_todo(todo_id)["status"] == expected_before
+            proposal = _stage(
+                client,
+                "/todos/proposals",
+                {"action": action, "todo_id": todo_id},
+            )
+            assert store.get_todo(todo_id)["status"] == expected_before
+            assert _approve(client, proposal).status_code == 200
+            assert _approve(client, proposal).status_code == 409
+            assert store.get_todo(todo_id)["status"] == expected_after
+
+        stale_id = store.insert_todo("Stale Todo")
+        stale = _stage(
+            client,
+            "/todos/proposals",
+            {
+                "action": "update_todo",
+                "todo_id": stale_id,
+                "title": "Should not win",
+            },
+        )
+        with sqlite3.connect(store.db_path) as connection:
+            connection.execute(
+                "UPDATE todos SET title = 'Canonical changed' WHERE id = ?", (stale_id,)
+            )
+        stale_result = _approve(client, stale)
+        denied = client.post(
+            "/todos/proposals",
+            headers=HEADERS,
+            json={"action": "delete_todo", "todo_id": todo_id},
+        )
+        assert stale_result.status_code == 409
+        assert denied.status_code == 422
+        assert client.app.state.remote_todo_write_service.write_count == 5
+
+
+def test_calendar_create_update_delete_and_external_fail_closed(tmp_path: Path) -> None:
+    settings, store = _ready(tmp_path)
+    base = {
+        "title": "Synthetic local event",
+        "start_at": "2026-08-30T09:00:00+07:00",
+        "end_at": "2026-08-30T10:00:00+07:00",
+        "description": "kept canonical",
+        "location": "local room",
+    }
+    with TestClient(create_app(settings)) as client:
+        create = _stage(
+            client,
+            "/calendar/actions",
+            {"action": "create_local_calendar_event", **base},
+        )
+        assert store.list_calendar_events() == []
+        assert _approve(client, create).status_code == 200
+        event = store.list_calendar_events()[0]
+
+        update = _stage(
+            client,
+            "/calendar/actions",
+            {
+                "action": "update_local_calendar_event",
+                "event_id": event["id"],
+                "title": "Synthetic event updated",
+                "start_at": "2026-08-30T09:30:00+07:00",
+            },
+        )
+        assert store.get_calendar_event(event["id"])["title"] == base["title"]
+        assert _approve(client, update).status_code == 200
+        updated = store.get_calendar_event(event["id"])
+        assert updated["title"] == "Synthetic event updated"
+        assert updated["description"] == "kept canonical"
+
+        delete = _stage(
+            client,
+            "/calendar/actions",
+            {"action": "delete_local_calendar_event", "event_id": event["id"]},
+        )
+        assert store.get_calendar_event(event["id"]) is not None
+        assert _approve(client, delete).status_code == 200
+        assert _approve(client, delete).status_code == 409
+        assert store.get_calendar_event(event["id"]) is None
+
+        external_id = store.insert_calendar_event(
+            title="External",
+            start_at="2026-08-30T11:00:00+07:00",
+            source="google",
+            external_id="synthetic-external",
+        )
+        external = client.post(
+            "/calendar/actions",
+            headers=HEADERS,
+            json={"action": "delete_local_calendar_event", "event_id": external_id},
+        )
+        assert external.status_code == 403
+        assert client.app.state.remote_calendar_write_service.write_count == 3
+
+
+def test_activity_target_focus_approval_and_zero_agent_external(tmp_path: Path) -> None:
+    settings, store = _ready(tmp_path)
+    target = {
+        "action": "set_daily_focus_target",
+        "local_date": "2026-08-29",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "target_sessions": 2,
+    }
+    focus = {
+        "action": "record_focus_session",
+        "session_id": "phase23-synthetic-focus",
+        "local_date": "2026-08-29",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "started_at": "2026-08-29T09:00:00+07:00",
+        "ended_at": "2026-08-29T09:25:00+07:00",
+        "duration_seconds": 1500,
+        "end_status": "completed",
+        "reflection": "Synthetic only",
+    }
+    with TestClient(create_app(settings)) as client:
+        target_proposal = _stage(client, "/activity-history/actions", target)
+        assert _approve(client, target_proposal).status_code == 200
+        focus_proposal = _stage(client, "/activity-history/actions", focus)
+        assert store.activity_focus_exists("phase23-synthetic-focus") is False
+        assert _approve(client, focus_proposal).status_code == 200
+        assert _approve(client, focus_proposal).status_code == 409
+        assert store.activity_focus_exists("phase23-synthetic-focus") is True
+        assert client.app.state.agent is None
+        assert client.app.state.scheduler is None
+        service = client.app.state.remote_activity_write_service
+        assert service.write_count == 2
+        assert dict(service.action_counts) == {
+            "record_focus_session": 1,
+            "set_daily_focus_target": 1,
+        }

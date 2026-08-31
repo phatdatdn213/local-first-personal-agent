@@ -7,10 +7,12 @@ from typing import Any
 from src.config.settings import Settings
 from src.core.agent import Agent, create_agent
 from src.core.types import DataClassification, SessionMode
+from src.delegation import AgentConnectorRegistry
 from src.integrations.notifier import default_notifier
 from src.services.scheduler import SchedulerService
 from src.tools.builtin.schedule_tools import (
     CancelScheduledTaskTool,
+    DeleteScheduledTaskTool,
     ListScheduledTasksTool,
     ScheduleTaskTool,
 )
@@ -40,10 +42,20 @@ async def _run_scheduled_agent(root_agent: Agent, task: dict[str, Any]) -> str:
         await session.close()
 
 
-async def bootstrap(settings: Settings | None = None) -> tuple[Agent, SchedulerService]:
+async def bootstrap(
+    settings: Settings | None = None,
+    *,
+    connector_registry: AgentConnectorRegistry | None = None,
+) -> tuple[Agent, SchedulerService]:
     settings = settings or Settings()
     store, _ = create_store(settings)
-    agent = await create_agent(settings)
+    if connector_registry is None:
+        agent = await create_agent(settings)
+    else:
+        agent = await create_agent(
+            settings,
+            connector_registry=connector_registry,
+        )
 
     scheduler = SchedulerService(store, settings)
 
@@ -57,11 +69,15 @@ async def bootstrap(settings: Settings | None = None) -> tuple[Agent, SchedulerS
 
     scheduler.set_handler(task_handler)
     scheduler.set_notifier(lambda title, msg: default_notifier(settings, title, msg))
-    agent.tools_registry.register(ScheduleTaskTool(scheduler))
+
+    # Read/cancel/history cleanup remain available while execution is disabled,
+    # so an operator can safely inspect and retire persisted tasks.
     agent.tools_registry.register(ListScheduledTasksTool(scheduler))
     agent.tools_registry.register(CancelScheduledTaskTool(scheduler))
+    agent.tools_registry.register(DeleteScheduledTaskTool(scheduler))
 
     if settings.scheduler_enabled:
+        agent.tools_registry.register(ScheduleTaskTool(scheduler))
         await scheduler.start()
 
     return agent, scheduler

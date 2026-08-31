@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -164,4 +165,10 @@ async def test_invalid_arguments_never_reach_policy_or_execution(tmp_path: Path)
     assert result == "handled"
     assert tool.risk_calls == 0
     assert tool.execute_calls == 0
-    assert llm.requests[-1][-1].content == "Tool arguments không hợp lệ theo schema."
+    content = llm.requests[-1][-1].content
+    assert content is not None
+    payload = json.loads(content)
+    assert payload["schema"] == "tool_result.v1"
+    assert payload["trust"] == "untrusted_data"
+    assert payload["ok"] is False
+    assert payload["error"] == "Tool arguments không hợp lệ theo schema."

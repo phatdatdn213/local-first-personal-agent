@@ -119,8 +119,10 @@ read-only qua stdio.
   dashboard và Telegram.
 - Scheduler receipt v2 khóa provenance public; scheduled agent dùng session
   public riêng và notifier fail-closed theo classification.
+- Backup/restore CLI-only có encrypted snapshot AES-GCM, strict allowlist,
+  SQLite backup API, pre-restore safety backup và restore regression trên
+  temporary storage. Authorization/secret bị loại; task chưa hoàn tất bị block.
 
 ## Chưa hoàn tất / cần xác nhận riêng
 
 - Durable occurrence ID/outbox cho exactly-once.
-- Backup/restore có mã hóa hoặc snapshot được kiểm thử.

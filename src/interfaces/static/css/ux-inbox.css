@@ -1,0 +1,73 @@
+.inbox-heading,
+.inbox-list-toolbar,
+.inbox-item-heading,
+.inbox-item-actions,
+.inbox-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.inbox-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.72fr) minmax(20rem, 1.28fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.inbox-capture-card,
+.inbox-list-card,
+.inbox-conversion-form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.inbox-capture-card,
+.inbox-list-card {
+  background: var(--inbox-surface);
+  border-color: var(--inbox-border);
+}
+
+.inbox-item {
+  border-top: 1px solid var(--border);
+  padding: 1rem 0;
+}
+
+.inbox-item:first-child {
+  border-top: 0;
+}
+
+.inbox-item-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inbox-state-badge {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.inbox-conversions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+
+.inbox-conversion-form {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature-rem);
+  padding: 0.75rem;
+}
+
+@media (max-width: 56.25rem) {
+  .inbox-layout,
+  .inbox-conversions {
+    grid-template-columns: 1fr;
+  }
+}

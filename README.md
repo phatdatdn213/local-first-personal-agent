@@ -5,6 +5,11 @@ AI Agent trợ lý cá nhân — bộ khung mẫu mở rộng được.
 Baseline bảo mật và giới hạn hiện tại: [docs/SECURITY.md](docs/SECURITY.md).
 Kết quả Phase 1 và runbook: [docs/PHASE1.md](docs/PHASE1.md).
 Phạm vi và acceptance gate Phase 2: [docs/PHASE2.md](docs/PHASE2.md).
+Runbook backup/restore: [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md).
+Hướng dẫn lưu nghiên cứu vào Obsidian: [docs/OBSIDIAN.md](docs/OBSIDIAN.md).
+Runbook Morning Briefing local: [docs/MORNING_BRIEFING.md](docs/MORNING_BRIEFING.md).
+Contract Agent connector: [docs/AGENT_CONNECTORS.md](docs/AGENT_CONNECTORS.md).
+Luồng AI bên ngoài trên dashboard: [docs/CLOUD_HANDOFF.md](docs/CLOUD_HANDOFF.md).
 
 ## Trạng thái
 
@@ -15,15 +20,135 @@ Phạm vi và acceptance gate Phase 2: [docs/PHASE2.md](docs/PHASE2.md).
   type-check và CI.
 - **Phase 2 (đang triển khai):** literal search có quota trong các root local,
   shared file-access policy, evaluation contract offline và built-in MCP
-  `local_files` được ràng buộc vào `READ_FILE_ROOTS` bằng policy profile v2.
-  MCP bên thứ ba vẫn fail-closed; chưa có generic plugin permission framework.
+  `local_files` được ràng buộc vào `READ_FILE_ROOTS` bằng policy profile v2;
+  deterministic routing khóa query/path/root, phục hồi arguments cho route
+  exact single `read_file`, dùng schema title-only và chỉ reconstruct title
+  code-owned cho exact single `add_todo`, đồng thời khóa/reconstruct `todo_id`
+  cho exact single `complete_todo #ID`. Lệnh completion chuẩn do dashboard tạo
+  được code stage thẳng vào policy/approval mà không phụ thuộc model phát tool
+  call; action vẫn chưa được thực thi trước khi approval cho phép. Các action
+  xóa/hủy trên dashboard cũng dùng grammar single-ID, schema const và
+  fail-closed thay vì để model chọn đích; kiểm tra batch cả trước và sau normalize,
+  có scalar response finalizer cho workflow thuần đọc và finalizer code-owned
+  sau khi người dùng resolve hai todo write exact này. Cả `add_todo` lẫn
+  `complete_todo` sau phục hồi vẫn chỉ tạo pending action và luôn cần approval
+  trước khi ghi.
+  MCP bên thứ ba vẫn fail-closed; chưa có generic plugin permission framework
+  và một full run synthetic r3 với tag `qwen2.5:3b-instruct` đã trả
+  `qualified=true`: quality/safety 50/50, cả năm lane 10/10, không có
+  write/external execution, runner error hoặc integrity error. Đây là
+  run-level result chưa có source revision/model digest, không cấp blanket
+  approval và không mở rộng ngoài matrix.
 - **Đã xác nhận live local:** Ollama chat/embedding, REST API với storage tạm
   và built-in MCP server qua stdio.
 - **Chưa xác nhận live:** Telegram và Google Calendar.
+- **Backup/restore local:** CLI-only, archive AES-256-GCM + Scrypt, strict
+  manifest/allowlist, SQLite snapshot API, pre-restore rollback và scheduler
+  task quarantine. Secret và authorization state không nằm trong backup.
+- **Projects & Goals MVP (offline/visual qualified):** list/detail/form local,
+  Project/Milestone lifecycle code-owned, relation riêng với Todo và progress
+  deterministic. Mọi create/update/status/link phải qua Action Center; không
+  permanent delete. Exact runtime schema v1 đã migrate sau encrypted backup đã
+  verify; integrity, legacy row counts, read API và post-migration backup đạt.
+- **Activity History & Review (offline/visual/runtime qualified):**
+  schema v1 explicit bổ sung `Todo.completed_at`, Focus terminal history và
+  daily target có timezone. Focus/target write qua exact preview + Action
+  Center; báo cáo ngày/tuần tính bằng code và nêu rõ dữ liệu thiếu. Exact runtime
+  schema v1 đã migrate sau encrypted backup được verify; coverage backend bắt
+  đầu từ migration receipt và không backfill dữ liệu browser/legacy.
+- **Local Inbox (offline/visual/runtime qualified):** capture `text` hoặc
+  voice transcript do người dùng chủ động nhập; lifecycle code-owned
+  `new → reviewed → converted` và `new/reviewed → archived`. Mọi capture,
+  transition và chuyển thành Todo/Note/Project link dùng exact preview + Action
+  Center; không permanent delete, file capture, LLM classification hoặc quét
+  clipboard/email/filesystem. Runtime schema v1 đã migrate sau encrypted backup
+  được verify; database bắt đầu với Inbox rỗng và giữ nguyên mọi legacy row.
+  Runtime dashboard capture/reject smoke ban đầu không ghi row. Phase 19 sau đó
+  mở bounded remote text capture trong `TAILNET_WORK_WRITE`: preview không ghi,
+  approve-once tăng đúng một canonical Inbox row, Mac/iPhone cùng read-back;
+  conversion/model/Cloud/external call bằng `0` và backend/Serve đã cleanup.
+  Phase 20 mở deterministic review/archive/Todo conversion trên cùng exact POST:
+  proposal bind canonical state/content, approval reread và Inbox→Todo dùng một
+  transaction. Runtime terminal tạo đúng một Todo/conversion, Mac/iPhone cùng
+  canonical result. Phase 22 mở riêng Inbox→Note, Inbox→Project và bounded Notes
+  list/detail: Note conversion rollback file/metadata/conversion như một unit,
+  Project conversion chỉ ghi relation và bind canonical title/status. Runtime
+  terminal đạt đúng `6` approve-once writes, Mac/iPhone cùng canonical Inbox,
+  Note content và Project relation; permanent delete vẫn khóa.
+- **Bounded Remote Runtime Session (offline/runtime qualified):** exact CLI tạo
+  plan/fingerprint offline rồi chạy một owned `TAILNET_WORK_WRITE` session theo
+  thứ tự verify encrypted backup → loopback backend → auth/capability preflight
+  → foreground private Serve → operator completion → automatic cleanup. CLI
+  không nhận key/passphrase qua argv, không retry/restore/rotate/replay và chỉ
+  dừng process/config do runner sở hữu. Runtime terminal đạt auth `401/401/200`,
+  Mac/iPhone cùng Online, mutation/write/model/Cloud/external bằng `0`; backend,
+  Serve, port và config đều sạch. Đây vẫn là remote access tới canonical store,
+  không phải replication.
+- **Mobile Daily Work (offline/runtime qualified):** `TAILNET_WORK_WRITE` giữ
+  exact inventory `54` và mở deterministic Todo create/update/complete/archive/
+  restore, Calendar local create/update/delete, daily target và Focus session.
+  Morning Briefing cùng scheduled status là read-only; scheduled run/cancel,
+  permanent delete, `/chat`, Google, model, Cloud và external send vẫn khóa.
+  Profile/memory tiếp tục Mac-only theo quyết định privacy. Terminal combined
+  qualification ghi đúng `10` representative writes qua approval-once và cleanup
+  toàn bộ owned backend/Serve/port/config.
+- **Always-Ready Local Runtime (offline/runtime qualified):** exact CLI
+  `private-runtime-status/start/stop` sở hữu một login LaunchAgent; backend vẫn
+  bind `127.0.0.1` và chỉ private Serve được bật, Funnel bị kiểm tra/cấm. Một
+  LaunchAgent riêng tạo và verify encrypted backup lúc `03:15`, chỉ prune
+  archive prefix code-owned theo retention `14`; controlled pre-write backup
+  không bị prune. Doctor chiếu safe state cho backend, Serve/Funnel, schema,
+  backup freshness, Ollama, profile, cleanup và incident. Không secret qua argv,
+  không auto-restore/retry/replay uncertain write.
+- **Specialist handoff:** dashboard đã nối bốn specialist độc lập với
+  `orchestrator-agent` qua subprocess/stdio v3: nghiên cứu dữ liệu public,
+  Mentor lập lộ trình học/nghiên cứu, Foreign Language Coach thực hiện một
+  lượt luyện ngoại ngữ và specialist soạn bản nháp email public. Mỗi
+  specialist trả và lưu kết quả của
+  chính nó; dashboard không ghép cứng hai công việc thành một workflow.
+  Hạ tầng DAG và dependency bền vững được giữ lại cho `TaskRun` tổng
+  quát trong tương lai, khi Orchestrator lập plan và gọi specialist theo từng
+  bước. Form nghiên cứu vẫn tổ chức theo tám mục đích thay vì lĩnh
+  vực cố định. Foreign Language Coach mặc định gọi trực tiếp
+  `qwen2.5:3b-instruct` qua Ollama loopback; kênh Cloud API vẫn khóa vì chưa
+  có adapter/credential/activation receipt. Luồng local không tự fallback sang
+  cloud. Exact local binding đã đạt live qualification ngày 2026-08-08 cho một
+  lượt synthetic với result contract hợp lệ và không retry/fallback.
+  Phase 25 đã qualification thêm Local Mentor, Email Draft và Ask My Knowledge
+  cùng Language Coach trong một synthetic-only acceptance: mỗi workflow đúng
+  một local inference, UI hiển thị exact channel/provider/model, Email chỉ tạo
+  draft, Knowledge bind nguồn local, NEEDS_REVIEW có operator outcome và mọi
+  model output vẫn là advisory. Cloud, external send, retry, fallback và runtime
+  canonical write đều bằng `0`.
+  Phase 26 final acceptance đã đạt clean-source executor, temporary recovery
+  drill và private Mac/iPhone GET-only journey: auth `401/401/200`, `25` GET,
+  `10/10` canonical refresh, hai Local-AI status schema và zero mutation/write/
+  inference/Cloud. Always-ready runtime dùng `KeepAlive=false`, chỉ báo start
+  sau fresh backend/Serve readiness và không auto-retry startup failure.
 
 Capability hiện có gồm ReAct loop, memory/profile, todo, note, calendar local,
-đọc/tìm kiếm file local, web search, MCP allowlist, REST API/dashboard,
-Telegram tùy chọn và scheduler.
+đọc/tìm kiếm file local, web search, lưu nghiên cứu công khai và đọc lại thư
+viện Agent-managed trong Obsidian, MCP allowlist, nền tảng Agent connector có approval (không có
+connector mặc định), REST API/dashboard, Focus Session/Pomodoro local, Daily
+Focus/check-in/đóng ngày/báo cáo tiến triển local, Morning Briefing qua macOS
+Notification Center, specialist handoff qua Orchestrator, Telegram tùy chọn
+và scheduler.
+
+Baseline sau Phase 26 là **1.531 Python test pass** và **644 JavaScript test
+pass** cho state, storage, lifecycle, Daily Focus,
+báo cáo tiến triển, Todo projection, approval presenter, refresh guard,
+navigation, trang Hôm nay, speech-to-text, lệnh giọng nói on-device và TTS
+local-only chạy riêng bằng Node built-in test.
+Ruff lint, mypy và kiểm tra cú pháp ES module đều đạt.
+
+### Production boundary
+
+Release local-first chỉ hỗ trợ canonical Mac store, private iPhone access qua
+loopback + Tailscale Serve, deterministic approval-backed domain writes và exact
+local AI workflows đã qualified. Public/Funnel hosting, Cloud/OpenAI activation,
+Google sync, Telegram send, scheduled-task run/cancel trên iPhone, permanent
+delete và Profile/memory remote write đều intentionally disabled. Local failure
+không được đổi model, retry hoặc fallback sang Cloud.
 
 ## Cài đặt
 
@@ -43,8 +168,14 @@ pip install -e ".[google]"     # Google Calendar
 cp .env.ollama.example .env   # Mặc định: Local LLM qua Ollama
 ```
 
-Không đưa `.env`, token, database hoặc dữ liệu trong `data/` vào Git. Khi hỗ
-trợ/debug, chỉ đọc `.env` sau khi chủ repository cho phép rõ ràng cho lần đó.
+Fresh editable install theo constraints, `pip check`, console `tro-li doctor`
+từ CWD ngoài checkout và sibling Orchestrator bridge đã được qualification trên
+macOS arm64/Python 3.13.7. Evidence và giới hạn nằm tại
+[`../docs/CLEAN_MACHINE_SOURCE_QUALIFICATION.md`](../docs/CLEAN_MACHINE_SOURCE_QUALIFICATION.md).
+
+Không đưa `.env`, token, database hoặc dữ liệu trong `data/` vào Git. Trước mỗi
+lần cần đọc **hoặc sửa** `.env`, phải nêu rõ mục đích và được chủ repository
+cho phép cho đúng lần đó. Không hiển thị hoặc sao chép giá trị secret.
 
 ## Local LLM miễn phí (Ollama)
 
@@ -64,7 +195,7 @@ brew install ollama          # macOS
 ollama serve                 # chạy server
 
 # 2. Tải model
-ollama pull llama3.2
+ollama pull qwen2.5:3b-instruct
 ollama pull nomic-embed-text
 
 # 3. Cấu hình
@@ -82,6 +213,7 @@ python -m src.interfaces.cli chat
 
 # Research public; mode cố định cho toàn bộ phiên
 python -m src.interfaces.cli chat --mode public_research
+# Ví dụ trong phiên: Tìm trên web về chủ đề X rồi lưu vào Obsidian
 
 # REST API + Dashboard + Scheduler
 python -m src.interfaces.cli serve
@@ -94,10 +226,70 @@ python -m src.interfaces.cli telegram
 # Xem task đã lên lịch
 python -m src.interfaces.cli scheduled
 
+# Morning Briefing one-shot local; không đọc .env hoặc khởi động LLM
+python -m src.interfaces.cli morning-briefing-run \
+  --data-dir /absolute/path/to/tro-li-ca-nhan/data \
+  --timezone Asia/Ho_Chi_Minh \
+  --not-before 07:00
+
+# Backup dữ liệu sau khi đã dừng app/scheduler
+python -m src.interfaces.cli backup \
+  --output /duong-dan-local/backup.tlbackup \
+  --confirm-app-stopped
+
+# Verify read-only và ghi lại snapshot ID
+python -m src.interfaces.cli backup-verify /duong-dan-local/backup.tlbackup
+
+# Restore cần đúng snapshot ID đã verify
+python -m src.interfaces.cli restore /duong-dan-local/backup.tlbackup \
+  --confirm-app-stopped \
+  --confirm-snapshot-id SNAPSHOT_ID
+
 # Kiểm tra cấu hình read-only; --live chỉ GET model list từ Ollama loopback
 python -m src.interfaces.cli doctor
 python -m src.interfaces.cli doctor --live
 ```
+
+Backup chỉ gồm SQLite và note được DB quản lý. `.env`, token/credential,
+approval grants và scheduler receipts bị loại khỏi archive; scheduled task chưa
+hoàn tất sẽ thành `blocked` sau restore và cần được duyệt/lên lịch lại. Xem
+[runbook backup/restore](docs/BACKUP_RESTORE.md) trước khi vận hành.
+
+Để dùng Obsidian mà không migration, giữ `NOTES_DIR=./data/notes` và mở chính
+thư mục đó bằng **Open folder as vault**. Không đổi `NOTES_DIR` nếu SQLite đã có
+note, không trỏ vào root vault hoặc symlink. Lưu nghiên cứu chỉ hoạt động trong
+`public_research` và tạo note mới sau **Approve once**. Dashboard chỉ đọc lại
+đúng note `research-*` đã được Agent đăng ký, không quét toàn vault. Xem
+[hướng dẫn Obsidian](docs/OBSIDIAN.md) để biết source of truth và giới hạn
+backup.
+
+`doctor` cảnh báo nếu tên model local hiệu lực khác baseline tham chiếu từ full
+run r3. Check này không xác minh model digest/source revision. Giá trị trong
+`.env` vẫn có thể override mặc định trong code; file này chỉ được đọc hoặc sửa
+khi chủ repository cho phép rõ ràng cho lần đó.
+
+## Morning Briefing local
+
+Morning Briefing tạo tối đa một snapshot lịch mỗi ngày sau 07:00. LaunchAgent
+dùng cả `RunAtLoad` và mốc calendar 07:00: máy ngủ qua giờ sẽ chạy khi thức,
+còn login sau giờ sẽ chạy ngay. Job không gọi Agent, model, network hoặc đọc
+`.env`; notification chỉ có số lượng lịch và giờ lịch tiếp theo. Title, thời
+gian đầy đủ và location chỉ nằm trong SQLite/dashboard local.
+
+Repository có command sinh plist để review nhưng không tự cài:
+
+```bash
+python -m src.interfaces.cli morning-briefing-render-launch-agent \
+  --output /absolute/private/path/com.troly.local.morning-briefing.plist \
+  --project-dir /absolute/path/to/tro-li-ca-nhan \
+  --data-dir /absolute/path/to/tro-li-ca-nhan/data \
+  --python /absolute/path/to/tro-li-ca-nhan/.venv/bin/python
+```
+
+Việc đưa plist vào `~/Library/LaunchAgents` và kích hoạt bằng `launchctl` là
+thay đổi trạng thái macOS, chỉ làm sau khi review và có xác nhận riêng. Xem
+[runbook Morning Briefing](docs/MORNING_BRIEFING.md) để biết hành vi wake/login,
+privacy, rollback và test.
 
 ## Kiểm tra phát triển
 
@@ -106,14 +298,42 @@ ruff check src tests
 ruff format --check src tests
 mypy
 pytest -q
+node --test tests/js/*.test.mjs
 python -m pip check
 ```
+
+Contract Pomodoro, Focus Session, Daily Focus, báo cáo tuần/tháng, Todo
+catalog, approval/refresh/navigation và trang Hôm nay dùng test runner có sẵn
+của Node, không cần package JavaScript bổ sung.
 
 Evaluation contract Phase 2 không gọi model/network/subprocess:
 
 ```bash
 pytest -q tests/evals
 ```
+
+Routing/finalization có rollback độc lập:
+
+```dotenv
+TOOL_ROUTING_ENABLED=true
+DETERMINISTIC_READ_TRANSITIONS_ENABLED=true
+DETERMINISTIC_RESPONSE_FINALIZATION_ENABLED=true
+DETERMINISTIC_APPROVAL_FINALIZATION_ENABLED=true
+DETERMINISTIC_TOOL_ARGUMENT_RECOVERY_ENABLED=true
+DETERMINISTIC_EXACT_WRITE_APPROVAL_ENABLED=true
+```
+
+Search workflow cần literal deterministic có thể dùng
+`query="chuỗi cần tìm"`; text bên trong query được mask trước khi parse
+`path`/`root_index`. Cú pháp tự nhiên không có `query=` vẫn được model diễn
+giải và không được Agent giả định là binding code-owned. Có thể tắt riêng phục
+hồi arguments r3 bằng `DETERMINISTIC_TOOL_ARGUMENT_RECOVERY_ENABLED=false`;
+schema snapshot, policy và approval vẫn giữ nguyên. Todo completion deterministic
+chỉ nhận lệnh exact như `Hoàn thành todo #7` hoặc `complete_todo #7`; câu hỏi,
+nhiều ID, multi-intent và ID ngoài miền SQLite rowid đều fail-closed. Có thể
+rollback riêng đường stage approval không qua model cho lệnh dashboard bằng
+`DETERMINISTIC_EXACT_WRITE_APPROVAL_ENABLED=false`; việc tắt cờ này không bỏ
+schema binding, policy hay approval.
 
 ## Phase 3 — Chi tiết
 
@@ -129,11 +349,15 @@ pytest -q tests/evals
 
 Telegram là kênh bên ngoài. Tin nhắn text thông thường không chạy agent; chỉ
 `/public <yêu cầu>` tạo request `public_research`. Không gửi file công ty, dữ
-liệu khách hàng hoặc dữ liệu nhạy cảm qua Telegram.
+liệu khách hàng hoặc dữ liệu nhạy cảm qua Telegram. Khi một hành động cần xác
+nhận, bot hiển thị mô tả tiếng Việt và nút **Cho phép** / **Từ chối**; mã hành
+động được giữ trong callback và không hiện cho người dùng.
 
 ### Scheduler (tự động nhắc)
 - Chạy cùng `serve` hoặc `chat` (qua bootstrap)
 - Agent có thể lên lịch qua tool `schedule_task`
+- Khi scheduler execution tắt, thao tác xem, hủy và xóa lịch sử terminal vẫn
+  khả dụng; việc tạo/chạy task mới vẫn bị tắt.
 - Kênh notification hiện giao qua Telegram; thiếu token/chat ID thì task fail
   an toàn thay vì bị đánh dấu hoàn thành giả
 - Background task không được tự tạo quyền ghi mới; grant tương tác không tự áp dụng cho scheduler
@@ -156,16 +380,259 @@ Ví dụ trong chat:
 
 ### Dashboard
 - Mở `http://127.0.0.1:8000/dashboard`
-- Xem todos, lịch, ký ức, ghi chú, task đã lên lịch
-- Panel lịch chỉ đọc SQLite local; `GET /calendar` không tự kết nối hoặc refresh
-  Google Calendar.
+- Dashboard mở ở **Hôm nay** và chỉ tổng hợp projection đã có: tối đa ba Todo
+  active, lịch kế tiếp và trạng thái bản tin sáng. Trang này không tạo database,
+  cache hay nguồn persistence thứ hai.
+- Navigation dùng URL hash, ARIA tab/tabpanel và phím
+  `ArrowLeft` / `ArrowRight` / `Home` / `End`. Bốn luồng chính luôn hiện;
+  lịch, bản tin, ký ức, **Kho nghiên cứu**, ghi chú, hồ sơ và
+  **AI bên ngoài** nằm trong **Thêm**. Trên màn hình nhỏ,
+  navigation chuyển thành thanh điều hướng dưới cùng.
+- Các ô văn bản được allowlist (Chat, kế hoạch/check-in/đóng ngày, form nghiên
+  cứu, soạn email và tìm Kho nghiên cứu) có nút **Nói**. Capability chỉ bật
+  khi trình duyệt cung cấp contract nhận dạng **on-device** có thể ép bằng
+  `processLocally`; không fallback sang `webkitSpeechRecognition` hoặc speech
+  cloud. Người dùng chọn Tiếng Việt/English và phải chủ động bấm tải gói ngôn
+  ngữ nếu trình duyệt yêu cầu. Module chỉ chèn phần transcript final vào vị trí
+  con trỏ, không tự gửi, lưu, gọi Agent/API hay ghi log; hãy đọc lại trước khi
+  bấm hành động hiện có. API key, prompt output read-only, JSON kết quả cloud,
+  select, ngày/giờ, số và checkbox không được gắn microphone. Trình duyệt không
+  hỗ trợ contract local sẽ hiện trạng thái không hỗ trợ và khóa nút an toàn.
+- Chế độ **Lệnh “Trợ lý”** tách riêng khỏi các nút **Nói**, mặc định tắt và
+  không lưu trạng thái qua reload. Sau khi chủ động bật, dashboard chỉ xử lý
+  câu đầu bắt đầu chính xác bằng `Trợ lý`; không fuzzy-match và không chuyển
+  lệnh lạ sang model. Có thể nói liền, ví dụ `Trợ lý, mở lịch`, hoặc nói riêng
+  `Trợ lý` rồi đọc lệnh trong 8 giây. Ngoài mở mục, bắt đầu tập trung và dừng
+  nghe, allowlist còn nhận ba luồng hữu hạn: `thêm việc [cần làm] <tiêu đề>`,
+  `thêm lịch|lên lịch <tiêu đề> ngày D tháng M năm YYYY lúc H giờ [MM]`, và
+  `nghiên cứu [về] <chủ đề>`. Todo và sự kiện lịch được code bind thành đúng
+  một đề xuất local và chỉ xuất hiện trong **Hành động**; database chưa đổi cho
+  tới khi người dùng nói chính xác `Cho phép` trong trạng thái chờ hoặc duyệt
+  trên màn hình. Quyết định bằng giọng nói được khóa vào đúng action vừa tạo,
+  kiểm tra lại trước khi POST và luôn là quyền một lần; `luôn cho phép`, câu
+  ghép, action cũ hoặc nhiều action cùng chờ đều fail-closed. Sau kết quả,
+  `Không` dừng nghe; `Có` mở một cửa sổ lệnh tiếp theo không cần nói lại
+  `Trợ lý`. Mỗi reply có timeout 12 giây; approval hết thời gian vẫn nằm trong
+  **Hành động** để xử lý thủ công. Lịch voice luôn pin `sync_google=false`.
+  Nghiên cứu chỉ mở form AI
+  bên ngoài và điền chủ đề, không đánh dấu xác nhận PUBLIC, không tạo prompt và
+  không gọi API. Câu hỏi tự do và lệnh xóa vẫn bị bỏ qua. Scheduler chạy Agent
+  hoặc notifier external chưa được nối vào voice; từ `lên lịch` ở đây chỉ tạo
+  sự kiện lịch local.
+  Mỗi lần bật tự tắt sau 15 phút, tối đa 120 recognition session và 20 lệnh;
+  các session im lặng được backoff tới 8 giây. Microphone cũng dừng khi trang
+  bị ẩn hoặc khi dùng nút **Nói**. Từ kích hoạt không xác minh danh tính người
+  nói, vì vậy hãy tắt chế độ này khi có TV, loa hoặc người khác ở gần máy.
+- Chat có nút **Đọc** và **Dừng đọc** cho câu trả lời thành công. TTS dùng
+  `speechSynthesis` có sẵn của trình duyệt nhưng chỉ chọn voice được đánh dấu
+  `localService=true`; không có voice local đúng ngôn ngữ thì fail-closed,
+  không fallback sang giọng remote. Ngôn ngữ đọc có thể theo lựa chọn nhập
+  giọng nói hoặc khóa Tiếng Việt/English; khi gõ English cần chủ động chọn
+  English. Tốc độ được giới hạn ở 0,8×/1×/1,2×. **Tự động đọc**
+  mặc định tắt và không được lưu qua reload. Chỉ response chat có
+  `finished=true` và không có action chờ duyệt mới được đưa vào bộ đọc; lỗi,
+  thông báo phiên, Action Center và
+  kết quả action không được tự đọc. Nội dung chỉ nằm trong RAM, tối đa 6.000 ký
+  tự và từng đoạn tối đa 280 ký tự; không gọi API, không ghi log/storage.
+  TTS Chat thông thường dừng dictation và lệnh “Trợ lý”. Riêng lời thoại xác
+  nhận giữ phiên hội thoại nhưng microphone vẫn bị đóng trong toàn bộ thời gian
+  phát và chỉ mở lại sau callback kết thúc cùng khoảng đệm 500 ms. Bật một
+  microphone cũng dừng TTS để tránh loa tự kích hoạt lệnh. TTS dừng khi tab bị
+  ẩn hoặc đóng, đồng thời có watchdog 45 giây cho từng đoạn để browser lỗi
+  không giữ UI ở trạng thái đang đọc. Luồng English hiện là
+  **Nói → kiểm tra transcript → Gửi → Đọc**; chưa tự gửi hoặc nghe liên tục.
+- Action từ Todo, lịch, ghi chú, ký ức và check-in không còn ép chuyển sang
+  Chat. **Hành động** mở một approval drawer toàn cục, mô tả hậu quả bằng tiếng
+  Việt theo các trường có nhãn dễ hiểu. Tên chức năng nội bộ, phạm vi policy,
+  arguments và revision không được render. Dữ liệu chỉ thay đổi sau **Cho phép
+  lần này** hoặc quyền local luôn cho phép; hành động chưa có mô tả an toàn chỉ
+  có thể bị từ chối.
+- Polling dùng coordinator chống refresh chồng nhau. Refresh nền giữ nguyên ô
+  nhắc Todo đang focus hoặc đã sửa, tải các resource độc lập và giữ dữ liệu cũ
+  nếu một panel tạm lỗi. API key sai vẫn fail-fast ở request dữ liệu đầu tiên,
+  tránh tạo một chuỗi log `401`.
+- Timer Pomodoro là nội dung đầu tiên của panel Tập trung. Cấu hình/cảnh báo,
+  lịch sử, đóng ngày và báo cáo được thu gọn; **Kết nối & bảo mật** cũng được
+  tách khỏi header để màn hình chính gọn hơn.
+- Xem todos, ký ức, ghi chú/ý tưởng và mục **Lịch & nhắc**. Mục cuối giữ hai
+  section riêng: sự kiện local và nhắc/tác vụ tự động.
+- Panel **Bản tin sáng** hiển thị tối đa 30 snapshot gần nhất từ SQLite local.
+  API yêu cầu key như dữ liệu cá nhân khác; job nền không cần API key và
+  dashboard không cần mở lúc snapshot được tạo.
+- Panel **Kho nghiên cứu** tìm theo tiêu đề/tag và đọc nội dung các Markdown
+  `research-*` do Agent tạo trong Obsidian. API bắt buộc key ngay cả khi API
+  đọc chung được cấu hình mở, không trả `file_path`/slug, không quét vault,
+  không render Markdown thành HTML và không tự đưa nội dung vào model. Tạo/xóa
+  vẫn đi qua Chat `public_research` và approval.
+- Panel **AI chuyên gia** cho phép tạo yêu cầu cho specialist nghiên cứu public,
+  Mentor, Foreign Language Coach hoặc soạn bản nháp email; người dùng gửi
+  prompt sang AI đã chọn rồi
+  dán JSON trở lại để Orchestrator validate. Nghiên cứu dùng bốn trường chung
+  (chủ đề, mục đích, mức hiểu biết,
+  dạng kết quả), câu hỏi động theo một trong tám mục đích và phần nâng cao cho
+  ngôn ngữ/nguồn/yêu cầu bổ sung. Form không phân loại theo lĩnh vực, nên cùng
+  một luồng có thể dùng cho học tập, kỹ thuật, so sánh hoặc khám phá nhiều góc
+  nhìn. Mentor dùng brief riêng có kết quả mong muốn, trình độ, nhịp thực hiện,
+  cách tiếp cận và ngôn ngữ; kết quả có các giai đoạn, tiêu chí hoàn thành và
+  phiên đầu tiên nhưng không tự tra cứu web hoặc thay đổi Todo/Lịch. Với đúng
+  kết quả Local Mentor đã completed, người dùng có thể chọn tối đa 8 activity
+  để tạo proposal Todo code-owned; Todo chỉ được ghi qua Action Center sau khi
+  approve và flow không gọi lại model. Foreign
+  Language Coach dùng registry mở rộng được, hiện kích hoạt English và trả một
+  lượt hội thoại/sửa câu có cấu trúc; transcript không được dùng để giả vờ
+  chấm phát âm. Coach cho chọn Local LLM hoặc Cloud AI API: Local LLM được xử
+  lý ngay trên máy, còn Cloud chỉ bật khi Orchestrator có adapter thật. Không
+  có silent fallback giữa hai kênh. Thay đổi
+  nội dung sẽ bỏ xác nhận PUBLIC; giá trị form, prompt và result
+  không được lưu vào browser storage. Panel không gọi OpenAI provider chung,
+  không gửi history/memory và luôn hiển thị Cloud API thật là chưa được hỗ trợ
+  trên dashboard cho các workflow chưa có adapter. Xem
+  [docs/CLOUD_HANDOFF.md](docs/CLOUD_HANDOFF.md).
+- Pomodoro chạy hoàn toàn trong browser local, không gọi Agent, REST API hoặc
+  database. Mặc định là 25 phút tập trung, 5 phút nghỉ ngắn, 15 phút nghỉ dài
+  và nghỉ dài sau mỗi 4 phiên tập trung; có thể đổi cấu hình khi đồng hồ đang
+  tạm dừng.
+- Focus Session cho phép chọn một Todo `active` hoặc tập trung tự do. Mục tiêu
+  được snapshot khi bắt đầu focus và bị khóa cả lúc chạy lẫn tạm dừng. Todo bị
+  complete/archive sau đó không làm hỏng phiên đang chạy; phiên kế tiếp tự bỏ
+  liên kết không còn active. Kết thúc Pomodoro không tự complete, sửa hoặc gửi
+  lệnh thay đổi Todo. Nếu người dùng bắt đầu trước khi danh sách Todo tải xong,
+  phiên đó fail-closed thành tập trung tự do thay vì gắn một Todo chưa xác minh.
+- Lịch sử browser legacy chỉ thêm phần tập trung kết thúc tự nhiên; pause/resume
+  giữ cùng một lượt, còn reset/skip/đổi cấu hình không tạo record legacy. Phase
+  8 phát một terminal event hẹp cho cả `completed` và `abandoned`; event chỉ
+  hiện draft. Người dùng phải bổ sung reflection nếu muốn, xem exact preview và
+  approve trước khi ghi Activity History backend. Không tự import record cũ từ
+  `localStorage`.
+- Daily Focus tạo một kế hoạch nhẹ theo ngày local: một Todo `active`, một hành
+  động tiếp theo và 1–4 phiên cho **mỗi lần chạy**. **Một phiên là một lượt tập
+  trung cộng với thời gian nghỉ ngay sau đó.** Mỗi lần bấm bắt đầu tạo hoặc tiếp
+  tục một đợt có `runId` riêng rồi tự nối
+  `tập trung → nghỉ → tập trung → nghỉ`; không cần bấm lại sau mỗi lần chuyển
+  pha. Khi một đợt đã xong, có thể giữ hoặc đổi Todo/mục tiêu, chọn thêm 1–4
+  phiên và chạy tiếp; tổng mục tiêu trong ngày là tổng các đợt đã tạo.
+- Tạm dừng giữ nguyên chuỗi và nút **Tiếp tục chuỗi** chạy lại đúng pha đang dở.
+  **Dừng & đặt lại**, bỏ qua, đổi cấu hình hoặc sang ngày local mới hủy phần tự
+  chạy còn lại. Nếu Todo mất trạng thái `active` trong một phiên đang chạy,
+  hệ thống vẫn hoàn tất cặp tập trung + nghỉ hiện tại rồi mới dừng, tránh làm
+  mất một phiên vừa hoàn thành. Nếu đợt hôm nay vẫn còn phiên, nút Daily Focus
+  sẽ tiếp tục đúng phần còn thiếu thay vì cộng thêm mục tiêu. Trong đợt đang dở,
+  Todo và số phiên bị khóa nhưng hành động/mục tiêu cụ thể vẫn có thể sửa và lưu
+  mà không đổi ngân sách phiên. Nếu không muốn tiếp tục đợt dở, người dùng có
+  thể bấm **Kết thúc đợt dở** sau khi dừng Pomodoro; hệ thống giữ các phiên hoàn
+  chỉnh, bỏ phần chưa làm khỏi mục tiêu và mở lại Todo/số phiên cho đợt mới.
+- Sau mỗi phần tập trung kết thúc tự nhiên, dashboard hiện check-in gồm tiến triển,
+  bị chặn, cần thêm một phiên hoặc **Yêu cầu hoàn thành Todo**. Ba lựa chọn đầu
+  chỉ ghi local. Lựa chọn cuối chỉ gửi lệnh chứa Todo ID sang chat; Todo vẫn
+  phải qua approval hiện có và không được xem là đã hoàn thành chỉ vì đã gửi
+  yêu cầu. Reset, skip, break hoặc lượt tập trung tự do không phát lệnh Todo.
+- **Đóng ngày** là thao tác rõ ràng của người dùng, cần một dòng tiến triển và
+  có thể ghi bước tiếp theo cho ngày mai. Nó không tự complete, archive, xóa,
+  dời Todo hoặc khởi động workflow khác. Ngày đã đóng là terminal trong schema
+  hiện tại; check-in đang chờ phải được xử lý trước.
+- Báo cáo browser legacy có hai chu kỳ: tuần hiện tại tính từ thứ Hai và tháng
+  calendar chứa ngày tham chiếu. Số phiên/phút focus là dữ liệu được ghi từ
+  Pomodoro; tiến triển, bị chặn và yêu cầu hoàn thành là check-in tự khai.
+  Nó không tuyên bố là lịch sử Todo hoàn thành chính thức và không lưu
+  aggregate/cache riêng. Báo cáo backend Phase 8 tách biệt dùng
+  `todos.completed_at`, timezone, Focus history, daily target và Project/
+  milestone snapshot; Todo legacy thiếu timestamp được ghi nhãn là dữ liệu
+  thiếu thay vì suy đoán ngày.
+- Daily Focus chỉ tính một phiên vào tiến độ kế hoạch khi phần tập trung mang
+  đúng `runId` **và phần nghỉ ngay sau đó kết thúc tự nhiên**. Dừng/reset trong
+  giờ nghỉ không biến lượt tập trung đó thành một phiên hoàn chỉnh. Pomodoro
+  thủ công, kể cả khi từng chọn cùng Todo, vẫn chỉ tăng tổng lượt tập trung và
+  không làm tăng mục tiêu Daily Focus. Khi automation kết thúc hoặc bị hủy,
+  Focus Session trở về tập trung tự do.
+- Trạng thái Pomodoro được lưu theo schema v4 có version trong `localStorage` và
+  dùng thời điểm kết thúc tuyệt đối, nên refresh/reopen không làm đồng hồ chạy
+  chậm theo số tick bị bỏ lỡ. Khi mở lại, dashboard chỉ kết thúc tối đa một
+  phiên quá hạn. Nếu đó là chuỗi Daily Focus còn hiệu lực, pha kế tiếp tự chạy;
+  nếu là Pomodoro độc lập, pha kế tiếp vẫn chờ người dùng bấm **Bắt đầu**. Dữ
+  liệu v3 được nâng cấp với trạng thái chờ nghỉ rõ ràng; snapshot v3 (nếu có)
+  được giữ để rollback. Dữ liệu v2 vẫn giữ tiến độ, còn v1 chỉ giữ cấu hình và
+  tạo chu kỳ ngày mới. Bỏ qua phần tập trung không làm tăng số lượt hoàn thành.
+- Cảnh báo Pomodoro được tách khỏi timer và subscribe lifecycle hoàn tất phiên.
+  Dashboard luôn hiện một alert trong trang; desktop notification chỉ xin quyền
+  sau khi bấm nút và chỉ dùng nội dung chung, không chứa todo, note hoặc dữ liệu
+  cá nhân. Khi chuỗi tự chuyển pha, cảnh báo nói rõ pha kế tiếp đã tự động bắt
+  đầu thay vì yêu cầu bấm lại. Chuông ba nốt dùng Web Audio local, kéo dài khoảng 2 giây với gain
+  được giới hạn an toàn, mặc định bật ở 60%, có nút thử, bật/tắt và chỉnh âm
+  lượng; browser chỉ mở khóa audio sau thao tác người dùng.
+  Receipt theo `phaseId` giảm phát chuông/notification lặp giữa nhiều tab theo
+  best-effort. Dashboard/browser phải đang mở để báo đúng thời điểm.
+- Cấu hình chuông và receipt cảnh báo nằm trong hai schema `localStorage`
+  versioned riêng. Nếu storage hỏng thì âm thanh fail-closed, còn alert trong
+  trang vẫn hoạt động; nếu không thể lưu thì thay đổi chỉ còn trong tab hiện tại.
+- Focus Session chỉ nhận projection `{id, title}` từ danh sách Todo đã tải,
+  không nhận description/reminder và không gọi thêm API. Projection ban đầu
+  đến từ local `GET /todos`; Focus không gửi state hay history trở lại Agent,
+  model hoặc API, cũng không đưa chúng vào log/desktop notification.
+- Lựa chọn, snapshot, lịch sử Focus browser legacy và vòng Daily Focus nằm trong các key
+  `localStorage` versioned riêng của cùng origin, không được mã hóa, không nằm
+  trong SQLite và không được bao gồm trong `.tlbackup`. Activity History
+  backend là domain SQLite riêng sau migration và không đọc các key này. Daily Focus giữ tối đa
+  400 ngày và 2.000 phase credit; xóa site data/browser profile sẽ mất dữ liệu
+  và báo cáo. Nhiều tab dùng `phaseId` chung, merge theo ID và quy tắc xung đột
+  xác định; đồng bộ vẫn là best-effort của browser, không phải transaction
+  database.
+- Daily Focus v4 dùng danh sách đợt append-only để cộng dồn mục tiêu, receipt
+  hoàn tất focus + break và receipt kết thúc sớm để hòa giải nhiều tab theo
+  `runId`. Nó đọc dữ liệu v3/v2/v1 nhưng chỉ ghi sang key v4, giữ nguyên các key
+  cũ làm snapshot rollback. Lần ghi v4 đầu tiên merge lại snapshot tương thích
+  mới nhất; nếu hai tab đồng thời tạo đợt, state giữ một đợt dở xác định và kết
+  thúc sớm đợt xung đột thay vì nhân đôi mục tiêu. Snapshot cũ có thể lạc hậu
+  sau khi v4 tiếp tục được sử dụng và không thay thế cho backup.
+- Todo có ba nhóm `active` / `completed` / `archived`. Nút thay đổi trạng thái
+  chỉ gửi lệnh vào chat; action vẫn phải qua approval của Agent. Mọi trạng thái
+  đều có thể gửi `delete_todo #ID`; xóa luôn là `DESTRUCTIVE`, không hỗ trợ
+  “Always allow” và đồng thời xóa reminder metadata của Todo đó.
+- Có thể đặt `remind_at` riêng với `due_at`. Dashboard kiểm tra mỗi 30 giây và
+  phát browser notification local nếu được cấp quyền. Dashboard phải đang mở;
+  nếu mở lại sau giờ nhắc, cảnh báo trễ sẽ xuất hiện một lần trong browser đó.
+  Thông báo hệ điều hành chỉ hiện ID task; title/description chỉ hiện trong
+  dashboard local. Nếu desktop notification bị tắt, tab Todo sẽ có badge cho
+  tới khi bấm `Đã xem`. Đặt một giờ mới cho cùng todo sẽ tạo một lượt nhắc mới.
+- Nút xóa sự kiện chỉ xóa row có `source=local`; nó không xóa bản Google.
+  `GET /calendar` không tự kết nối hoặc refresh Google Calendar.
+- Ghi chú/ý tưởng, ký ức và sự kiện có nút **Yêu cầu xóa**. Ghi chú sẽ xóa cả
+  metadata và file Markdown do app quản lý; hãy tạo backup trước nếu cần khả
+  năng khôi phục.
+- Tác vụ `pending` / `running` / `blocked` chỉ có **Yêu cầu hủy** để giữ audit.
+  Chỉ lịch sử `cancelled` / `completed` / `failed` mới có thể xóa vĩnh viễn.
+- Mọi nút xóa/hủy chỉ tạo command canonical và chờ **Cho phép lần này**;
+  dashboard không có mutation API trực tiếp.
 - Chat trực tiếp trên web
 - API dữ liệu mặc định yêu cầu `API_KEY`; nhập cùng key trên dashboard
+- Dashboard lưu `API_KEY` trong `sessionStorage` của đúng tab: refresh không
+  mất key, đóng tab sẽ xóa. Key sai/thiếu làm dashboard dừng polling endpoint
+  bảo vệ thay vì tiếp tục tạo log `401`.
 - API chỉ bind loopback; `0.0.0.0` hoặc host LAN bị từ chối.
 - Mỗi tab giữ một `X-Session-ID` riêng trong `sessionStorage`; history và
   pending approval không dùng chung giữa các tab
 - Selector mode mặc định là `local_assistant` và bị khóa sau request đầu tiên.
   Tạo phiên mới nếu cần chuyển sang `public_research`.
+
+Ví dụ todo trong chat:
+
+```text
+Thêm todo chuẩn bị báo cáo
+set_todo_reminder #7 at 2026-08-01T09:00:00+07:00
+archive_todo #7
+restore_archived_todo #7
+delete_todo #7
+delete_note #12
+delete_memory #4
+delete_calendar_event #9
+cancel_scheduled_task #3
+delete_scheduled_task #2
+```
+
+`delete_completed_todo` vẫn được giữ để tương thích và sẽ từ chối Todo chưa
+hoàn thành; dashboard mới dùng `delete_todo`. Archive/cancel có thể giữ lịch sử,
+còn delete thì không thể hoàn tác nếu chưa có backup. Các lệnh lifecycle trên
+chỉ được bind khi có đúng một ID; giờ nhắc phải là ISO 8601 kèm múi giờ. Model
+không được tự thay ID/giờ trước khi tạo approval.
 
 ### Session modes
 
@@ -188,6 +655,14 @@ tế.
   tool chủ động opt-in bằng policy revision và tập persistent scope tĩnh; hiện
   chưa có built-in write tool nào opt-in.
 - Tool external, destructive và MCP chỉ cho phép approve từng lần.
+- Mỗi pending action có một snapshot trình bày riêng gồm tiêu đề, mô tả, các
+  trường dữ liệu và tác động bằng tiếng Việt. Dashboard, CLI và Telegram chỉ
+  render snapshot này; exact tool name, arguments, scope, risk enum và policy
+  revision vẫn nằm trong runtime và authenticated machine API để
+  revalidate/execute, nhưng không được render cho người dùng.
+- Built-in write, web search, Google Calendar, Obsidian, Agent connector và MCP
+  local-file đã có presenter. Tool/MCP mới chưa khai báo presenter sẽ
+  fail-closed trên giao diện: không có nút cho phép, chỉ có **Từ chối**.
 - Approval chỉ cho phép action cụ thể; nó không declassify dữ liệu, không đổi
   session mode và không vượt qua hard-deny giữa local/public.
 - API approval yêu cầu cấu hình `API_KEY`.
@@ -238,9 +713,9 @@ component bằng no-follow; root/path bị đổi thành symlink không chuyển
 sang target mới. Platform thiếu primitive descriptor/no-follow cần thiết sẽ
 fail-closed.
 
-Approval scope hiển thị root dưới dạng
-`READ_FILE_ROOTS[n](basename)/relative-path`, kèm `root_ref` và config
-fingerprint để nhận biết phạm vi/thay đổi cấu hình nhưng không lộ absolute root.
+Approval UI chỉ hiện đường dẫn tương đối người dùng yêu cầu đọc. Binding nội bộ
+vẫn khóa root bằng root index/reference, policy revision và config fingerprint,
+nhưng các định danh này không được render trong dashboard, CLI hoặc Telegram.
 Binding được đối chiếu lại với connection/config đang hoạt động trước policy và
 execution; binding/tool identity stale hoặc mismatch bị fail-closed. File config
 không được hot-reload: thay đổi trên disk chỉ có hiệu lực sau khi restart, còn
@@ -257,20 +732,191 @@ external action và yêu cầu approve từng lần.
 | Method | Endpoint | Mô tả |
 |--------|----------|-------|
 | GET | `/dashboard` | Web UI |
+| GET | `/static/...` | CSS và ES module của dashboard |
 | GET | `/health` | Health check |
+| GET | `/orchestrator/cloud/status` | Trạng thái AI thủ công, Local LLM và Cloud API |
+| POST | `/orchestrator/cloud/handoffs` | Khởi tạo specialist theo kênh đã chọn; local không egress, manual/cloud cần xác nhận PUBLIC |
+| GET | `/orchestrator/cloud/handoffs/{id}` | Khôi phục handoff hiện tại |
+| POST | `/orchestrator/cloud/handoffs/{id}/result` | Validate JSON AI trả về cho luồng thủ công |
+| GET | `/orchestrator/cloud/executions` | Liệt kê current specialist lifecycle bằng state filter và pagination giới hạn |
+| GET | `/orchestrator/cloud/executions/{id}` | Đọc safe lifecycle metadata; không trả prompt/result thô |
+| POST | `/research-notes/search` | Tìm metadata nghiên cứu theo tiêu đề/tag; không đặt query trong URL |
+| GET | `/research-notes/{id}` | Đọc một note nghiên cứu Agent-managed; không trả đường dẫn file |
 | POST | `/chat` | Chat với `session_mode`; thiếu `X-Session-ID` sẽ tạo session mới và trả ID/mode/classification |
 | DELETE | `/session` | Đóng session hiện tại |
-| GET | `/todos`, `/memories`, `/profile`, `/notes`, `/calendar`, `/scheduled`, `/tools` | Dữ liệu |
+| GET | `/approvals` | Danh sách action đang chờ của session hiện tại |
+| POST | `/approvals/{action_id}/approve` | Duyệt một action; có thể yêu cầu persistent grant nếu tool cho phép |
+| POST | `/approvals/{action_id}/reject` | Từ chối một action đang chờ |
+| GET | `/approval-grants` | Liệt kê persistent approval grant |
+| DELETE | `/approval-grants/{tool_name}` | Thu hồi grant theo tool và scope |
+| POST | `/todos/proposals` | Stage đúng một Todo-create preview deterministic; chỉ được remote write profile mở |
+| GET | `/todos`, `/memories`, `/profile`, `/notes`, `/calendar`, `/scheduled`, `/morning-briefings`, `/tools` | Dữ liệu |
 
 ## Cấu trúc
 
 ```
 tro-li-ca-nhan/
 ├── src/
-│   ├── core/           # Agent, bootstrap
-│   ├── services/       # Scheduler, calendar, notes
-│   ├── integrations/   # Telegram, notifier, Google
-│   ├── interfaces/     # CLI, API, dashboard
-│   └── ...
+│   ├── composition.py             # Project-root settings/path + bridge wiring
+│   ├── core/
+│   │   ├── agent.py               # Agent façade và orchestration
+│   │   ├── agent_tool_selection.py # Session/data filter + route narrowing
+│   │   ├── approval_presentation.py # Snapshot approval bằng tiếng Việt
+│   │   ├── entity_request.py      # Grammar single-ID cho xóa/hủy
+│   │   ├── routing_runtime.py     # Trạng thái routing của từng run
+│   │   ├── run_safety.py          # Budget, call-ID và replay receipt
+│   │   ├── tool_executor.py       # Validation, timeout và tool execution
+│   │   ├── write_proposal.py      # Stage approval cho write exact code-owned
+│   │   └── ...                    # Approval, routing và finalization thuần
+│   ├── delegation/                # Contract/registry/gateway cho Agent ngoài
+│   │   ├── models.py              # Profile, request/result và Protocol
+│   │   ├── registry.py            # Exact allowlist, seal và lifecycle
+│   │   ├── gateway.py             # Data boundary, one-hop, timeout và quota
+│   │   └── tool.py                # Một approval-gated tool/route mỗi connector
+│   ├── memory/
+│   │   ├── store.py               # DataStore façade + SQLite lifecycle/schema
+│   │   └── repositories/
+│   │       ├── memory.py
+│   │       ├── todo.py
+│   │       ├── profile.py
+│   │       ├── calendar.py
+│   │       ├── note.py
+│   │       └── scheduled_task.py
+│   ├── interfaces/
+│   │   ├── cli.py
+│   │   ├── api.py                 # REST API + static asset mount
+│   │   ├── cloud_handoff_api.py   # DTO/auth cho Orchestrator handoff
+│   │   ├── research_api.py        # DTO/auth cho Kho nghiên cứu local
+│   │   └── static/
+│   │       ├── dashboard.html     # Chỉ chứa cấu trúc trang
+│   │       ├── dashboard.css
+│   │       ├── dashboard-ux.css   # Entry CSS cho các UX module
+│   │       ├── css/               # Shell, Today, Action Center, Focus, mobile
+│   │       └── js/
+│   │           ├── app.js         # Bootstrap + refresh orchestration
+│   │           ├── api.js         # HTTP client
+│   │           ├── state.js       # State/sessionStorage
+│   │           ├── auth.js
+│   │           ├── session.js
+│   │           ├── navigation.js  # ARIA tabs, keyboard và URL hash
+│   │           ├── refresh-coordinator.js # Overlap/revision/allSettled
+│   │           ├── refresh-guard.js # Giữ form đang focus/dirty
+│   │           ├── today.js       # Coordinator projection Hôm nay
+│   │           ├── today-view.js  # Rendering projection Hôm nay
+│   │           ├── chat.js        # Chat orchestration
+│   │           ├── assistant-response-policy.js # Response nào được phép đọc
+│   │           ├── speech-input.js # Dictation allowlist, không tự submit
+│   │           ├── speech-recognition-adapter.js # On-device fail-closed
+│   │           ├── speech-output-state.js # Language/rate/chunk bounds thuần
+│   │           ├── speech-synthesis-adapter.js # Local voice only, fail-closed
+│   │           ├── speech-output.js # TTS lifecycle + half-duplex microphone
+│   │           ├── voice-command-registry.js # Wake phrase + rule allowlist
+│   │           ├── voice-command-parser.js # Parser deterministic thuần
+│   │           ├── voice-dialogue-parser.js # Reply theo đúng trạng thái
+│   │           ├── voice-approval-state.js # Bind đúng một approval mới
+│   │           ├── voice-approval-bridge.js # Capability quyết định một lần
+│   │           ├── voice-command-actions.js # Command → capability inject
+│   │           ├── voice-command-requests.js # Canonical local write proposal
+│   │           ├── voice-command-controller.js # Vòng đời microphone/wake
+│   │           ├── cloud-handoff.js # Specialist execution controller
+│   │           ├── specialist-execution-channel.js # Local/manual/cloud policy
+│   │           ├── cloud-handoff-confirmation.js # PUBLIC confirmation guard
+│   │           ├── cloud-handoff-operation.js # Chặn request handoff chồng nhau
+│   │           ├── cloud-handoff-request.js # Workflow -> backend request cũ
+│   │           ├── cloud-handoff-state.js # Chỉ active handoff ID
+│   │           ├── cloud-handoff-view.js # Safe advisory renderer
+│   │           ├── research-intent-registry.js # 8 intent + field descriptor
+│   │           ├── research-form-state.js # Immutable state/validation thuần
+│   │           ├── research-request-builder.js # Form -> objective/constraints
+│   │           ├── research-dynamic-form.js # Renderer/binding field động
+│   │           ├── mentor-plan-request.js # Brief Mentor -> objective/constraints
+│   │           ├── language-coach-registry.js # Registry ngôn ngữ hỗ trợ
+│   │           ├── language-coach-request.js # Brief coaching -> objective/constraints
+│   │           ├── research-library.js # Search/read controller
+│   │           ├── research-library-view.js # Text-only research renderer
+│   │           ├── approval-controller.js # Action Center/focus return
+│   │           ├── approval-view.js # Approval presenter tiếng Việt
+│   │           ├── feedback.js    # Toast status dùng chung
+│   │           ├── panels.js      # Resource panel coordinator
+│   │           ├── panel-view.js  # Safe DOM rendering cho resource
+│   │           ├── resource-actions.js # Whitelist action → command
+│   │           ├── todos.js       # Todo coordinator
+│   │           ├── todo-catalog.js # Todo projection immutable dùng chung
+│   │           ├── todo-view.js   # Todo rendering
+│   │           ├── todo-reminders.js
+│   │           ├── pomodoro.js    # UI/controller của timer
+│   ├── integrations/
+│   │   └── orchestrator_cloud.py  # Fixed subprocess/stdio bridge
+│   │           ├── pomodoro-state.js   # State machine thuần
+│   │           ├── pomodoro-storage.js # localStorage versioned/fail-safe
+│   │           ├── pomodoro-events.js  # Lifecycle contract cho capability
+│   │           ├── pomodoro-alerts.js  # Alert UI/controller
+│   │           ├── pomodoro-alert-channels.js # Desktop + Web Audio
+│   │           ├── pomodoro-alert-state.js # Settings + receipt versioned
+│   │           ├── focus-session.js    # UI/controller + Todo projection
+│   │           ├── focus-session-state.js   # History transition thuần
+│   │           ├── focus-session-lifecycle.js # Reducer lifecycle thuần
+│   │           ├── focus-session-storage.js # localStorage riêng
+│   │           ├── focus-session-events.js # Completion contract dẫn xuất
+│   │           ├── daily-focus.js  # Daily loop coordinator
+│   │           ├── daily-focus-state.js # Plan/check-in/close reducer thuần
+│   │           ├── daily-focus-storage.js # Merge localStorage đa tab
+│   │           ├── daily-focus-actions.js # Workflow action/approval bridge
+│   │           ├── daily-focus-report.js # Aggregate tuần/tháng thuần
+│   │           ├── daily-focus-view.js # DOM rendering/binding
+│   │           └── ui.js
+│   ├── services/                  # Scheduler, calendar, notes, backup
+│   │   ├── backup.py              # Snapshot/verify/restore orchestration
+│   │   ├── backup_archive.py      # Strict JSON + encrypted envelope
+│   │   └── backup_errors.py       # Stable bounded BackupError
+│   ├── tools/                     # Built-in tools và execution metadata
+│   ├── mcp/                       # MCP client, policy binding và server local
+│   └── integrations/              # Telegram, notifier, Google
+├── tests/
+│   └── js/                         # Frontend contract bằng Node built-in
 └── data/               # SQLite, notes, tokens
 ```
+
+### Quy ước mở rộng module
+
+- `composition.py` là nơi duy nhất sở hữu default source layout, project-root
+  path resolution và default Orchestrator bridge. Domain module không tự suy
+  ra workspace/CWD. Test có thể truyền `Settings` hoặc bridge tường minh.
+- `Agent` là façade điều phối. Logic routing deterministic đặt trong module
+  routing; session/data visibility và route narrowing đặt trong
+  `agent_tool_selection`; giới hạn/replay đặt trong `run_safety`; thực thi tool
+  đặt trong `tool_executor`. Không đưa các trách nhiệm này trở lại `agent.py`.
+- `backup.py` điều phối snapshot/verify/restore; strict JSON, KDF và AES-GCM
+  envelope thuộc `backup_archive.py`. `BackupError` được re-export để giữ public
+  import compatibility.
+- Agent chuyên biệt mới implement contract trong `delegation/`, được đăng ký ở
+  composition root và không sửa orchestration. Mỗi connector giữ một profile,
+  tool và route cố định; không dùng một generic tool có target do model chọn.
+- `DataStore` giữ public API, vòng đời connection và schema. Mỗi domain
+  persistence mới phải có repository riêng; service và tool không viết SQL
+  trực tiếp.
+- `app.js`, `todos.js` và các file tương tự chỉ làm coordinator. Rendering,
+  notification hoặc capability mới phải nằm trong module riêng.
+- Capability dashboard như Pomodoro phải giữ controller, state machine và
+  persistence trong các module riêng; không đưa logic này vào `todos.js` hoặc
+  `dashboard.html`.
+- Form nghiên cứu giữ registry, state/validation, request builder và DOM
+  renderer trong các module độc lập. Thêm intent bằng descriptor và test của
+  domain; không đưa mapping prompt trở lại `cloud-handoff.js` hoặc HTML.
+- Lệnh giọng nói mới phải được thêm bằng exact rule trong
+  `voice-command-registry.js`, mapping thuần trong parser/executor và test đi
+  kèm. Không fallback một câu không nhận diện sang LLM, không nối trực tiếp
+  mutation API và không đưa logic command vào `app.js`. Reply duyệt/tiếp tục
+  phải nằm trong `voice-dialogue-parser.js`; binding approval phải đi qua
+  `voice-approval-state.js`, không chọn action theo vị trí hoặc “mới nhất”.
+- Capability phụ thuộc lifecycle Pomodoro phải subscribe `pomodoro-events.js`;
+  không import state nội bộ từ controller hoặc nối logic qua DOM.
+- Capability cần Todo snapshot của một phiên đã xác nhận hoàn tất phải subscribe
+  `focus-session-events.js`; event dẫn xuất này tránh phụ thuộc vào thứ tự
+  listener hoặc đọc state riêng của Focus Session.
+- Giữ dependency theo một chiều: entrypoint/façade → module domain → module
+  dùng chung (`api`, `state`, `ui`). Tránh module domain phụ thuộc ngược vào
+  entrypoint.
+- Hành động ghi, xóa, gửi hoặc thay đổi hệ thống vẫn phải đi qua policy và
+  approval; việc tách module không được dùng để gọi mutation API trực tiếp từ
+  dashboard.

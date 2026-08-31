@@ -1,0 +1,316 @@
+.speech-input-toolbar {
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  gap: 0.65rem 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-inline: auto;
+  max-width: var(--shell-width);
+  padding: 0.8rem 2rem;
+  width: 100%;
+}
+
+.speech-input-summary {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.speech-input-summary strong {
+  font-size: 0.86rem;
+}
+
+.speech-input-summary [data-kind="success"] {
+  color: var(--success);
+}
+
+.speech-input-summary [data-kind="warning"] {
+  color: var(--warning-soft);
+}
+
+.speech-input-summary [data-kind="error"] {
+  color: var(--danger-soft);
+}
+
+.speech-input-summary [data-kind="listening"] {
+  color: var(--info);
+  font-weight: 650;
+}
+
+.speech-input-actions {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.speech-input-actions label {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.75rem;
+  gap: 0.2rem;
+}
+
+.speech-input-actions select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  min-height: 38px;
+  padding: 0.35rem 0.6rem;
+}
+
+.speech-input-privacy {
+  grid-column: 1 / -1;
+  line-height: 1.4;
+}
+
+.voice-command-row {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 1rem;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  padding-top: 0.65rem;
+}
+
+.voice-command-summary {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.voice-command-summary strong {
+  font-size: 0.86rem;
+}
+
+.voice-command-summary [data-kind="success"] {
+  color: var(--success);
+}
+
+.voice-command-summary [data-kind="warning"] {
+  color: var(--warning-soft);
+}
+
+.voice-command-summary [data-kind="error"] {
+  color: var(--danger-soft);
+}
+
+.voice-command-summary [data-kind="listening"] {
+  color: var(--info);
+  font-weight: 650;
+}
+
+.voice-command-toggle.is-listening {
+  background: var(--danger-strong);
+  border-color: var(--danger-border);
+  color: white;
+}
+
+.voice-command-help {
+  grid-column: 1 / -1;
+}
+
+.voice-command-help summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.voice-command-help p {
+  line-height: 1.5;
+  margin: 0.45rem 0 0;
+}
+
+.voice-command-examples {
+  display: grid;
+  gap: 0.25rem;
+  line-height: 1.45;
+  margin: 0.45rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.speech-output-toolbar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+}
+
+.speech-output-summary {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.speech-output-summary strong {
+  font-size: 0.86rem;
+}
+
+.speech-output-summary [data-kind="success"] {
+  color: var(--success);
+}
+
+.speech-output-summary [data-kind="warning"] {
+  color: var(--warning-soft);
+}
+
+.speech-output-summary [data-kind="error"] {
+  color: var(--danger-soft);
+}
+
+.speech-output-summary [data-kind="listening"] {
+  color: var(--info);
+  font-weight: 650;
+}
+
+.speech-output-actions {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.speech-output-actions > label:not(.speech-output-auto) {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.75rem;
+  gap: 0.2rem;
+}
+
+.speech-output-actions select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  min-height: 38px;
+  padding: 0.35rem 0.6rem;
+}
+
+.speech-output-auto {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 0.4rem;
+  min-height: 38px;
+}
+
+.speech-output-auto input {
+  accent-color: var(--accent-soft);
+  height: 1rem;
+  width: 1rem;
+}
+
+.speech-output-privacy {
+  line-height: 1.45;
+  margin: 0;
+}
+
+.speech-input-shell {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.speech-input-shell > input,
+.speech-input-shell > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.speech-input-button {
+  background: var(--border);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 52px;
+  padding: 0.45rem 0.6rem;
+}
+
+.speech-input-button:hover:not(:disabled) {
+  border-color: var(--info);
+  color: var(--info-soft);
+}
+
+.speech-input-button.is-listening {
+  background: var(--danger-strong);
+  border-color: var(--danger-border);
+  color: white;
+}
+
+.chat-box > .speech-input-shell {
+  flex: 1 1 auto;
+}
+
+.chat-box > .speech-input-shell > input {
+  height: 100%;
+}
+
+@media (max-width: 48rem) {
+  .speech-input-toolbar {
+    grid-template-columns: 1fr;
+    padding: 0.8rem 1rem;
+  }
+
+  .speech-input-actions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-content: stretch;
+  }
+
+  .speech-input-actions .button,
+  .speech-input-actions select {
+    width: 100%;
+  }
+
+  .speech-input-privacy {
+    grid-column: auto;
+  }
+
+  .voice-command-row {
+    align-items: stretch;
+    display: grid;
+    grid-column: auto;
+  }
+
+  .voice-command-toggle {
+    width: 100%;
+  }
+
+  .voice-command-help {
+    grid-column: auto;
+  }
+
+  .speech-output-actions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .speech-output-actions .button,
+  .speech-output-actions select {
+    width: 100%;
+  }
+
+  .speech-output-auto {
+    min-height: 44px;
+  }
+
+  .chat-box > .speech-input-shell {
+    grid-column: 1 / -1;
+  }
+}

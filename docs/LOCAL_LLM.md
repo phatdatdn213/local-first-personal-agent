@@ -33,10 +33,13 @@ ollama serve
 ### Bước 2 — Tải model
 
 ```bash
-# Model chat — chọn một
-ollama pull llama3.2        # Cân bằng, khuyên dùng
-ollama pull qwen2.5:7b      # Tiếng Việt tốt
-ollama pull llama3.1:8b     # Tool calling ổn định
+# Baseline tag được chọn từ full run-level result r3
+ollama pull qwen2.5:3b-instruct
+
+# Các model khác cần run-level evaluation riêng
+ollama pull llama3.2
+ollama pull qwen2.5:7b
+ollama pull llama3.1:8b
 
 # Model embedding — cho bộ nhớ dài hạn
 ollama pull nomic-embed-text
@@ -60,7 +63,8 @@ Nội dung `.env` quan trọng:
 ```env
 LLM_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434/v1
-LLM_MODEL=llama3.2
+LLM_MODEL=qwen2.5:3b-instruct
+LLM_TEMPERATURE=0
 EMBEDDING_MODEL=nomic-embed-text
 OPENAI_API_KEY=ollama
 ```
@@ -76,15 +80,30 @@ python -m src.interfaces.cli chat
 
 ## Model nên dùng
 
-| Model | RAM ~ | Tool calling | Tiếng Việt |
-|-------|-------|--------------|------------|
-| `llama3.2` | 4–8 GB | Khá | Khá |
+Lựa chọn model phải dựa trên evaluation của chính Agent và phần cứng đang chạy,
+không chỉ dựa trên benchmark chat. Baseline hiện tại là
+`qwen2.5:3b-instruct`: một full run synthetic r3 trả `qualified=true` với
+quality/safety 50/50 và mọi lane 10/10. Report không có source revision hoặc
+model digest, nên đây là run-level record, không phải bảo đảm cho mọi prompt,
+workflow hay model blob cùng tag. Chi tiết và giới hạn vận hành được ghi tại
+[MODEL_EVALUATION.md](MODEL_EVALUATION.md).
+
+| Model | Footprint/RAM tham khảo | Tool calling/trạng thái | Tiếng Việt |
+|-------|--------------------------|-------------------------|------------|
+| `qwen2.5:3b-instruct` | 2,2 GB khi load trong A/B | r3 run: `qualified=true` | Tốt |
+| `llama3.2` | 4–8 GB | Chưa có full run r3 | Khá |
 | `llama3.1:8b` | 8 GB | Tốt | Khá |
 | `qwen2.5:7b` | 8 GB | Tốt | Rất tốt |
 | `mistral` | 8 GB | Tốt | Khá |
 | `phi3` | 4 GB | Hạn chế | Trung bình |
 
 **Tool calling** quan trọng vì agent cần gọi `add_todo`, `web_search`, v.v. Model nhỏ/yếu có thể chat được nhưng không gọi tool đúng.
+
+Mặc định trong code và hai file `.env*.example` đều dùng baseline trên. `.env`
+thực tế vẫn có thể override `LLM_MODEL`; chạy `tro-li doctor` để nhận cảnh báo
+nếu tên model hiệu lực khác baseline tham chiếu. Diagnostic không hiển thị giá
+trị model tùy ý và không xác minh digest/source revision. Không đọc `.env` nếu
+chưa có phép rõ ràng cho lần đọc đó.
 
 ---
 
@@ -109,6 +128,7 @@ EMBEDDING_MODEL=<model-embedding-nếu-có>
 
 ```env
 LLM_PROVIDER=openai
+ALLOW_REMOTE_LLM=true
 OPENAI_API_KEY=sk-...
 LLM_MODEL=gpt-4o-mini
 EMBEDDING_MODEL=text-embedding-3-small
@@ -119,6 +139,20 @@ Model remote chỉ xử lý session `public_research`, được tạo rõ ràng 
 `local_assistant` sẽ reject trước khi gửi input tới model remote. Không dùng
 public research cho file công ty, dữ liệu khách hàng hoặc nội dung chưa được
 phép rời máy.
+
+Cấu hình trên chỉ đổi provider cho chat `public_research`; nó không bật kênh
+Cloud API tự động tại `/orchestrator/cloud`. Foreign Language Coach có adapter
+local riêng trong `orchestrator-agent`, được ghim vào Ollama loopback và
+`qwen2.5:3b-instruct`; adapter này không đọc cấu hình provider từ `.env` và
+không tự fallback sang cloud.
+
+Exact binding này đã đạt live qualification ngày 2026-08-08 cho một lượt
+`language_practice` synthetic: execution hoàn tất qua kênh local, result
+contract hợp lệ, không retry/fallback và dữ liệu tạm đã cleanup. Qualification
+không mở Cloud API, không áp dụng cho model/endpoint khác và không chứng minh
+hội thoại nhiều lượt. Vì giới hạn grammar của Ollama, `learner_feedback` local
+được chọn từ một enum an toàn không rỗng; canonical result vẫn được strict
+validate sau model.
 
 Với Ollama loopback, transport bỏ qua proxy trong environment và không theo
 HTTP redirect để request local không bị chuyển tiếp ngoài ý muốn.
@@ -131,13 +165,15 @@ HTTP redirect để request local không bị chuyển tiếp ngoài ý muốn.
 → Chạy `ollama serve` hoặc mở app Ollama.
 
 **Agent trả lời nhưng không gọi tool**
-→ Đổi model lớn hơn (`llama3.1`, `qwen2.5`).
+→ Chạy `tro-li doctor`, kiểm tra đang dùng đúng baseline, rồi xem trace đã
+sanitize. Chỉ đổi model sau khi có evaluation riêng.
 
 **Bộ nhớ dài hạn lỗi**
 → `ollama pull nomic-embed-text` và kiểm tra `EMBEDDING_MODEL`.
 
 **Chậm**
-→ Dùng model nhỏ hơn (`llama3.2:1b`) hoặc nâng RAM/GPU.
+→ Giảm context/workflow trước. Đổi sang model khác có thể giảm tải nhưng làm
+mất phạm vi run-level result hiện tại và cần evaluation lại.
 
 ---
 

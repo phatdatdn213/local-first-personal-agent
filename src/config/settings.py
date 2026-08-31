@@ -8,6 +8,9 @@ from urllib.parse import urlparse
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from src.config.model_baseline import REFERENCE_LOCAL_CHAT_MODEL
+from src.core.access_profile import AccessProfile
+
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -27,7 +30,8 @@ class Settings(BaseSettings):
     # Local-first: OpenAI phải được bật rõ ràng bằng allow_remote_llm.
     llm_provider: str = "ollama"
     openai_api_key: str = ""
-    llm_model: str = "llama3.2"
+    llm_model: str = REFERENCE_LOCAL_CHAT_MODEL
+    llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     ollama_base_url: str = "http://localhost:11434/v1"
     allow_remote_llm: bool = False
     llm_request_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
@@ -38,6 +42,14 @@ class Settings(BaseSettings):
     agent_max_steps: int = Field(default=10, ge=1, le=50)
     agent_max_tool_calls_per_turn: int = Field(default=8, ge=1, le=32)
     agent_max_input_chars: int = Field(default=20_000, ge=1_000, le=200_000)
+    tool_routing_enabled: bool = True
+    deterministic_read_transitions_enabled: bool = True
+    deterministic_response_finalization_enabled: bool = True
+    deterministic_approval_finalization_enabled: bool = True
+    deterministic_tool_argument_recovery_enabled: bool = True
+    deterministic_exact_write_approval_enabled: bool = True
+    tool_routing_max_corrections: int = Field(default=1, ge=0, le=3)
+    tool_routing_max_tool_retries: int = Field(default=1, ge=0, le=3)
     tool_result_max_chars: int = Field(default=4_000, ge=500, le=100_000)
     tool_execution_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
     agent_name: str = "TroLy"
@@ -56,6 +68,9 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     api_key: str = ""
     api_auth_required: bool = True
+    api_allowed_hosts: str = "127.0.0.1,localhost,testserver"
+    access_profile: AccessProfile = AccessProfile.LOCAL_FULL
+    remote_write_backup_snapshot_id: str = ""
     session_max_count: int = Field(default=8, ge=1, le=64)
     session_ttl_minutes: int = Field(default=30, ge=5, le=1440)
     session_max_messages: int = Field(default=50, ge=10, le=500)
@@ -88,6 +103,23 @@ class Settings(BaseSettings):
             )
         return self
 
+    @model_validator(mode="after")
+    def validate_remote_access_profile(self) -> Settings:
+        if self.access_profile is not AccessProfile.LOCAL_FULL and not self.api_auth_required:
+            raise ValueError("TAILNET access profile yêu cầu API_AUTH_REQUIRED=true.")
+        if self.access_profile in {
+            AccessProfile.TAILNET_TODO_WRITE,
+            AccessProfile.TAILNET_WORK_WRITE,
+        } and (
+            len(self.remote_write_backup_snapshot_id) != 32
+            or any(
+                character not in "0123456789abcdef"
+                for character in self.remote_write_backup_snapshot_id
+            )
+        ):
+            raise ValueError("TAILNET write profile yêu cầu verified backup snapshot ID.")
+        return self
+
     @property
     def allowed_telegram_ids(self) -> set[int]:
         if not self.telegram_allowed_user_ids.strip():
@@ -99,6 +131,14 @@ class Settings(BaseSettings):
             except ValueError:
                 continue
         return result
+
+    @property
+    def allowed_api_hosts(self) -> set[str]:
+        return {
+            item.strip().lower().rstrip(".")
+            for item in self.api_allowed_hosts.split(",")
+            if item.strip()
+        }
 
     @property
     def system_prompt_path(self) -> Path:
@@ -130,4 +170,8 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
-    return Settings()
+    """Backward-compatible entrypoint for code-owned runtime composition."""
+
+    from src.composition import load_runtime_settings
+
+    return load_runtime_settings()

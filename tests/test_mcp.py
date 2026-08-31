@@ -353,13 +353,18 @@ async def test_agent_mcp_approve_once_executes_exactly_once(tmp_path: Path):
     pending = await agent.run("read local file")
 
     assert "Cần phê duyệt" in pending
-    assert "READ_FILE_ROOTS[1]" in pending
-    assert "/approved" in pending
+    assert "Đọc tệp bằng kết nối mở rộng" in pending
     assert "report.txt" in pending
+    assert "READ_FILE_ROOTS[1]" not in pending
+    assert "/approved" not in pending
+    assert adapter.name not in pending
+    assert "privileged" not in pending
+    assert "args=" not in pending
     assert manager.connection.calls == 0
     approval = agent.pending_approvals[0]
     assert approval["scope"] == adapter.approval_scope({"path": "report.txt"})
     assert approval["allow_always"] is False
+    assert approval["presentation"]["title"] == "Đọc tệp bằng kết nối mở rộng"
     action_id = agent.pending_approvals[0]["id"]
     assert await agent.approve(action_id) == "done"
     assert manager.connection.calls == 1

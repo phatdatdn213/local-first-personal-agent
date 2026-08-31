@@ -28,6 +28,7 @@ class SessionRecord:
     created_at: float
     last_used_at: float
     active_leases: int = 0
+    delete_requested: bool = False
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,7 @@ class SessionManager:
             now = monotonic()
             records_to_close.extend(await self._prune_locked(now))
             record = self._records.get(session_id)
-            if record is None:
+            if record is None or record.delete_requested:
                 missing = True
             else:
                 missing = False
@@ -133,11 +134,17 @@ class SessionManager:
         return record
 
     async def _release(self, session_id: str) -> None:
+        record_to_close: SessionRecord | None = None
         async with self._lock:
             record = self._records.get(session_id)
             if record is not None:
                 record.active_leases = max(0, record.active_leases - 1)
-                record.last_used_at = monotonic()
+                if record.active_leases == 0 and record.delete_requested:
+                    record_to_close = self._records.pop(session_id)
+                else:
+                    record.last_used_at = monotonic()
+        if record_to_close is not None:
+            await record_to_close.agent.close()
 
     @asynccontextmanager
     async def lease(self, session_id: str) -> AsyncIterator[SessionLease]:
@@ -150,8 +157,11 @@ class SessionManager:
     async def delete(self, session_id: str) -> bool:
         async with self._lock:
             record = self._records.get(session_id)
-            if record is None or record.active_leases:
+            if record is None:
                 return False
+            if record.active_leases:
+                record.delete_requested = True
+                return True
             self._records.pop(session_id)
         await record.agent.close()
         return True

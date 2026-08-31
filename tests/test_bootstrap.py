@@ -4,7 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.core.bootstrap import _run_scheduled_agent
+from src.config.settings import Settings
+from src.core.bootstrap import _run_scheduled_agent, bootstrap
 from src.core.types import DataClassification, SessionMode
 
 
@@ -151,3 +152,61 @@ async def test_scheduled_agent_rejects_non_text_prompt_before_fork() -> None:
         )
 
     assert root.session_refs == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("scheduler_enabled", "expected_names"),
+    [
+        (
+            False,
+            {
+                "list_scheduled_tasks",
+                "cancel_scheduled_task",
+                "delete_scheduled_task",
+            },
+        ),
+        (
+            True,
+            {
+                "schedule_task",
+                "list_scheduled_tasks",
+                "cancel_scheduled_task",
+                "delete_scheduled_task",
+            },
+        ),
+    ],
+)
+async def test_bootstrap_keeps_scheduler_cleanup_available_when_execution_is_disabled(
+    tmp_path,
+    scheduler_enabled: bool,
+    expected_names: set[str],
+) -> None:
+    data_dir = tmp_path / "data"
+    settings = Settings(
+        _env_file=None,
+        data_dir=data_dir,
+        notes_dir=data_dir / "notes",
+        approval_grants_path=data_dir / "approval_grants.json",
+        scheduler_receipts_path=data_dir / "scheduler_receipts.json",
+        mcp_config_path=tmp_path / "missing-mcp-config.json",
+        rules_dir=tmp_path / "rules",
+        skills_dir=tmp_path / "skills",
+        read_file_roots=str(tmp_path),
+        scheduler_enabled=scheduler_enabled,
+        scheduler_restore_pending=False,
+    )
+
+    agent, scheduler = await bootstrap(settings)
+    try:
+        names = {tool.name for tool in agent.tools_registry.list_tools()}
+        scheduler_names = {
+            "schedule_task",
+            "list_scheduled_tasks",
+            "cancel_scheduled_task",
+            "delete_scheduled_task",
+        }
+        assert names & scheduler_names == expected_names
+    finally:
+        await scheduler.stop()
+        await agent.close()

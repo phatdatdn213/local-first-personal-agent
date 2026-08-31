@@ -4,9 +4,14 @@ from typing import Any
 
 from src.core.approval import RiskLevel
 from src.core.execution import current_execution_authorization
+from src.core.todo_request import MAX_SQLITE_ROWID
 from src.core.types import DataClassification, SessionMode, ToolResult
 from src.services.scheduler import SchedulerService
 from src.tools.base import Tool
+
+
+def _valid_task_id(value: object) -> bool:
+    return type(value) is int and 1 <= value <= MAX_SQLITE_ROWID
 
 
 class ScheduleTaskTool(Tool):
@@ -133,21 +138,68 @@ class CancelScheduledTaskTool(Tool):
                 "type": "integer",
                 "description": "ID task cần hủy",
                 "minimum": 1,
+                "maximum": MAX_SQLITE_ROWID,
             },
         },
         "required": ["task_id"],
+        "additionalProperties": False,
     }
     risk_level = RiskLevel.DESTRUCTIVE
     output_classification = DataClassification.LOCAL_ONLY
+    routing_fallback_enabled = False
 
     def __init__(self, scheduler: SchedulerService) -> None:
         self._scheduler = scheduler
 
+    def approval_scope(self, arguments: dict[str, Any]) -> str:
+        return f"scheduled-task:{arguments.get('task_id', 'invalid')}:cancel"
+
     async def execute(self, **kwargs: Any) -> ToolResult:
         task_id = kwargs.get("task_id")
-        if not task_id:
-            return ToolResult(success=False, output="", error="Thiếu task_id")
-        ok = self._scheduler.cancel(int(task_id))
+        if not _valid_task_id(task_id):
+            return ToolResult(success=False, output="", error="task_id không hợp lệ")
+        assert isinstance(task_id, int)
+        ok = self._scheduler.cancel(task_id)
         if not ok:
             return ToolResult(success=False, output="", error=f"Không tìm thấy task #{task_id}")
         return ToolResult(success=True, output=f"Đã hủy task #{task_id}")
+
+
+class DeleteScheduledTaskTool(Tool):
+    name = "delete_scheduled_task"
+    description = "Xóa vĩnh viễn lịch sử của đúng một task đã kết thúc."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "task_id": {
+                "type": "integer",
+                "description": "ID task cancelled, completed hoặc failed cần xóa",
+                "minimum": 1,
+                "maximum": MAX_SQLITE_ROWID,
+            },
+        },
+        "required": ["task_id"],
+        "additionalProperties": False,
+    }
+    risk_level = RiskLevel.DESTRUCTIVE
+    output_classification = DataClassification.LOCAL_ONLY
+    routing_fallback_enabled = False
+
+    def __init__(self, scheduler: SchedulerService) -> None:
+        self._scheduler = scheduler
+
+    def approval_scope(self, arguments: dict[str, Any]) -> str:
+        return f"scheduled-task:{arguments.get('task_id', 'invalid')}:delete"
+
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        task_id = kwargs.get("task_id")
+        if not _valid_task_id(task_id):
+            return ToolResult(success=False, output="", error="task_id không hợp lệ")
+        assert isinstance(task_id, int)
+        if not self._scheduler.delete_terminal(task_id):
+            return ToolResult(
+                success=False,
+                output="",
+                error=f"Task #{task_id} không tồn tại hoặc chưa kết thúc.",
+            )
+        return ToolResult(success=True, output=f"Đã xóa lịch sử task #{task_id}.")

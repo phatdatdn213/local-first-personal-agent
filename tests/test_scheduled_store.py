@@ -3,6 +3,8 @@
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from src.memory.store import DataStore
 
 
@@ -25,3 +27,23 @@ def test_scheduled_tasks_crud():
         cancelled = store.get_scheduled_task(task_id)
         assert cancelled is not None
         assert cancelled["status"] == "cancelled"
+
+
+@pytest.mark.parametrize("terminal_status", ("cancelled", "completed", "failed"))
+def test_scheduled_task_hard_delete_accepts_terminal_status_only(
+    tmp_path: Path,
+    terminal_status: str,
+) -> None:
+    store = DataStore(tmp_path)
+    store.initialize()
+    task_id = store.insert_scheduled_task(
+        title="Lịch sử",
+        prompt="Không được chạy lại",
+        run_at="2030-01-01T09:00:00+07:00",
+    )
+
+    assert store.delete_terminal_scheduled_task(task_id) is False
+    assert store.update_scheduled_task_status(task_id, terminal_status)
+    assert store.delete_terminal_scheduled_task(task_id) is True
+    assert store.delete_terminal_scheduled_task(task_id) is False
+    assert store.get_scheduled_task(task_id) is None

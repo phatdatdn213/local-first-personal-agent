@@ -1,0 +1,50 @@
+.disclosure-card {
+  max-width: 720px;
+}
+
+.focus-destination-heading {
+  max-width: 720px;
+}
+
+.disclosure-card > summary {
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 650;
+  list-style-position: outside;
+  min-height: 28px;
+}
+
+.disclosure-card > summary::marker {
+  color: var(--info);
+}
+
+.disclosure-card[open] > summary {
+  margin-bottom: 0.8rem;
+}
+
+.pomodoro-card {
+  background: var(--focus-card-background);
+  border-color: var(--focus-border);
+  padding-block: 1.5rem;
+}
+
+.pomodoro-timer {
+  font-size: clamp(3.75rem, 11vw, 6.5rem);
+}
+
+.todo-actions input {
+  min-height: 44px;
+}
+
+.todo-reminder-field {
+  color: var(--muted);
+  display: grid;
+  font-size: 0.72rem;
+  gap: 0.25rem;
+}
+
+.todo-actions button,
+.resource-actions button {
+  min-height: 44px;
+}

@@ -1,10 +1,12 @@
 """Tests for builtin tools."""
 
+import json
 from pathlib import Path
 
 import pytest
 
 from src.config.settings import Settings
+from src.core.approval import RiskLevel
 from src.llm.embeddings import EmbeddingProvider
 from src.memory.long_term import LongTermMemory
 from src.memory.profile import ProfileStore
@@ -38,13 +40,15 @@ def test_registry_rejects_tool_name_collision():
         registry.register(EchoTool())
 
 
-def test_default_registry_exposes_bounded_local_search(tmp_path: Path):
+@pytest.mark.asyncio
+async def test_default_registry_exposes_bounded_local_search(tmp_path: Path):
     settings = Settings(
         _env_file=None,
         data_dir=tmp_path / "data",
         notes_dir=tmp_path / "notes",
         read_file_roots=str(tmp_path),
         scheduler_enabled=False,
+        tool_result_max_chars=500,
     )
     store = DataStore(settings.data_dir)
     store.initialize()
@@ -58,3 +62,25 @@ def test_default_registry_exposes_bounded_local_search(tmp_path: Path):
 
     tool = registry.get("search_local_files")
     assert isinstance(tool, SearchLocalFilesTool)
+    for destructive_name in (
+        "delete_todo",
+        "delete_note",
+        "delete_memory",
+        "delete_calendar_event",
+    ):
+        destructive_tool = registry.get(destructive_name)
+        assert destructive_tool is not None
+        assert destructive_tool.risk_level is RiskLevel.DESTRUCTIVE
+        assert destructive_tool.routing_fallback_enabled is False
+
+    for index in range(20):
+        (tmp_path / f"match-{index:02d}.txt").write_text(
+            f"needle {'x' * 300}",
+            encoding="utf-8",
+        )
+    result = await tool.execute(query="needle", max_results=20)
+
+    assert result.success
+    assert result.truncated is True
+    assert len(result.output) <= settings.tool_result_max_chars
+    assert all(json.loads(line) for line in result.output.splitlines())

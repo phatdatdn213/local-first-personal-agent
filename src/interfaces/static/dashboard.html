@@ -4,370 +4,2420 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Trợ Lý Cá Nhân — Dashboard</title>
-  <style>
-    :root {
-      --bg: #0f1419;
-      --card: #1a2332;
-      --border: #2d3a4f;
-      --text: #e7ecf3;
-      --muted: #8b9cb3;
-      --accent: #3b82f6;
-      --green: #22c55e;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-    header {
-      padding: 1.25rem 2rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    header h1 { font-size: 1.25rem; font-weight: 600; }
-    .status { color: var(--green); font-size: 0.875rem; }
-    nav {
-      display: flex;
-      gap: 0.5rem;
-      padding: 1rem 2rem;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    nav button {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 0.5rem 1rem;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.875rem;
-    }
-    nav button.active, nav button:hover {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: white;
-    }
-    main { padding: 1.5rem 2rem; max-width: 1100px; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem;
-      margin-bottom: 0.75rem;
-    }
-    .card h3 { font-size: 0.95rem; margin-bottom: 0.35rem; }
-    .card p, .card .meta { font-size: 0.8rem; color: var(--muted); }
-    .empty { color: var(--muted); padding: 2rem; text-align: center; }
-    .chat-box {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 1rem;
-    }
-    .chat-box input {
-      flex: 1;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
-      color: var(--text);
-      font-size: 0.9rem;
-    }
-    .chat-box button {
-      background: var(--accent);
-      border: none;
-      color: white;
-      padding: 0.75rem 1.25rem;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    #chat-response {
-      margin-top: 1rem;
-      white-space: pre-wrap;
-      line-height: 1.5;
-    }
-    .api-key-row {
-      padding: 0 2rem 1rem;
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-    }
-    .api-key-row input {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.5rem 0.75rem;
-      color: var(--text);
-      width: 220px;
-      font-size: 0.8rem;
-    }
-    .api-key-row label { font-size: 0.8rem; color: var(--muted); }
-    .session-mode-row {
-      display: flex;
-      gap: 0.75rem;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .session-mode-row label, .session-mode-row span {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .session-mode-row select {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.5rem 0.75rem;
-      color: var(--text);
-    }
-    .session-mode-row select:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-    }
-  </style>
+  <script src="/static/js/appearance-bootstrap.js?v=20260817-focus-1"></script>
+  <link
+    rel="stylesheet"
+    href="/static/dashboard-ux.css?v=20260818-phase144-mobile-nav-1"
+  />
 </head>
 <body>
-  <header>
-    <h1>Trợ Lý Cá Nhân</h1>
-    <span class="status" id="status">● Online</span>
+  <header class="app-header">
+    <div class="app-brand">
+      <span class="app-mark" aria-hidden="true">TL</span>
+      <div>
+        <h1>Trợ Lý Cá Nhân</h1>
+        <p>Bộ não thứ hai, chạy trên máy của bạn</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button
+        class="action-center-trigger"
+        id="actionCenterButton"
+        type="button"
+        aria-controls="actionCenter"
+        aria-expanded="false"
+      >
+        Hành động
+        <span id="actionCenterCount" class="count-badge" hidden>0</span>
+      </button>
+      <span
+        class="status"
+        id="status"
+        role="status"
+        data-connection-state="connecting"
+      >
+        ● Đang kết nối
+      </span>
+    </div>
   </header>
-  <div class="api-key-row">
-    <label for="apiKey">API Key (nếu có):</label>
-    <input type="password" id="apiKey" placeholder="X-API-Key" />
-    <button onclick="loadAll()" style="background:var(--border);border:none;color:var(--text);padding:0.5rem 0.75rem;border-radius:8px;cursor:pointer">Tải lại</button>
-  </div>
-  <nav>
-    <button class="active" data-panel="chat">Chat</button>
-    <button data-panel="todos">Việc cần làm</button>
-    <button data-panel="calendar">Lịch</button>
-    <button data-panel="memories">Ký ức</button>
-    <button data-panel="notes">Ghi chú</button>
-    <button data-panel="scheduled">Lên lịch</button>
-    <button data-panel="profile">Hồ sơ</button>
+
+  <nav
+    id="primaryNavigation"
+    aria-label="Điều hướng dashboard"
+  >
+    <div class="nav-primary-tabs" data-dashboard-navigation>
+      <button class="active" data-panel="today" type="button">Hôm nay</button>
+      <button id="inbox-nav" data-panel="inbox" type="button">
+        Hộp nhận
+      </button>
+      <button id="todos-nav" data-panel="todos" type="button">
+        Công việc
+      </button>
+      <button id="projects-nav" data-panel="projects" type="button">
+        Mục tiêu
+      </button>
+      <button id="pomodoro-nav" data-panel="pomodoro" type="button">
+        Tập trung
+      </button>
+      <button data-panel="chat" type="button">Trợ lý</button>
+    </div>
+    <details class="nav-more" id="navMore">
+      <summary>Thêm</summary>
+      <div class="nav-more-menu" data-navigation-more-menu>
+        <div
+          class="nav-menu-group"
+          role="group"
+          aria-labelledby="knowledgeNavigationGroup"
+        >
+          <strong class="nav-menu-group-label" id="knowledgeNavigationGroup">
+            Kiến thức
+          </strong>
+          <button data-panel="knowledge-search" type="button">
+            Kiến thức &amp; Nghiên cứu
+          </button>
+        </div>
+        <div
+          class="nav-menu-group"
+          role="group"
+          aria-labelledby="planningNavigationGroup"
+        >
+          <strong class="nav-menu-group-label" id="planningNavigationGroup">
+            Lịch &amp; Ghi chú
+          </strong>
+          <button data-panel="calendar" type="button">Lịch &amp; nhắc</button>
+          <button data-panel="notes" type="button">Ghi chú &amp; ý tưởng</button>
+          <button
+            id="morning-briefings-nav"
+            data-panel="morning-briefings"
+            type="button"
+          >
+            Bản tin sáng
+          </button>
+        </div>
+        <div
+          class="nav-menu-group"
+          role="group"
+          aria-labelledby="reviewNavigationGroup"
+        >
+          <strong class="nav-menu-group-label" id="reviewNavigationGroup">
+            Review
+          </strong>
+          <button data-panel="cloud-handoff" type="button">
+            Chuyên gia &amp; Review
+          </button>
+        </div>
+        <div
+          class="nav-menu-group"
+          role="group"
+          aria-labelledby="settingsNavigationGroup"
+        >
+          <strong class="nav-menu-group-label" id="settingsNavigationGroup">
+            Cài đặt
+          </strong>
+          <button data-panel="memories" type="button">Ký ức</button>
+          <button data-panel="profile" type="button">Cài đặt &amp; Hồ sơ</button>
+        </div>
+      </div>
+    </details>
   </nav>
+
+  <section
+    id="connectionRecovery"
+    class="connection-recovery"
+    role="region"
+    aria-label="Khôi phục kết nối dashboard"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden
+  ></section>
+
   <main>
-    <section id="chat" class="panel active">
+    <section id="today" class="panel active">
+      <div class="today-heading">
+        <div>
+          <p class="eyebrow">Tổng quan trong ngày</p>
+          <h2>Hôm nay</h2>
+          <p class="meta" id="todayDate"></p>
+        </div>
+        <span class="last-updated" id="dashboardUpdatedAt">
+          Đang tải dữ liệu trên máy…
+        </span>
+      </div>
+      <div class="today-cockpit" data-today-cockpit>
+        <section class="card today-priority-card" aria-labelledby="todayPriorityHeading">
+          <div class="card-heading-row">
+            <div>
+              <span class="card-kicker">Ưu tiên do bạn chọn</span>
+              <h3 id="todayPriorityHeading">Kế hoạch ngày</h3>
+            </div>
+            <button
+              class="text-button"
+              data-open-panel="todos"
+              type="button"
+            >
+              Mở Công việc
+            </button>
+          </div>
+          <label for="todayPriorityTodo">Việc quan trọng nhất</label>
+          <select id="todayPriorityTodo">
+            <option value="">Tự chọn một việc ưu tiên</option>
+          </select>
+          <p class="meta" id="todayPriorityHint">
+            Tổng quan hôm nay không tự chọn ưu tiên.
+          </p>
+          <div class="today-plan-summary" id="todayPlanSummary">
+            <p class="meta">Chưa chọn việc ưu tiên.</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="todayProjectHeading">
+          <div class="card-heading-row">
+            <div>
+              <span class="card-kicker">Bối cảnh thực thi</span>
+              <h3 id="todayProjectHeading">Mục tiêu và cột mốc</h3>
+            </div>
+            <button
+              class="text-button"
+              data-open-panel="projects"
+              type="button"
+            >
+              Mở Mục tiêu
+            </button>
+          </div>
+          <div id="todayRelatedProjects">
+            <p class="meta">Chưa chọn việc ưu tiên.</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="todayCalendarHeading">
+          <span class="card-kicker">Lịch kế tiếp</span>
+          <h3 id="todayCalendarHeading">Mốc thời gian gần nhất</h3>
+          <div id="todayCockpitNextEvent">
+            <p class="meta">Đang đọc lịch trên máy…</p>
+          </div>
+          <button
+            class="button button-secondary"
+            data-open-panel="calendar"
+            type="button"
+          >
+            Xem lịch
+          </button>
+        </section>
+
+        <section class="card today-focus-card" aria-labelledby="todayFocusHeading">
+          <span class="card-kicker">Tập trung hiện tại</span>
+          <h3 id="todayFocusHeading">Mục tiêu &amp; phiên</h3>
+          <div class="today-focus-metrics">
+            <p id="todayDailyTarget">Mục tiêu hôm nay: đang tải…</p>
+            <p id="todayFocusTarget">Đang đọc kế hoạch tập trung trên máy…</p>
+            <p id="todayFocusSessions">Đang đọc lịch sử tập trung…</p>
+            <p id="todayFocusState">Đang đọc trạng thái Pomodoro…</p>
+            <p class="meta" id="todayFocusTodo"></p>
+          </div>
+          <button class="button" data-open-panel="pomodoro" type="button">
+            Mở Tập trung
+          </button>
+        </section>
+        <p class="meta today-cockpit-status" id="todayCockpitStatus" role="status">
+          Tổng quan chỉ đọc dữ liệu trên máy; mọi thay đổi tiếp tục ở màn hình gốc.
+        </p>
+      </div>
+    </section>
+
+    <section id="chat" class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Trò chuyện</p>
+          <h2>Làm việc với trợ lý</h2>
+        </div>
+      </div>
       <div class="session-mode-row">
         <label for="sessionMode">Chế độ phiên:</label>
         <select id="sessionMode">
-          <option value="local_assistant" selected>Trợ lý local (local-only)</option>
-          <option value="public_research">Research public (không dùng dữ liệu nhạy cảm)</option>
+          <option value="local_assistant" selected>
+            Trợ lý trên máy — Chỉ xử lý trên máy
+          </option>
+          <option value="public_research">
+            Nghiên cứu thông tin công khai (không dùng dữ liệu nhạy cảm)
+          </option>
         </select>
-        <span id="sessionModeHint">Chế độ được khóa sau tin nhắn đầu tiên.</span>
+        <span id="sessionModeHint">
+          Chế độ được khóa sau tin nhắn đầu tiên.
+        </span>
       </div>
+      <details class="technical-details">
+        <summary>Chi tiết kỹ thuật</summary>
+        <p class="meta">
+          Chế độ local-only không tự chuyển sang Cloud khi xử lý trên máy gặp lỗi.
+        </p>
+      </details>
+      <section
+        class="empty guided-empty-state"
+        id="chatEmptyState"
+        data-guided-empty-state="assistant"
+        aria-labelledby="chatEmptyTitle"
+      >
+        <strong class="guided-empty-title" id="chatEmptyTitle">
+          Bạn có thể bắt đầu bằng một câu hỏi hoặc yêu cầu đơn giản.
+        </strong>
+        <p>Ví dụ:</p>
+        <ul class="guided-empty-examples">
+          <li>Giúp tôi sắp xếp việc cần làm hôm nay.</li>
+          <li>Nhắc tôi chuẩn bị cho cuộc hẹn tiếp theo.</li>
+          <li>Tóm tắt các mục tiêu tôi đang thực hiện.</li>
+        </ul>
+        <button class="button" id="chatEmptyAction" type="button">
+          Nhập yêu cầu đầu tiên
+        </button>
+      </section>
       <div class="chat-box">
-        <input id="chatInput" placeholder="Nhắn với trợ lý..." onkeydown="if(event.key==='Enter')sendChat()" />
-        <button onclick="sendChat()">Gửi</button>
-        <button onclick="newSession()" style="background:var(--border)">Phiên mới</button>
+        <label class="visually-hidden" for="chatInput">
+          Nội dung muốn gửi cho trợ lý
+        </label>
+        <input
+          id="chatInput"
+          data-speech-input="true"
+          placeholder="Nhắn với trợ lý..."
+          autocomplete="off"
+        />
+        <button class="button" id="sendChatButton" type="button">Gửi</button>
+        <button
+          class="button button-secondary"
+          id="newSessionButton"
+          type="button"
+        >
+          Phiên mới
+        </button>
       </div>
-      <div id="chat-response"></div>
-      <div id="approval-list"></div>
+      <div id="chat-response" role="status" aria-live="polite"></div>
     </section>
-    <section id="todos" class="panel"><div id="todos-list"></div></section>
-    <section id="calendar" class="panel"><div id="calendar-list"></div></section>
-    <section id="memories" class="panel"><div id="memories-list"></div></section>
-    <section id="notes" class="panel"><div id="notes-list"></div></section>
-    <section id="scheduled" class="panel"><div id="scheduled-list"></div></section>
-    <section id="profile" class="panel"><div id="profile-content"></div></section>
+
+    <section id="cloud-handoff" class="panel">
+      <div class="panel-heading cloud-handoff-heading">
+        <div>
+          <p class="eyebrow">Không gian AI chuyên gia</p>
+          <h2>Không gian AI chuyên gia</h2>
+          <p class="meta">
+            Xử lý trên máy, AI thủ công và Cloud là ba cách riêng biệt. Trợ lý
+            chỉ dùng đúng cách bạn chọn; lỗi trên máy không tự chuyển sang Cloud.
+          </p>
+        </div>
+        <button
+          class="button button-secondary"
+          id="refreshCloudStatusButton"
+          type="button"
+        >
+          Kiểm tra trạng thái
+        </button>
+      </div>
+
+      <div
+        class="cloud-status-grid"
+        aria-label="Trạng thái các cách xử lý của specialist"
+      >
+        <article
+          class="card cloud-status-card"
+          id="specialistLocalChannel"
+          data-specialist-channel="local"
+        >
+          <span class="card-kicker">Local — mô hình trên máy</span>
+          <strong id="localLlmStatus">Đang kiểm tra…</strong>
+          <p class="meta">
+            Dữ liệu ở lại trên máy. Chỉ công việc đã được hệ thống cho phép mới
+            dùng cách này.
+          </p>
+        </article>
+        <article
+          class="card cloud-status-card"
+          id="specialistManualChannel"
+          data-specialist-channel="manual"
+        >
+          <span class="card-kicker">AI thủ công</span>
+          <strong id="manualCloudStatus">Đang kiểm tra…</strong>
+          <p class="meta">
+            Trợ lý chuẩn bị yêu cầu; bạn tự quyết định lúc nào sao chép và gửi.
+          </p>
+        </article>
+        <article
+          class="card cloud-status-card"
+          id="specialistCloudChannel"
+          data-specialist-channel="cloud"
+        >
+          <span class="card-kicker">Cloud — dịch vụ bên ngoài</span>
+          <strong id="apiCloudStatus">Đang kiểm tra…</strong>
+          <p class="meta">
+            Cloud vẫn bị khóa. Chỉ mở khi có đầu nối thật và cách dùng mã truy
+            cập an toàn.
+          </p>
+        </article>
+      </div>
+      <p
+        class="cloud-workflow-status"
+        id="specialistWorkspaceStatus"
+        role="status"
+        aria-live="polite"
+      >
+        Đang kiểm tra các cách xử lý…
+      </p>
+      <p
+        class="cloud-workflow-status"
+        id="cloudWorkflowStatus"
+        role="status"
+        aria-live="polite"
+      ></p>
+
+      <div class="cloud-handoff-grid">
+        <form class="card cloud-request-card" id="cloudHandoffForm">
+          <div class="resource-panel-heading">
+            <h3>Tạo yêu cầu mới</h3>
+            <p class="meta" id="cloudRequestPrivacyNotice">
+              Chỉ nhập dữ liệu công khai. Không đưa tệp công ty, dữ liệu khách
+              hàng, mật khẩu, mã kết nối hoặc đường dẫn tệp trên máy vào đây.
+            </p>
+          </div>
+          <label for="cloudWorkflow">Loại công việc</label>
+          <select id="cloudWorkflow" required>
+            <option value="public_research">Nghiên cứu thông tin công khai</option>
+            <option value="learning_plan">
+              Người hướng dẫn — lập lộ trình học/nghiên cứu
+            </option>
+            <option value="language_practice">Huấn luyện ngoại ngữ</option>
+            <option value="email_draft">Soạn bản nháp email công khai</option>
+          </select>
+
+          <fieldset
+            class="cloud-execution-channel-fields"
+            id="cloudExecutionChannelFields"
+            hidden
+          >
+            <legend>Cách xử lý</legend>
+            <label for="cloudExecutionChannel">Chọn nơi AI xử lý</label>
+            <select id="cloudExecutionChannel">
+              <option value="local" selected>
+                Local — xử lý trên máy
+              </option>
+              <option value="manual">Thủ công — sao chép và dán kết quả</option>
+              <option value="cloud">Cloud — gửi tới dịch vụ bên ngoài</option>
+            </select>
+            <p class="meta" id="cloudExecutionChannelHelp">
+              Nội dung được xử lý trên máy và không tự động gửi ra ngoài. Nếu
+              xử lý lỗi, hệ thống không tự chuyển sang Cloud.
+            </p>
+          </fieldset>
+
+          <div
+            class="cloud-workflow-fields"
+            id="cloudResearchFields"
+            data-workflow="public_research"
+          >
+            <fieldset
+              class="research-form-section"
+              aria-describedby="researchFormHelp"
+            >
+              <legend>Thiết kế yêu cầu nghiên cứu</legend>
+              <p class="meta" id="researchFormHelp">
+                Research tìm và kiểm chứng thông tin công khai có nguồn. Nếu
+                cần chia thành lộ trình thực hiện, hãy chọn Người hướng dẫn.
+              </p>
+              <div
+                class="research-form-fields"
+                id="researchCommonFields"
+              ></div>
+            </fieldset>
+
+            <fieldset
+              class="research-form-section research-intent-section"
+              aria-describedby="researchIntentDescription"
+            >
+              <legend>Câu hỏi phù hợp mục đích</legend>
+              <p class="meta" id="researchIntentDescription">
+                Chọn mục đích nghiên cứu để xem các câu hỏi phù hợp.
+              </p>
+              <div
+                class="research-form-fields"
+                id="researchIntentFields"
+              ></div>
+            </fieldset>
+
+            <details
+              class="research-advanced-fields"
+              id="researchAdvancedFields"
+            >
+              <summary>Tùy chọn nâng cao</summary>
+              <p class="meta">
+                Có thể bỏ qua nếu bạn chưa có yêu cầu cụ thể về nguồn hoặc
+                cách thực hiện.
+              </p>
+              <div
+                class="research-form-fields"
+                id="researchAdvancedFieldList"
+              ></div>
+            </details>
+
+            <p
+              class="research-dynamic-fields-status"
+              id="researchDynamicFieldsStatus"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </div>
+
+          <div
+            class="cloud-workflow-fields"
+            id="cloudLanguageCoachFields"
+            data-workflow="language_practice"
+            hidden
+          >
+            <fieldset
+              class="research-form-section"
+              aria-describedby="languageCoachHelp"
+            >
+              <legend>Thiết kế một lượt luyện ngoại ngữ</legend>
+              <p class="meta" id="languageCoachHelp">
+                Mỗi yêu cầu là một lượt luyện tập độc lập. Bản v1 chỉ hỗ trợ
+                English. Nội dung nói được chuyển thành chữ chỉ là transcript;
+                Coach không dùng transcript để chấm phát âm.
+              </p>
+              <div class="research-form-fields">
+                <div class="research-form-field">
+                  <label for="languageCoachTargetLanguage">
+                    Ngoại ngữ luyện tập
+                  </label>
+                  <select id="languageCoachTargetLanguage" required></select>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="languageCoachProficiencyLevel">
+                    Trình độ <span id="languageCoachLevelFramework"></span>
+                  </label>
+                  <select id="languageCoachProficiencyLevel" required></select>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="languageCoachMode">Chế độ luyện tập</label>
+                  <select id="languageCoachMode" required>
+                    <option value="free_conversation">Hội thoại tự do</option>
+                    <option value="role_play">Đóng vai tình huống</option>
+                    <option value="grammar_focus">Tập trung ngữ pháp</option>
+                    <option value="guided_practice">Luyện có hướng dẫn</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="languageCoachCorrectionStyle">Mức sửa lỗi</label>
+                  <select id="languageCoachCorrectionStyle" required>
+                    <option value="light">Nhẹ — chỉ lỗi ảnh hưởng ý nghĩa</option>
+                    <option value="balanced" selected>
+                      Cân bằng — sửa lỗi quan trọng
+                    </option>
+                    <option value="detailed">Chi tiết — giải thích quy tắc</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="languageCoachTopic">Chủ đề hoặc tình huống</label>
+                  <textarea
+                    id="languageCoachTopic"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="300"
+                    required
+                    placeholder="Ví dụ: Gọi món trong nhà hàng"
+                  ></textarea>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="languageCoachLearnerInput">
+                    Câu bạn muốn Coach phản hồi hoặc sửa
+                    <span class="meta">
+                      (không bắt buộc, trừ chế độ ngữ pháp)
+                    </span>
+                  </label>
+                  <textarea
+                    id="languageCoachLearnerInput"
+                    data-speech-input="true"
+                    rows="4"
+                    maxlength="600"
+                    placeholder="Viết hoặc nói câu trả lời của bạn…"
+                  ></textarea>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="languageCoachExplanationLanguage">
+                    Ngôn ngữ giải thích
+                  </label>
+                  <select id="languageCoachExplanationLanguage" required>
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">English</option>
+                    <option value="bilingual">Song ngữ Việt - Anh</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="languageCoachReplyLength">Độ dài phản hồi</label>
+                  <select id="languageCoachReplyLength" required>
+                    <option value="short">Ngắn</option>
+                    <option value="medium" selected>Vừa phải</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="languageCoachContext">
+                    Bối cảnh thêm
+                    <span class="meta">(không bắt buộc)</span>
+                  </label>
+                  <textarea
+                    id="languageCoachContext"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="Ví dụ: Chuẩn bị đi du lịch, muốn dùng cách nói lịch sự"
+                  ></textarea>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="languageCoachExtraRequirements">
+                    Yêu cầu bổ sung
+                    <span class="meta">
+                      (mỗi dòng một yêu cầu, tối đa 2 dòng)
+                    </span>
+                  </label>
+                  <textarea
+                    id="languageCoachExtraRequirements"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="601"
+                    placeholder="Ví dụ: Luôn cho một cách diễn đạt tự nhiên hơn"
+                  ></textarea>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <div
+            class="cloud-workflow-fields"
+            id="cloudMentorFields"
+            data-workflow="learning_plan"
+            hidden
+          >
+            <fieldset
+              class="research-form-section"
+              aria-describedby="mentorPlanHelp"
+            >
+              <legend>Thiết kế lộ trình cùng người hướng dẫn</legend>
+              <p class="meta" id="mentorPlanHelp">
+                Mentor tạo một kế hoạch độc lập, có nhịp thực hiện, từng giai
+                đoạn và phiên đầu tiên. Mentor không tự nghiên cứu web, tạo
+                Todo hoặc thay đổi dữ liệu trên máy.
+              </p>
+              <div class="research-form-fields">
+                <div class="research-form-field">
+                  <label for="mentorPlanType">Loại kế hoạch</label>
+                  <select id="mentorPlanType" required>
+                    <option value="learning">Học để hiểu và áp dụng</option>
+                    <option value="research">Nghiên cứu có hệ thống</option>
+                    <option value="learning_and_research">
+                      Kết hợp học và nghiên cứu
+                    </option>
+                  </select>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="mentorCurrentLevel">Trình độ hiện tại</label>
+                  <select id="mentorCurrentLevel" required>
+                    <option value="new">Mới bắt đầu</option>
+                    <option value="basic">Biết kiến thức cơ bản</option>
+                    <option value="intermediate">Đã có kinh nghiệm</option>
+                    <option value="advanced">Muốn đào sâu nâng cao</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="mentorTopic">Bạn muốn tìm hiểu gì?</label>
+                  <textarea
+                    id="mentorTopic"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="300"
+                    required
+                    placeholder="Ví dụ: Nền tảng phân tích dữ liệu với Python"
+                  ></textarea>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="mentorDesiredOutcome">
+                    Sau lộ trình, bạn muốn làm được gì?
+                  </label>
+                  <textarea
+                    id="mentorDesiredOutcome"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="500"
+                    required
+                    placeholder="Mô tả năng lực hoặc sản phẩm có thể kiểm chứng…"
+                  ></textarea>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="mentorWeeks">Số tuần</label>
+                  <input
+                    id="mentorWeeks"
+                    type="number"
+                    min="1"
+                    max="52"
+                    step="1"
+                    value="8"
+                    required
+                  />
+                </div>
+
+                <div class="research-form-field">
+                  <label for="mentorSessionsPerWeek">Số phiên mỗi tuần</label>
+                  <input
+                    id="mentorSessionsPerWeek"
+                    type="number"
+                    min="1"
+                    max="14"
+                    step="1"
+                    value="3"
+                    required
+                  />
+                </div>
+
+                <div class="research-form-field">
+                  <label for="mentorMinutesPerSession">Phút mỗi phiên</label>
+                  <input
+                    id="mentorMinutesPerSession"
+                    type="number"
+                    min="10"
+                    max="240"
+                    step="5"
+                    value="30"
+                    required
+                  />
+                </div>
+
+                <div class="research-form-field">
+                  <label for="mentorApproach">Cách học hoặc nghiên cứu</label>
+                  <select id="mentorApproach" required>
+                    <option value="balanced">Kết hợp cân bằng</option>
+                    <option value="guided">Hướng dẫn từng bước</option>
+                    <option value="exercises">Ưu tiên bài tập</option>
+                    <option value="project">Học qua dự án</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field">
+                  <label for="mentorLanguage">Ngôn ngữ kế hoạch</label>
+                  <select id="mentorLanguage" required>
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">Tiếng Anh</option>
+                    <option value="bilingual">Song ngữ Việt - Anh</option>
+                  </select>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="mentorBackground">
+                    Kiến thức hoặc trải nghiệm nền
+                    <span class="meta">(không bắt buộc)</span>
+                  </label>
+                  <textarea
+                    id="mentorBackground"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="Những gì bạn đã học, đã thử hoặc đang vướng…"
+                  ></textarea>
+                </div>
+
+                <div class="research-form-field" data-wide="true">
+                  <label for="mentorExtraRequirements">
+                    Yêu cầu bổ sung
+                    <span class="meta">
+                      (mỗi dòng một yêu cầu, tối đa 3 dòng)
+                    </span>
+                  </label>
+                  <textarea
+                    id="mentorExtraRequirements"
+                    data-speech-input="true"
+                    rows="3"
+                    maxlength="902"
+                    placeholder="Ví dụ: Mỗi giai đoạn phải có một sản phẩm nhỏ"
+                  ></textarea>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <div
+            class="cloud-workflow-fields"
+            id="cloudRecipientFields"
+            data-workflow="email"
+            hidden
+          >
+            <label for="cloudRecipient">Người nhận bản nháp email</label>
+            <input
+              id="cloudRecipient"
+              data-speech-input="true"
+              type="text"
+              maxlength="300"
+              autocomplete="off"
+              placeholder="Ví dụ: Anh Minh — quản lý dự án"
+            />
+            <p class="meta">
+              Chỉ dùng tên, vai trò hoặc địa chỉ công khai; không nhập dữ liệu
+              khách hàng hay danh bạ nội bộ.
+            </p>
+          </div>
+
+          <div
+            class="cloud-workflow-fields"
+            id="cloudEmailFields"
+            data-workflow="email_draft"
+            hidden
+          >
+            <label for="cloudObjective">Bạn cần soạn email về việc gì?</label>
+            <textarea
+              id="cloudObjective"
+              data-speech-input="true"
+              rows="5"
+              maxlength="1200"
+              placeholder="Mô tả mục tiêu và nội dung bản nháp…"
+            ></textarea>
+
+            <label for="cloudConstraints">
+              Yêu cầu bổ sung
+              <span class="meta">(mỗi dòng một yêu cầu, tối đa 8 dòng)</span>
+            </label>
+            <textarea
+              id="cloudConstraints"
+              data-speech-input="true"
+              rows="4"
+              placeholder="Ví dụ: Giọng điệu lịch sự và ngắn gọn"
+            ></textarea>
+          </div>
+
+          <label
+            class="cloud-public-confirmation"
+            id="cloudPublicConfirmationRow"
+            for="cloudPublicConfirmation"
+          >
+            <input id="cloudPublicConfirmation" type="checkbox" />
+            <span>
+              Tôi xác nhận nội dung trên là dữ liệu công khai, không chứa file
+              công ty, dữ liệu khách hàng hoặc thông tin bí mật.
+            </span>
+          </label>
+
+          <div class="cloud-actions">
+            <button
+              class="button"
+              id="prepareCloudPromptButton"
+              type="submit"
+              disabled
+            >
+              Chuẩn bị yêu cầu
+            </button>
+            <button
+              class="button button-secondary"
+              id="newCloudHandoffButton"
+              type="button"
+            >
+              Yêu cầu mới
+            </button>
+          </div>
+        </form>
+
+        <div class="cloud-workspace">
+          <article class="card" id="cloudPromptCard" hidden>
+            <div class="card-heading-row">
+              <div>
+                <span class="card-kicker" id="cloudPromptStepLabel">Bước 1</span>
+                <h3>Xem lại yêu cầu gửi sang AI</h3>
+              </div>
+              <button
+                class="button button-secondary"
+                id="copyCloudPromptButton"
+                type="button"
+                disabled
+              >
+                Sao chép yêu cầu đầy đủ
+              </button>
+            </div>
+            <p class="meta">
+              Đây là nội dung công khai sẽ rời khỏi máy. Hãy đọc lại trước khi
+              sao chép; bạn vẫn là người quyết định có gửi hay không.
+            </p>
+            <p class="meta" id="cloudExecutionProgress"></p>
+            <div
+              class="cloud-prompt-preview"
+              id="cloudPromptPreview"
+              aria-label="Bản xem trước nội dung gửi sang AI"
+            ></div>
+            <p class="cloud-copy-explanation">
+              Bản xem trước trên không phải toàn bộ yêu cầu. Nút sao chép sẽ
+              lấy cả nội dung này và phần hướng dẫn định dạng cần thiết để
+              Orchestrator kiểm tra kết quả.
+            </p>
+            <details
+              class="cloud-technical-contract"
+              id="cloudTechnicalContract"
+            >
+              <summary>Nội dung đầy đủ được sao chép</summary>
+              <p class="meta">
+                Phần này dành cho AI và Orchestrator. Không chỉnh sửa nếu
+                bạn muốn kết quả được nhận lại chính xác.
+              </p>
+              <label class="visually-hidden" for="cloudPromptOutput">
+                Toàn bộ yêu cầu dành cho AI
+              </label>
+              <textarea
+                id="cloudPromptOutput"
+                data-speech-input="off"
+                class="cloud-prompt-output"
+                rows="10"
+                readonly
+              ></textarea>
+            </details>
+          </article>
+
+          <article class="card" id="cloudResultInputCard" hidden>
+            <span class="card-kicker" id="cloudResultStepLabel">Bước 2</span>
+            <h3>Đưa kết quả trở lại Orchestrator</h3>
+            <p class="meta">
+              Dán nguyên JSON AI trả về, bắt đầu bằng { và kết thúc bằng }.
+              Không dán dấu ```json hoặc lời giải thích bên ngoài.
+            </p>
+            <label class="visually-hidden" for="cloudResultInput">
+              JSON kết quả từ AI
+            </label>
+            <textarea
+              id="cloudResultInput"
+              data-speech-input="off"
+              rows="10"
+              maxlength="131072"
+              placeholder='Dán JSON bắt đầu bằng { và kết thúc bằng }'
+            ></textarea>
+            <div class="cloud-actions">
+              <button class="button" id="submitCloudResultButton" type="button">
+                Kiểm tra kết quả và tiếp tục
+              </button>
+            </div>
+          </article>
+
+          <article class="card cloud-result-card" id="cloudResultCard" hidden>
+            <span class="card-kicker">Hoàn tất</span>
+            <h3 id="cloudResultHeading" tabindex="-1">
+              Kết quả đã được kiểm tra
+            </h3>
+            <div id="cloudResultContent"></div>
+          </article>
+        </div>
+      </div>
+
+      <section
+        class="card handoff-review-center"
+        aria-labelledby="handoffReviewHeading"
+      >
+        <div class="handoff-review-heading">
+          <div>
+            <span class="card-kicker">Lifecycle &amp; operator outcome</span>
+            <h3 id="handoffReviewHeading">Handoff &amp; Review Center</h3>
+            <p class="meta">
+              Theo dõi current specialist lifecycle. NEEDS_REVIEW luôn nêu rõ
+              outcome: không tự retry; đóng record và tạo yêu cầu mới nếu cần.
+              Khu vực này không hiển thị prompt, kết quả thô hoặc secret.
+            </p>
+          </div>
+          <div class="handoff-review-controls">
+            <label for="handoffReviewState">
+              Trạng thái
+              <select id="handoffReviewState">
+                <option value="">Tất cả</option>
+                <option value="needs_review">NEEDS_REVIEW</option>
+                <option value="waiting_for_user">Chờ bạn</option>
+                <option value="failed">Thất bại</option>
+                <option value="completed">Hoàn tất</option>
+                <option value="submitting">Đang xử lý</option>
+                <option value="api_ready">Sẵn sàng API</option>
+                <option value="claimed">Đã nhận</option>
+                <option value="staged">Đã tạo</option>
+              </select>
+            </label>
+            <button
+              class="button button-secondary"
+              id="handoffReviewRefresh"
+              type="button"
+            >
+              Làm mới
+            </button>
+          </div>
+        </div>
+        <p
+          class="cloud-workflow-status"
+          id="handoffReviewStatus"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div class="handoff-review-layout">
+          <div>
+            <div id="handoffReviewList"></div>
+            <nav
+              class="handoff-review-pagination"
+              aria-label="Phân trang specialist lifecycle"
+            >
+              <button
+                class="button button-secondary"
+                id="handoffReviewPrev"
+                type="button"
+              >
+                Trang trước
+              </button>
+              <span class="meta" id="handoffReviewPage"></span>
+              <button
+                class="button button-secondary"
+                id="handoffReviewNext"
+                type="button"
+              >
+                Trang sau
+              </button>
+            </nav>
+          </div>
+          <div>
+            <article
+              class="handoff-review-detail"
+              id="handoffReviewDetail"
+              tabindex="-1"
+              hidden
+            ></article>
+            <button
+              class="button button-secondary"
+              id="handoffReviewCloseDetail"
+              type="button"
+              hidden
+            >
+              Đóng chi tiết
+            </button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="todos" class="panel" data-feature-mount="tasks"></section>
+
+    <section id="inbox" class="panel" data-feature-mount="inbox"></section>
+
+    <section id="projects" class="panel" data-feature-mount="projects">
+      <div class="panel-heading projects-heading">
+        <div>
+          <p class="eyebrow">Mục tiêu và cột mốc</p>
+          <h2>Mục tiêu và tiến độ</h2>
+          <p class="meta">
+            Mọi thao tác tạo, sửa, đổi trạng thái hoặc liên kết việc đều cho
+            bạn xem trước. Dữ liệu chỉ thay đổi sau khi bạn duyệt trong mục Hành động.
+          </p>
+        </div>
+        <button class="button button-secondary" id="refreshProjectsButton" type="button">
+          Làm mới
+        </button>
+      </div>
+      <p id="projectsStatus" class="meta" role="status" aria-live="polite">
+        Đang kiểm tra dữ liệu Mục tiêu…
+      </p>
+
+      <div class="projects-layout">
+        <aside class="card projects-list-card" aria-labelledby="projectsListHeading">
+          <div class="resource-panel-heading">
+            <h3 id="projectsListHeading">Danh sách mục tiêu</h3>
+            <label for="projectStatusFilter">
+              Trạng thái
+              <select id="projectStatusFilter">
+                <option value="">Tất cả</option>
+                <option value="active">Đang thực hiện</option>
+                <option value="paused">Tạm dừng</option>
+                <option value="completed">Hoàn thành</option>
+                <option value="archived">Lưu trữ</option>
+              </select>
+            </label>
+          </div>
+          <div id="projectsList"></div>
+          <nav class="projects-pagination" aria-label="Phân trang mục tiêu">
+            <button class="button button-secondary" id="projectsPreviousButton" type="button">
+              Trang trước
+            </button>
+            <span class="meta" id="projectsPageStatus">Mục 0–0</span>
+            <button class="button button-secondary" id="projectsNextButton" type="button">
+              Trang sau
+            </button>
+          </nav>
+        </aside>
+
+        <div class="projects-workspace">
+          <form class="card project-form" id="createProjectForm">
+            <div class="resource-panel-heading">
+              <h3>Tạo mục tiêu</h3>
+              <span class="meta">Trạng thái ban đầu: Đang thực hiện</span>
+            </div>
+            <label for="createProjectTitle">Tiêu đề</label>
+            <input id="createProjectTitle" maxlength="180" required />
+            <label for="createProjectGoal">Kết quả mong muốn</label>
+            <textarea id="createProjectGoal" rows="3" maxlength="1200" required></textarea>
+            <label for="createProjectDescription">Mô tả</label>
+            <textarea id="createProjectDescription" rows="3" maxlength="4000"></textarea>
+            <label for="createProjectDue">Hạn (không bắt buộc)</label>
+            <input id="createProjectDue" type="date" />
+            <button class="button" type="submit">Xem trước và xin duyệt</button>
+          </form>
+
+          <article class="card project-detail" id="projectDetail" hidden>
+            <div class="resource-panel-heading">
+              <div>
+                <span class="card-kicker" id="projectDetailStatus"></span>
+                <h3 id="projectDetailTitle"></h3>
+                <p class="meta" id="projectDetailGoal"></p>
+              </div>
+            </div>
+            <p id="projectDetailDescription"></p>
+            <p class="meta" id="projectDetailDates"></p>
+            <div class="project-progress" id="projectProgress"></div>
+            <div class="project-status-actions" id="projectStatusActions"></div>
+
+            <details class="project-edit-details">
+              <summary>Sửa nội dung mục tiêu</summary>
+              <form class="project-form" id="updateProjectForm">
+                <label for="updateProjectTitle">Tiêu đề</label>
+                <input id="updateProjectTitle" maxlength="180" required />
+                <label for="updateProjectGoal">Kết quả mong muốn</label>
+                <textarea id="updateProjectGoal" rows="3" maxlength="1200" required></textarea>
+                <label for="updateProjectDescription">Mô tả</label>
+                <textarea id="updateProjectDescription" rows="3" maxlength="4000"></textarea>
+                <label for="updateProjectDue">Hạn (không bắt buộc)</label>
+                <input id="updateProjectDue" type="date" />
+                <button class="button" type="submit">Xem trước bản cập nhật</button>
+              </form>
+            </details>
+
+            <section class="project-subsection" aria-labelledby="milestoneHeading">
+              <h4 id="milestoneHeading">Cột mốc</h4>
+              <div id="projectMilestoneList"></div>
+              <form class="project-inline-form" id="createMilestoneForm">
+                <label for="milestoneTitle">Tiêu đề cột mốc</label>
+                <input id="milestoneTitle" maxlength="180" required />
+                <label for="milestoneSequence">Thứ tự</label>
+                <input id="milestoneSequence" type="number" min="1" max="10000" required />
+                <label for="milestoneDue">Hạn</label>
+                <input id="milestoneDue" type="date" />
+                <button class="button button-secondary" type="submit">Đề xuất cột mốc</button>
+              </form>
+            </section>
+
+            <section class="project-subsection" aria-labelledby="projectTodoHeading">
+              <h4 id="projectTodoHeading">Việc liên quan</h4>
+              <div id="projectTodoList"></div>
+              <form class="project-inline-form" id="linkProjectTodoForm">
+                <label for="projectTodoSelect">Việc hiện có</label>
+                <select id="projectTodoSelect" required></select>
+                <label for="projectMilestoneSelect">Cột mốc</label>
+                <select id="projectMilestoneSelect"></select>
+                <button class="button button-secondary" type="submit">Đề xuất liên kết</button>
+              </form>
+            </section>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="pomodoro"
+      class="panel"
+      data-feature-mount="focus"
+      aria-labelledby="focusDestinationHeading"
+    >
+      <div class="panel-heading focus-destination-heading">
+        <div>
+          <h2 id="focusDestinationHeading">Tập trung</h2>
+          <p>Bộ hẹn giờ Pomodoro, mục tiêu phiên và kế hoạch tập trung trong một nơi.</p>
+        </div>
+      </div>
+      <div class="card pomodoro-card">
+        <p class="pomodoro-mode" id="pomodoroModeLabel">Tập trung</p>
+        <time
+          class="pomodoro-timer"
+          id="pomodoroTimer"
+          role="timer"
+          datetime="PT1500S"
+        >
+          25:00
+        </time>
+        <progress
+          class="pomodoro-progress"
+          id="pomodoroProgress"
+          aria-label="Tiến độ phiên Pomodoro hiện tại"
+          max="1500"
+          value="0"
+        ></progress>
+        <p class="meta" id="pomodoroCycleCount">
+          Hôm nay đã hoàn thành 0 phiên tập trung · nghỉ dài mỗi 4 phiên
+        </p>
+        <div class="pomodoro-actions">
+          <button class="button" id="pomodoroStartPauseButton" type="button">
+            Bắt đầu
+          </button>
+          <button
+            class="button button-secondary"
+            id="pomodoroResetButton"
+            type="button"
+          >
+            Dừng &amp; đặt lại
+          </button>
+          <button
+            class="button button-secondary"
+            id="pomodoroSkipButton"
+            type="button"
+          >
+            Bỏ qua
+          </button>
+        </div>
+        <p
+          class="meta pomodoro-status"
+          id="pomodoroStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <div class="card daily-focus-card">
+        <h3>Kế hoạch tập trung trên máy</h3>
+        <p class="meta" id="dailyFocusDate"></p>
+        <div class="daily-focus-form">
+          <label for="dailyFocusTodoSelect">
+            Một việc quan trọng nhất
+            <select id="dailyFocusTodoSelect">
+              <option value="">Chọn một việc đang làm</option>
+            </select>
+          </label>
+          <div class="daily-focus-field daily-focus-next-action-field">
+            <label for="dailyFocusNextAction">
+              Hành động tiếp theo thật cụ thể
+            </label>
+            <input
+              id="dailyFocusNextAction"
+              data-speech-input="true"
+              type="text"
+              maxlength="500"
+              required
+              placeholder="Ví dụ: viết phần mở đầu của báo cáo"
+            />
+          </div>
+          <label for="dailyFocusTargetSessions">
+            Số phiên cho lần chạy kế tiếp
+            <select id="dailyFocusTargetSessions">
+              <option value="1">1 phiên (tập trung + nghỉ)</option>
+              <option value="2">2 phiên (tập trung + nghỉ)</option>
+              <option value="3">3 phiên (tập trung + nghỉ)</option>
+              <option value="4">4 phiên (tập trung + nghỉ)</option>
+            </select>
+          </label>
+        </div>
+        <div class="daily-focus-actions">
+          <button class="button button-secondary" id="saveDailyFocusButton" type="button">
+            Lưu trọng tâm hôm nay
+          </button>
+          <button class="button" id="startDailyFocusButton" type="button">
+            Bắt đầu chuỗi Pomodoro
+          </button>
+          <button
+            class="button button-secondary"
+            id="endDailyFocusRunButton"
+            type="button"
+            hidden
+          >
+            Kết thúc đợt dở
+          </button>
+        </div>
+        <p id="dailyFocusSummary">
+          Chưa chọn trọng tâm cho hôm nay.
+        </p>
+        <p
+          class="meta daily-focus-status"
+          id="dailyFocusStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <div class="card focus-session-card">
+        <h3>Phiên tập trung</h3>
+        <div
+          class="empty guided-empty-state"
+          id="focusSessionEmptyState"
+          data-guided-empty-state="focus"
+          hidden
+        ></div>
+        <label class="focus-target-label" for="focusTodoSelect">
+          Việc muốn tập trung
+          <select id="focusTodoSelect">
+            <option value="">Không gắn việc — tập trung tự do</option>
+          </select>
+        </label>
+        <p id="focusSessionCurrentTarget">
+          Phần tập trung kế tiếp: Tập trung tự do
+        </p>
+        <p class="meta focus-session-help">
+          Mỗi phiên gồm một lượt tập trung và thời gian nghỉ ngay sau đó. Kế
+          hoạch tập trung tự nối đủ cả hai phần cho tới khi đạt mục tiêu; bạn vẫn có thể
+          tạm dừng hoặc dừng chuỗi. Hệ thống không tự hoàn thành hoặc thay đổi
+          việc.
+        </p>
+        <p
+          class="meta focus-session-status"
+          id="focusSessionStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <div
+        class="card pomodoro-phase-alert"
+        id="pomodoroPhaseAlert"
+        role="alert"
+        aria-atomic="true"
+        hidden
+      >
+        <div>
+          <strong>⏰ Pomodoro đã hoàn thành</strong>
+          <p id="pomodoroPhaseAlertMessage"></p>
+        </div>
+        <button
+          class="button button-secondary"
+          id="pomodoroDismissAlertButton"
+          type="button"
+        >
+          Đã xem
+        </button>
+      </div>
+
+      <div
+        class="card focus-check-in-card"
+        id="focusCheckInCard"
+        role="region"
+        aria-labelledby="focusCheckInHeading"
+        hidden
+      >
+        <h3 id="focusCheckInHeading" tabindex="-1">Check-in sau phiên</h3>
+        <p id="focusCheckInSummary"></p>
+        <div class="daily-focus-field">
+          <label for="focusCheckInNote">
+            Một dòng tiến triển hoặc vướng mắc (không bắt buộc)
+          </label>
+          <textarea
+            id="focusCheckInNote"
+            data-speech-input="true"
+            maxlength="500"
+            rows="3"
+            placeholder="Điều gì đã thay đổi sau phiên này?"
+          ></textarea>
+        </div>
+        <div class="daily-focus-actions">
+          <button
+            class="button"
+            data-focus-check-in="progress"
+            type="button"
+          >
+            Đã tiến triển
+          </button>
+          <button
+            class="button button-secondary"
+            data-focus-check-in="blocked"
+            type="button"
+          >
+            Đang bị chặn
+          </button>
+          <button
+            class="button button-secondary"
+            data-focus-check-in="continue"
+            type="button"
+          >
+            Cần thêm một phiên
+          </button>
+          <button
+            class="button button-secondary"
+            data-focus-check-in="completion_requested"
+            id="requestTodoCompletionButton"
+            type="button"
+          >
+            Yêu cầu hoàn thành Todo
+          </button>
+        </div>
+        <p
+          class="meta daily-focus-status"
+          id="focusCheckInStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+
+      <details class="card pomodoro-config-card disclosure-card">
+        <summary>Tùy chỉnh Pomodoro và cảnh báo</summary>
+        <div class="pomodoro-settings">
+          <label for="pomodoroFocusMinutes">
+            Tập trung (phút)
+            <input
+              id="pomodoroFocusMinutes"
+              type="number"
+              min="1"
+              max="180"
+              step="1"
+              value="25"
+            />
+          </label>
+          <label for="pomodoroShortBreakMinutes">
+            Nghỉ ngắn (phút)
+            <input
+              id="pomodoroShortBreakMinutes"
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              value="5"
+            />
+          </label>
+          <label for="pomodoroLongBreakMinutes">
+            Nghỉ dài (phút)
+            <input
+              id="pomodoroLongBreakMinutes"
+              type="number"
+              min="1"
+              max="120"
+              step="1"
+              value="15"
+            />
+          </label>
+          <label for="pomodoroLongBreakEvery">
+            Nghỉ dài sau (phiên)
+            <input
+              id="pomodoroLongBreakEvery"
+              type="number"
+              min="1"
+              max="12"
+              step="1"
+              value="4"
+            />
+          </label>
+        </div>
+        <div class="pomodoro-actions">
+          <button
+            class="button button-secondary"
+            id="pomodoroApplySettingsButton"
+            type="button"
+          >
+            Áp dụng và đặt lại phiên
+          </button>
+          <button
+            class="button button-danger"
+            id="pomodoroResetCycleButton"
+            type="button"
+          >
+            Đặt lại chu kỳ hôm nay
+          </button>
+        </div>
+        <fieldset
+          class="pomodoro-alert-settings"
+          aria-describedby="pomodoroAlertHelp"
+        >
+          <legend>Cảnh báo kết thúc phiên</legend>
+          <div class="pomodoro-alert-controls">
+            <label class="pomodoro-sound-toggle" for="pomodoroSoundEnabled">
+              <input id="pomodoroSoundEnabled" type="checkbox" checked />
+              Phát âm thanh khi hết phiên
+            </label>
+            <label
+              class="pomodoro-volume-control"
+              for="pomodoroSoundVolume"
+            >
+              Âm lượng
+              <input
+                id="pomodoroSoundVolume"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value="60"
+              />
+              <output
+                id="pomodoroSoundVolumeValue"
+                for="pomodoroSoundVolume"
+              >
+                60%
+              </output>
+            </label>
+            <button
+              class="button button-secondary"
+              id="pomodoroTestSoundButton"
+              type="button"
+            >
+              Thử chuông kết thúc
+            </button>
+          </div>
+          <div class="pomodoro-actions">
+            <button
+              class="button button-secondary"
+              id="pomodoroNotificationButton"
+              type="button"
+              aria-describedby="pomodoroNotificationPermissionStatus pomodoroAlertHelp"
+            >
+              Bật desktop notification
+            </button>
+          </div>
+          <p
+            class="meta pomodoro-alert-status"
+            id="pomodoroNotificationPermissionStatus"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+          <p
+            class="meta pomodoro-alert-status"
+            id="pomodoroAlertSettingsStatus"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+          <p class="meta pomodoro-help" id="pomodoroAlertHelp">
+            Cấu hình được lưu trong trình duyệt này. Dashboard phải đang mở để
+            chuông và thông báo xuất hiện đúng giờ. Pomodoro độc lập không tự
+            khởi động pha kế tiếp; chuỗi tập trung thì tự chạy cả tập trung
+            và nghỉ. Nút thử phát đúng chuông kết thúc; âm lượng của tab và
+            macOS cũng ảnh hưởng mức nghe thực tế.
+          </p>
+        </fieldset>
+      </details>
+
+      <details class="card focus-history-card disclosure-card">
+        <summary>Lịch sử tập trung</summary>
+        <p id="focusSessionSummary">Hôm nay: 0 lượt tập trung · 0 phút tập trung</p>
+        <div
+          class="focus-daily-summary"
+          id="focusSessionDailySummary"
+        ></div>
+        <div id="focusSessionHistory">
+          <div class="empty focus-history-empty">
+            Chưa có lượt tập trung hoàn thành.
+          </div>
+        </div>
+        <p class="meta focus-session-help">
+          Lịch sử ghi riêng phần tập trung khi nó kết thúc tự nhiên. Một phiên
+          trong chuỗi chỉ hoàn chỉnh sau khi phần nghỉ ngay sau đó kết thúc.
+          Đây là lịch sử cũ trong trình duyệt. Nó vẫn được giữ để tham khảo
+          nhưng không được tự nhập vào lịch sử hoạt động hoặc dùng làm số liệu
+          cho báo cáo chính.
+        </p>
+      </details>
+
+      <details
+        class="card activity-history-card disclosure-card"
+        id="activityHistory"
+        data-feature-mount="activity-history"
+        open
+      >
+        <summary>Lịch sử hoạt động và báo cáo ngày/tuần</summary>
+        <p class="meta" id="activityCoverage">
+          Đang kiểm tra mốc bắt đầu dữ liệu đã lưu trên máy…
+        </p>
+        <p
+          class="meta"
+          id="activityHistoryStatus"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <div class="activity-history-grid">
+          <section id="activityFocusWriteSection">
+            <h3>Lưu phiên tập trung vừa kết thúc</h3>
+            <div class="activity-focus-draft" id="activityFocusDraft" hidden>
+              <p id="activityFocusSummary"></p>
+              <label for="activityProjectSelect">
+                Mục tiêu liên quan (không bắt buộc)
+                <select id="activityProjectSelect">
+                  <option value="">Không gắn mục tiêu</option>
+                </select>
+              </label>
+              <p class="meta">
+                Nếu phiên gắn việc, chỉ chọn mục tiêu đã liên kết với việc đó.
+              </p>
+              <label for="activityReflection">
+                Ghi chú sau phiên
+                <textarea
+                  id="activityReflection"
+                  maxlength="1000"
+                  rows="3"
+                  placeholder="Điều gì đã tiến triển hoặc đang cản trở?"
+                ></textarea>
+              </label>
+              <button class="button" id="saveActivityFocusButton" type="button">
+                Xem trước bản lưu phiên tập trung
+              </button>
+            </div>
+            <p class="meta">
+              Phiên chỉ được lưu sau khi bạn bấm nút và duyệt đúng bản xem trước
+              trong mục Hành động. Dữ liệu cũ không được tự nhập.
+            </p>
+          </section>
+
+          <section id="activityTargetWriteSection">
+            <h3>Mục tiêu tập trung theo ngày</h3>
+            <label for="dailyTargetDate">
+              Ngày
+              <input id="dailyTargetDate" type="date" />
+            </label>
+            <label for="dailyTargetSessions">
+              Số phiên mục tiêu
+              <input
+                id="dailyTargetSessions"
+                type="number"
+                min="1"
+                max="24"
+                step="1"
+                value="1"
+              />
+            </label>
+            <button class="button" id="saveDailyTargetButton" type="button">
+              Xem preview mục tiêu ngày
+            </button>
+            <p class="meta">
+              Ngày chưa lưu mục tiêu sẽ hiển thị “chưa ghi nhận”, không
+              bị suy đoán là không đạt.
+            </p>
+          </section>
+        </div>
+
+        <p class="meta" id="activityWriteCapabilityNotice" hidden>
+          Profile hiện tại chỉ cho đọc báo cáo. Lưu Focus session và Daily
+          target vẫn bị backend khóa.
+        </p>
+
+        <section>
+          <h3>Báo cáo từ dữ liệu đã lưu</h3>
+          <div class="activity-review-controls">
+            <label for="activityReviewPeriod">
+              Chu kỳ
+              <select id="activityReviewPeriod">
+                <option value="daily">Theo ngày</option>
+                <option value="weekly">Theo tuần</option>
+              </select>
+            </label>
+            <label for="activityReviewAnchor">
+              Ngày tham chiếu
+              <input id="activityReviewAnchor" type="date" />
+            </label>
+            <button
+              class="button button-secondary"
+              id="refreshActivityReviewButton"
+              type="button"
+            >
+              Tải báo cáo
+            </button>
+          </div>
+          <p id="activityReviewRange"></p>
+          <div class="activity-review-summary" id="activityReviewSummary"></div>
+          <div class="activity-review-details" id="activityReviewDetails"></div>
+          <h4>Dữ liệu thiếu hoặc chưa được ghi nhận</h4>
+          <ul class="activity-missing-data" id="activityMissingData"></ul>
+          <p class="meta">
+            Báo cáo này không gọi AI; số liệu được tính trực tiếp từ dữ liệu đã
+            lưu. Mục tiêu và cột mốc là trạng thái hiện tại; AI không thể thay
+            đổi số liệu hoặc trạng thái.
+          </p>
+        </section>
+      </details>
+
+      <details class="card daily-close-card disclosure-card">
+        <summary>Đóng ngày</summary>
+        <p id="dailyCloseSummary">
+          Cuối ngày, ghi lại tiến triển và bước tiếp theo để ngày mai dễ bắt đầu.
+        </p>
+        <div class="daily-focus-field">
+          <label for="dailyCloseReflection">Hôm nay đã tiến được gì?</label>
+          <textarea
+            id="dailyCloseReflection"
+            data-speech-input="true"
+            maxlength="1000"
+            rows="4"
+            required
+            placeholder="Một kết quả nhỏ nhưng cụ thể..."
+          ></textarea>
+        </div>
+        <div class="daily-focus-field">
+          <label for="dailyCloseNextStep">
+            Bước tiếp theo cho ngày mai (không bắt buộc)
+          </label>
+          <input
+            id="dailyCloseNextStep"
+            data-speech-input="true"
+            type="text"
+            maxlength="500"
+            placeholder="Việc nhỏ nhất giúp bắt đầu lại nhanh"
+          />
+        </div>
+        <div class="daily-focus-actions">
+          <button class="button" id="closeDailyFocusButton" type="button">
+            Đóng ngày
+          </button>
+        </div>
+        <p
+          class="meta daily-focus-status"
+          id="dailyCloseStatus"
+          aria-live="polite"
+        ></p>
+      </details>
+
+      <details class="card progress-report-card disclosure-card">
+        <summary>Báo cáo cũ trong trình duyệt — chỉ tham khảo</summary>
+        <div class="progress-report-controls">
+          <label for="progressReportPeriod">
+            Chu kỳ
+            <select id="progressReportPeriod">
+              <option value="week">Theo tuần</option>
+              <option value="month">Theo tháng</option>
+            </select>
+          </label>
+          <label for="progressReportAnchor">
+            Ngày tham chiếu
+            <input id="progressReportAnchor" type="date" />
+          </label>
+        </div>
+        <p id="progressReportRange"></p>
+        <div class="progress-report-summary" id="progressReportSummary"></div>
+        <div id="progressReportBreakdown"></div>
+        <p
+          class="meta daily-focus-status"
+          id="progressReportStatus"
+          aria-live="polite"
+        >
+          Báo cáo cũ dựa trên phiên tập trung và phần tự ghi nhận trong trình
+          duyệt này; đây không phải báo cáo chính từ dữ liệu đã lưu.
+        </p>
+      </details>
+    </section>
+
+    <section
+      id="calendar"
+      class="panel"
+      data-feature-group="calendar-notes"
+      data-feature-mount="calendar"
+    >
+      <div class="resource-panel-heading">
+        <h2>Lịch &amp; nhắc</h2>
+        <p class="meta">
+          Calendar local dùng preview và “Cho phép lần này”; Google luôn bị khóa.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="calendarLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <form class="card" id="remoteCalendarCreateForm" hidden>
+        <h3>Tạo sự kiện local</h3>
+        <label>Tiêu đề<input id="remoteCalendarTitle" maxlength="180" required /></label>
+        <label>Bắt đầu<input id="remoteCalendarStart" type="datetime-local" required /></label>
+        <label>Kết thúc<input id="remoteCalendarEnd" type="datetime-local" /></label>
+        <label>Mô tả<textarea id="remoteCalendarDescription" maxlength="1000"></textarea></label>
+        <label>Địa điểm<input id="remoteCalendarLocation" maxlength="300" /></label>
+        <button class="button" type="submit">Xem trước sự kiện</button>
+        <p class="meta" id="remoteCalendarStatus" aria-live="polite"></p>
+      </form>
+      <div class="resource-section" aria-labelledby="calendarEventsHeading">
+        <h3 id="calendarEventsHeading">Sự kiện</h3>
+        <div id="calendar-list"></div>
+      </div>
+      <div class="resource-section" aria-labelledby="scheduledTasksHeading">
+        <h3 id="scheduledTasksHeading">Nhắc &amp; tự động</h3>
+        <div id="scheduled-list"></div>
+      </div>
+    </section>
+    <section
+      id="morning-briefings"
+      class="panel"
+      data-feature-group="calendar-notes"
+      data-feature-mount="morning-briefings"
+    >
+      <div class="morning-briefing-toolbar">
+        <div>
+          <h2>Bản tin sáng</h2>
+          <p class="meta">
+            Chi tiết được lưu local; notification chỉ hiện số lượng và giờ kế tiếp.
+          </p>
+        </div>
+        <button
+          class="button button-secondary"
+          id="refreshMorningBriefingsButton"
+          type="button"
+        >
+          Tải lại
+        </button>
+      </div>
+      <p
+        class="meta morning-briefing-status"
+        id="morningBriefingStatus"
+        aria-live="polite"
+      ></p>
+      <div id="morningBriefingsList"></div>
+    </section>
+    <section
+      id="memories"
+      class="panel"
+      data-feature-group="settings-profile"
+      data-feature-mount="memories"
+    >
+      <div class="resource-panel-heading">
+        <h2>Ký ức</h2>
+        <p class="meta">
+          Nút xóa chỉ tạo yêu cầu; dữ liệu chưa đổi cho tới khi bạn duyệt.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="memoriesLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <div id="memories-list"></div>
+      <p class="meta">
+        Hồ sơ và ký ức chỉ được mở trên Mac theo quyết định riêng tư; đây không
+        phải lỗi tính năng của truy cập iPhone.
+      </p>
+    </section>
+    <section
+      id="knowledge-search"
+      class="panel"
+      data-feature-mount="knowledge-workspace"
+    >
+      <div class="resource-panel-heading">
+        <p class="eyebrow">Local-first knowledge workspace</p>
+        <h2>Kiến thức &amp; Nghiên cứu</h2>
+        <p class="meta">
+          Search, Answer và Kho nghiên cứu là ba capability độc lập. Public
+          Research chỉ mở đúng channel được phép và không tự gửi dữ liệu.
+        </p>
+      </div>
+      <div
+        class="knowledge-workspace-tabs"
+        role="tablist"
+        aria-label="Khu vực Kiến thức"
+      >
+        <button
+          class="button button-secondary"
+          data-knowledge-workspace-tab="search"
+          aria-controls="knowledgeSearchSurface"
+          type="button"
+        >Tìm kiếm</button>
+        <button
+          class="button button-secondary"
+          data-knowledge-workspace-tab="answer"
+          aria-controls="askKnowledgeSurface"
+          type="button"
+        >Hỏi kiến thức</button>
+        <button
+          class="button button-secondary"
+          data-knowledge-workspace-tab="library"
+          aria-controls="research-library"
+          type="button"
+        >Kho nghiên cứu</button>
+        <button
+          class="button button-secondary"
+          data-knowledge-workspace-tab="public_research"
+          aria-controls="publicResearchSurface"
+          type="button"
+        >Public Research</button>
+      </div>
+      <section
+        id="knowledgeSearchSurface"
+        class="knowledge-workspace-surface"
+        aria-labelledby="knowledgeSearchHeading"
+      >
+      <h3 id="knowledgeSearchHeading">Tìm kiến thức local</h3>
+      <p class="meta">
+        Literal không gọi model. Semantic chỉ tìm trong embedding đã có của ký
+        ức dài hạn bằng <code>nomic-embed-text</code> local; không tự index ghi
+        chú hoặc file.
+      </p>
+      <form id="knowledgeSearchForm" role="search">
+        <label for="knowledgeSearchQuery">Nội dung cần tìm</label>
+        <input
+          id="knowledgeSearchQuery"
+          data-speech-input="true"
+          maxlength="256"
+          placeholder="Ví dụ: quyết định kiến trúc local-first"
+          required
+          type="search"
+        />
+        <label for="knowledgeSearchMode">Chế độ</label>
+        <select id="knowledgeSearchMode">
+          <option value="literal" selected>Literal — mặc định, không model</option>
+          <option value="semantic_memory">Semantic — chỉ ký ức dài hạn</option>
+          <option value="combined">Combined — chạy và báo riêng từng lane</option>
+        </select>
+        <button class="button button-secondary" id="knowledgeSearchButton" type="submit">
+          Tìm local
+        </button>
+      </form>
+      <p class="meta" id="knowledgeSearchStatus" role="status" aria-live="polite"></p>
+      <div id="knowledgeSearchLanes" aria-label="Trạng thái từng lane"></div>
+      <p class="meta">
+        Nội dung trả về là dữ liệu không đáng tin cậy để bạn đọc; hệ thống không
+        thực thi chỉ dẫn nằm trong file và không gửi dữ liệu local lên cloud.
+      </p>
+      <div id="knowledgeSearchResults" class="research-list" aria-busy="false"></div>
+      </section>
+      <section
+        id="askKnowledgeSurface"
+        class="knowledge-workspace-surface"
+        aria-labelledby="askKnowledgeHeading"
+        hidden
+      >
+        <p class="eyebrow">Local specialist · draft only</p>
+        <h3 id="askKnowledgeHeading">Hỏi kiến thức của tôi</h3>
+        <p class="meta">
+          Backend tự chạy Knowledge Search, giới hạn context rồi mới gọi
+          <code>qwen2.5:3b-instruct</code>. Citation chỉ được trỏ tới nguồn thật
+          trong context pack; không Cloud, Manual, tool hoặc side effect.
+        </p>
+        <form id="askKnowledgeForm">
+          <label for="askKnowledgeQuestion">Câu hỏi</label>
+          <input
+            id="askKnowledgeQuestion"
+            data-speech-input="true"
+            disabled
+            maxlength="256"
+            placeholder="Ví dụ: Vì sao dự án không silent fallback?"
+            required
+            type="text"
+          />
+          <label for="askKnowledgeMode">Nguồn retrieval</label>
+          <select id="askKnowledgeMode" disabled>
+            <option value="literal" selected>Literal — không embedding</option>
+            <option value="semantic_memory">Semantic memory — local embedding</option>
+            <option value="combined">Combined — báo riêng từng lane</option>
+          </select>
+          <button id="askKnowledgeButton" class="button button-secondary" disabled type="submit">
+            Hỏi local
+          </button>
+        </form>
+        <p id="askKnowledgeStatus" class="meta" role="status" aria-live="polite">
+          Answer mode đang tắt cho tới khi live qualification thành công; Search vẫn dùng được.
+        </p>
+        <div id="askKnowledgeResult" class="research-list" aria-busy="false"></div>
+      </section>
+      <section
+        id="research-library"
+        class="knowledge-workspace-surface"
+        aria-labelledby="researchLibraryHeading"
+        hidden
+      >
+      <div class="panel-heading research-library-heading">
+        <div>
+          <p class="eyebrow">Obsidian local</p>
+          <h3 id="researchLibraryHeading">Kho nghiên cứu</h3>
+          <p class="meta">
+            Chỉ hiển thị ghi chú nghiên cứu do Agent quản lý. Dashboard không
+            quét những file khác trong vault và không tự đưa nội dung vào model.
+          </p>
+        </div>
+        <button
+          class="button button-secondary"
+          id="researchRefreshButton"
+          type="button"
+        >
+          Tải lại
+        </button>
+      </div>
+
+      <div class="research-toolbar">
+        <form class="research-search-form" id="researchSearchForm" role="search">
+          <label for="researchSearchInput">Tìm theo tiêu đề hoặc tag</label>
+          <input
+            id="researchSearchInput"
+            data-speech-input="true"
+            maxlength="160"
+            placeholder="Ví dụ: AI, bảo mật, thị trường…"
+            type="search"
+          />
+          <button class="button button-secondary" id="researchSearchButton" type="submit">
+            Tìm
+          </button>
+        </form>
+        <div class="cloud-actions">
+          <button class="button button-secondary" id="researchStartChatButton" type="button">
+            Mở Chat để nghiên cứu/lưu
+          </button>
+        </div>
+      </div>
+
+      <p class="meta" id="researchStatus" role="status" aria-live="polite"></p>
+      <p class="meta">
+        Để lưu mới, mở Chat, tạo phiên <code>public_research</code>, yêu cầu
+        “Lưu kết quả nghiên cứu này vào Obsidian” và kiểm tra approval. Khu vực
+        AI chuyên gia hiện chỉ tạo kết quả tư vấn; chưa tự ghi vào vault.
+      </p>
+      <div class="research-library-grid">
+        <div class="research-list" id="researchList" aria-busy="false"></div>
+        <article class="card research-detail-card" id="researchDetailCard" hidden>
+          <div class="research-detail-heading">
+            <div>
+              <span class="card-kicker">Nội dung đã lưu</span>
+              <h3 id="researchDetailTitle" tabindex="-1">Nghiên cứu</h3>
+            </div>
+            <button
+              class="button button-secondary"
+              id="researchCloseDetailButton"
+              type="button"
+            >
+              Đóng
+            </button>
+          </div>
+          <p class="meta" id="researchDetailMeta"></p>
+          <pre class="research-detail-content" id="researchDetailContent"></pre>
+          <div class="research-sources" id="researchSourcesSection">
+            <h4>Nguồn tham khảo</h4>
+            <ul id="researchDetailSources"></ul>
+          </div>
+        </article>
+      </div>
+      </section>
+      <section
+        id="publicResearchSurface"
+        class="knowledge-workspace-surface"
+        aria-labelledby="publicResearchHeading"
+        hidden
+      >
+        <p class="eyebrow">PUBLIC data only</p>
+        <h3 id="publicResearchHeading">Public Research</h3>
+        <p class="meta">
+          Surface này chỉ mở workflow tương ứng trong Specialist Workspace.
+          Không có credential activation, external request hoặc silent fallback.
+        </p>
+        <article class="card knowledge-public-research-card">
+          <strong>Capability status</strong>
+          <p
+            class="meta"
+            id="publicResearchCapabilityStatus"
+            role="status"
+            aria-live="polite"
+          >
+            Đang đọc trạng thái Public Research…
+          </p>
+          <button
+            class="button button-secondary"
+            id="researchStartCloudButton"
+            type="button"
+            disabled
+          >
+            Mở Public Research thủ công
+          </button>
+        </article>
+      </section>
+    </section>
+    <section
+      id="notes"
+      class="panel"
+      data-feature-group="calendar-notes"
+      data-feature-mount="notes"
+    >
+      <div class="resource-panel-heading">
+        <h2>Ghi chú &amp; ý tưởng</h2>
+        <p class="meta">
+          Gồm ghi chú local và ý tưởng cá nhân.
+        </p>
+        <p
+          class="meta panel-load-status"
+          id="notesLoadStatus"
+          aria-live="polite"
+        ></p>
+      </div>
+      <div id="notes-list"></div>
+    </section>
+    <section
+      id="profile"
+      class="panel"
+      data-feature-group="settings-profile"
+      data-feature-mount="profile"
+    >
+      <div class="resource-panel-heading settings-heading">
+        <p class="eyebrow">Thiết bị này · tab hiện tại</p>
+        <h2>Cài đặt &amp; Hồ sơ</h2>
+        <p class="meta">
+          Kết nối và tính năng tùy chọn chỉ được bật khi bạn yêu cầu. Nội dung
+          Hồ sơ/Ký ức vẫn Mac-only theo quyết định riêng tư.
+        </p>
+      </div>
+      <div class="settings-grid">
+        <section class="card settings-card" aria-labelledby="connectionSettingsHeading">
+          <h3 id="connectionSettingsHeading">Kết nối &amp; bảo mật</h3>
+          <p class="meta">
+            Mã kết nối chỉ được giữ trong tab này và không xuất hiện trong nội
+            dung hoặc nhật ký.
+          </p>
+          <div class="api-key-row">
+            <label for="apiKey">Mã kết nối dashboard</label>
+            <input
+              type="password"
+              id="apiKey"
+              data-speech-input="off"
+              placeholder="Nhập mã kết nối"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button
+              class="button button-secondary"
+              id="applyApiKeyButton"
+              type="button"
+            >
+              Áp dụng và tải lại
+            </button>
+            <button
+              class="button button-secondary"
+              id="forgetApiKeyButton"
+              type="button"
+            >
+              Xóa mã
+            </button>
+            <span class="meta" id="api-key-status" role="status"></span>
+          </div>
+          <details class="technical-details">
+            <summary>Chi tiết kỹ thuật</summary>
+            <p class="meta">
+              Trình duyệt giữ API key trong sessionStorage của tab. Khi mã sai,
+              polling dừng; dashboard không tự gửi dữ liệu sang Cloud.
+            </p>
+          </details>
+        </section>
+
+        <section
+          class="card settings-card settings-appearance-card"
+          aria-labelledby="appearanceSettingsHeading"
+        >
+          <div class="settings-card-heading">
+            <div>
+              <h3 id="appearanceSettingsHeading">Giao diện</h3>
+              <p class="meta">
+                Lựa chọn chỉ được lưu trong trình duyệt này, không gửi tới API.
+              </p>
+            </div>
+            <button
+              class="button button-secondary"
+              id="resetAppearanceThemeButton"
+              type="button"
+            >
+              Đặt lại
+            </button>
+          </div>
+          <fieldset class="appearance-theme-options">
+            <legend>Chọn giao diện</legend>
+            <div class="appearance-theme-grid">
+              <label class="appearance-theme-option" for="appearanceThemeClean">
+                <input
+                  aria-label="Gọn gàng"
+                  id="appearanceThemeClean"
+                  name="appearanceTheme"
+                  type="radio"
+                  value="clean"
+                  checked
+                />
+                <span class="appearance-preview-card" aria-hidden="true">
+                  <span class="appearance-preview-kicker">Trợ lý trên máy</span>
+                  <strong>Gọn gàng</strong>
+                  <span>Nền tối hiện tại, tương phản rõ và không gây xao nhãng.</span>
+                </span>
+              </label>
+              <label class="appearance-theme-option" for="appearanceThemeCloudy">
+                <input
+                  aria-label="Mây Bông"
+                  id="appearanceThemeCloudy"
+                  name="appearanceTheme"
+                  type="radio"
+                  value="cloudy"
+                />
+                <span class="appearance-preview-card" aria-hidden="true">
+                  <img
+                    src="/static/assets/themes/cloudy-background.svg?v=20260817-cloudy-1"
+                    alt=""
+                    width="320"
+                    height="96"
+                  />
+                  <span class="appearance-preview-kicker">Pastel trên máy</span>
+                  <strong>Mây Bông</strong>
+                  <span>Mây tĩnh dịu, card rõ và các khu vực vẫn dễ phân biệt.</span>
+                </span>
+              </label>
+              <label class="appearance-theme-option" for="appearanceThemeFocus">
+                <input
+                  aria-label="Tập Trung"
+                  id="appearanceThemeFocus"
+                  name="appearanceTheme"
+                  type="radio"
+                  value="focus"
+                />
+                <span
+                  class="appearance-preview-card appearance-preview-card-focus"
+                  aria-hidden="true"
+                >
+                  <span class="appearance-preview-kicker">Tối giản trên máy</span>
+                  <strong>Tập Trung</strong>
+                  <span>Nền gần đen, focus ring rõ và ít chi tiết trang trí.</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <p
+            class="meta settings-appearance-status"
+            id="appearanceThemeStatus"
+            role="status"
+            aria-live="polite"
+          >
+            Đang dùng giao diện Gọn gàng trên trình duyệt này.
+          </p>
+        </section>
+
+        <section class="card settings-card settings-voice-card" aria-labelledby="optionalVoiceHeading">
+          <div class="settings-card-heading">
+            <div>
+              <h3 id="optionalVoiceHeading">Voice &amp; Speech local</h3>
+              <p
+                class="meta"
+                id="settingsOptionalVoiceStatus"
+                role="status"
+                aria-live="polite"
+              >
+                Voice &amp; Speech đang tắt. Microphone không tự mở.
+              </p>
+            </div>
+            <button
+              class="button button-secondary"
+              id="enableSpeechFeaturesButton"
+              type="button"
+              aria-pressed="false"
+            >
+              Bật Voice &amp; Speech trên tab này
+            </button>
+          </div>
+
+          <section
+            class="speech-input-toolbar"
+            id="speechInputToolbar"
+            aria-labelledby="speechInputHeading"
+          >
+            <div class="speech-input-summary">
+              <strong id="speechInputHeading">Nhập giọng nói</strong>
+              <span
+                class="meta"
+                id="speechInputStatus"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                Chưa khởi tạo nhận dạng giọng nói trên thiết bị.
+              </span>
+            </div>
+            <div class="speech-input-actions">
+              <label for="speechInputLanguage">
+                Ngôn ngữ nhập liệu (nút Nói)
+                <select id="speechInputLanguage">
+                  <option value="vi-VN" selected>Tiếng Việt</option>
+                  <option value="en-US">English (US)</option>
+                </select>
+              </label>
+              <button
+                class="button button-secondary"
+                id="installSpeechLanguageButton"
+                type="button"
+                hidden
+              >
+                Tải gói ngôn ngữ
+              </button>
+              <button
+                class="button button-secondary"
+                id="stopSpeechInputButton"
+                type="button"
+                hidden
+              >
+                Dừng microphone
+              </button>
+            </div>
+            <div class="voice-command-row">
+              <div class="voice-command-summary">
+                <strong>Lệnh “Trợ lý”</strong>
+                <span
+                  class="meta"
+                  id="voiceCommandStatus"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  Chưa khởi tạo lệnh giọng nói trên thiết bị.
+                </span>
+              </div>
+              <button
+                class="button button-secondary voice-command-toggle"
+                id="voiceCommandToggleButton"
+                type="button"
+                aria-describedby="voiceCommandHelp"
+                aria-pressed="false"
+                disabled
+              >
+                Bật nghe lệnh
+              </button>
+            </div>
+            <details class="voice-command-help" id="voiceCommandHelp">
+              <summary>Lệnh đang hỗ trợ</summary>
+              <p class="meta">
+                Lệnh chỉ dùng Tiếng Việt và tự tắt sau 15 phút. Câu đầu tiên
+                cần “Trợ lý”; từ kích hoạt mở cửa sổ lệnh trong 8 giây.
+              </p>
+              <ul class="meta voice-command-examples">
+                <li>“Trợ lý, mở lịch”</li>
+                <li>“Trợ lý, mở việc cần làm”</li>
+                <li>“Trợ lý, thêm việc mua sữa”</li>
+                <li>“Trợ lý, nghiên cứu cách học từ vựng hiệu quả”</li>
+                <li>“Trợ lý, bắt đầu tập trung”</li>
+                <li>“Trợ lý, dừng nghe”</li>
+              </ul>
+              <p class="meta">
+                Thêm việc/lịch vẫn tạo đúng một approval, bind đúng hành động,
+                session và auth revision. Voice không có quyền cho phép luôn,
+                xóa hoặc gửi dữ liệu.
+              </p>
+            </details>
+            <p class="meta speech-input-privacy">
+              Chỉ bật khi trình duyệt xác nhận nhận dạng ngay trên thiết bị.
+              Không có fallback cloud, không tự mở microphone và không lưu
+              transcript. Từ kích hoạt không xác minh người đang nói.
+            </p>
+          </section>
+
+          <div class="speech-output-toolbar" aria-labelledby="speechOutputHeading">
+            <div class="speech-output-summary">
+              <strong id="speechOutputHeading">Đọc câu trả lời</strong>
+              <span
+                class="meta"
+                id="speechOutputStatus"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                Chưa khởi tạo giọng đọc local trên máy.
+              </span>
+            </div>
+            <div class="speech-output-actions">
+              <label for="speechOutputLanguage">
+                Ngôn ngữ đọc
+                <select id="speechOutputLanguage">
+                  <option value="input" selected>Theo ngôn ngữ nhập giọng nói</option>
+                  <option value="vi-VN">Tiếng Việt</option>
+                  <option value="en-US">English (US)</option>
+                </select>
+              </label>
+              <label for="speechOutputRate">
+                Tốc độ
+                <select id="speechOutputRate">
+                  <option value="0.8">0,8×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.2">1,2×</option>
+                </select>
+              </label>
+              <label class="speech-output-auto" for="autoReadChatResponse">
+                <input id="autoReadChatResponse" type="checkbox" />
+                Tự động đọc
+              </label>
+              <button
+                class="button button-secondary"
+                id="readChatResponseButton"
+                type="button"
+                aria-describedby="speechOutputPrivacy"
+                disabled
+              >
+                Đọc
+              </button>
+              <button
+                class="button button-secondary"
+                id="stopSpeechOutputButton"
+                type="button"
+                hidden
+                disabled
+              >
+                Dừng đọc
+              </button>
+            </div>
+            <p class="meta speech-output-privacy" id="speechOutputPrivacy">
+              Chỉ dùng giọng được trình duyệt xác nhận là local. Tự động đọc mặc
+              định tắt và audio không được gửi sang dịch vụ ngoài.
+            </p>
+          </div>
+        </section>
+
+        <section class="card settings-card" aria-labelledby="profileSettingsHeading">
+          <h3 id="profileSettingsHeading">Hồ sơ local</h3>
+          <p class="meta">
+            Context cá nhân được lưu local và chỉ dùng trong phiên phù hợp.
+          </p>
+          <p
+            class="meta panel-load-status"
+            id="profileLoadStatus"
+            aria-live="polite"
+          ></p>
+          <div id="profile-content"></div>
+        </section>
+
+        <section class="card settings-card" aria-labelledby="optionalIntegrationHeading">
+          <h3 id="optionalIntegrationHeading">Tích hợp tùy chọn</h3>
+          <p class="meta" id="settingsOptionalIntegrationStatus">
+            Voice/Speech chỉ khởi tạo theo yêu cầu. Các integration khác giữ
+            trạng thái riêng và không được dashboard tự kích hoạt.
+          </p>
+        </section>
+      </div>
+    </section>
   </main>
-  <script>
-    const sessionStorageKey = 'tro-li-session-id';
-    const sessionModeStorageKey = 'tro-li-session-mode';
-    const defaultSessionMode = 'local_assistant';
-    let sessionId = sessionStorage.getItem(sessionStorageKey) || '';
-    let sessionMode = sessionStorage.getItem(sessionModeStorageKey) || defaultSessionMode;
 
-    function setSessionMode(value, locked) {
-      const select = document.getElementById('sessionMode');
-      const supported = ['local_assistant', 'public_research'];
-      sessionMode = supported.includes(value) ? value : defaultSessionMode;
-      select.value = sessionMode;
-      select.disabled = locked;
-      document.getElementById('sessionModeHint').textContent = locked
-        ? 'Chế độ đã được khóa cho phiên hiện tại.'
-        : 'Chế độ được khóa sau tin nhắn đầu tiên.';
-    }
+  <aside
+    class="action-center"
+    id="actionCenter"
+    aria-labelledby="actionCenterHeading"
+    aria-describedby="actionCenterDescription"
+    hidden
+  >
+    <div class="action-center-header">
+      <div>
+        <p class="eyebrow">Bạn là người quyết định</p>
+        <h2 id="actionCenterHeading" tabindex="-1">Hành động chờ bạn duyệt</h2>
+      </div>
+      <button
+        class="icon-button"
+        id="closeActionCenterButton"
+        type="button"
+        aria-label="Đóng trung tâm hành động"
+      >
+        ×
+      </button>
+    </div>
+    <p class="meta" id="actionCenterDescription">
+      Trợ lý chưa thay đổi dữ liệu cho tới khi bạn cho phép.
+    </p>
+    <p
+      class="action-center-status"
+      id="actionCenterStatus"
+      role="status"
+      aria-live="polite"
+    ></p>
+    <div id="approval-list"></div>
+  </aside>
 
-    setSessionMode(sessionMode, Boolean(sessionId));
+  <div
+    class="toast-region"
+    id="toastRegion"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
 
-    const headers = () => {
-      const key = document.getElementById('apiKey').value;
-      const h = { 'Content-Type': 'application/json' };
-      if (key) h['X-API-Key'] = key;
-      if (sessionId) h['X-Session-ID'] = sessionId;
-      return h;
-    };
-
-    async function api(path, opts = {}) {
-      const res = await fetch(path, { ...opts, headers: { ...headers(), ...opts.headers } });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    }
-
-    function escapeHtml(value) {
-      return String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-      })[ch]);
-    }
-
-    function showPanel(name) {
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-      document.getElementById(name).classList.add('active');
-      document.querySelector(`[data-panel="${name}"]`).classList.add('active');
-    }
-
-    document.querySelectorAll('nav button').forEach(btn => {
-      btn.addEventListener('click', () => showPanel(btn.dataset.panel));
-    });
-
-    function renderList(el, items, fn) {
-      el.innerHTML = items.length ? items.map(fn).join('') : '<div class="empty">Không có dữ liệu</div>';
-    }
-
-    function renderApprovals(items) {
-      const el = document.getElementById('approval-list');
-      el.replaceChildren();
-      for (const action of items || []) {
-        const card = document.createElement('div');
-        card.className = 'card';
-        const title = document.createElement('h3');
-        title.textContent = `${action.tool} [${action.risk}/${action.scope}]`;
-        const preview = document.createElement('pre');
-        preview.style.whiteSpace = 'pre-wrap';
-        preview.textContent = JSON.stringify(action.arguments, null, 2);
-        card.append(title, preview);
-        if (action.allow_always) {
-          const standingScope = document.createElement('p');
-          standingScope.textContent =
-            `Always scope: ${action.persistent_scope} (revision ${action.policy_revision})`;
-          card.appendChild(standingScope);
-        }
-        const decisions = [['Approve once', 'once']];
-        if (action.allow_always) decisions.push(['Always local', 'always']);
-        decisions.push(['Reject', 'reject']);
-        for (const [label, decision] of decisions) {
-          const button = document.createElement('button');
-          button.textContent = label;
-          button.style.marginRight = '0.5rem';
-          button.onclick = () => resolveApproval(action.id, decision);
-          card.appendChild(button);
-        }
-        el.appendChild(card);
-      }
-    }
-
-    async function resolveApproval(actionId, decision) {
-      const out = document.getElementById('chat-response');
-      try {
-        const suffix = decision === 'reject' ? 'reject' : 'approve';
-        const opts = { method: 'POST' };
-        if (suffix === 'approve') {
-          opts.body = JSON.stringify({ always_allow: decision === 'always' });
-        }
-        const data = await api(`/approvals/${encodeURIComponent(actionId)}/${suffix}`, opts);
-        rememberSession(data.session_id, data.session_mode);
-        out.textContent = data.response;
-        renderApprovals(data.pending_approvals);
-      } catch (e) {
-        out.textContent = 'Lỗi approval: ' + e.message;
-      }
-    }
-
-    async function sendChat() {
-      const input = document.getElementById('chatInput');
-      const msg = input.value.trim();
-      if (!msg) return;
-      const out = document.getElementById('chat-response');
-      const requestedMode = document.getElementById('sessionMode').value;
-      out.textContent = 'Đang suy nghĩ...';
-      input.value = '';
-      try {
-        const data = await api('/chat', {
-          method: 'POST',
-          body: JSON.stringify({ message: msg, session_mode: requestedMode })
-        });
-        rememberSession(data.session_id, data.session_mode || requestedMode);
-        out.textContent = data.response;
-        renderApprovals(data.pending_approvals);
-      } catch (e) {
-        out.textContent = 'Lỗi: ' + e.message;
-      }
-    }
-
-    function rememberSession(value, mode) {
-      if (!value) return;
-      sessionId = value;
-      sessionStorage.setItem(sessionStorageKey, value);
-      setSessionMode(mode || sessionMode, true);
-      sessionStorage.setItem(sessionModeStorageKey, sessionMode);
-    }
-
-    async function newSession() {
-      if (sessionId) {
-        try {
-          await api('/session', { method: 'DELETE' });
-        } catch (_) {
-          // The local session may already have expired.
-        }
-      }
-      sessionId = '';
-      sessionMode = defaultSessionMode;
-      sessionStorage.removeItem(sessionStorageKey);
-      sessionStorage.removeItem(sessionModeStorageKey);
-      setSessionMode(defaultSessionMode, false);
-      document.getElementById('chat-response').textContent = 'Đã bắt đầu phiên mới.';
-      renderApprovals([]);
-    }
-
-    async function loadAll() {
-      try {
-        await api('/health');
-        document.getElementById('status').textContent = '● Online';
-
-        const todos = await api('/todos');
-        renderList(document.getElementById('todos-list'), todos, t =>
-          `<div class="card"><h3>${t.completed ? '✓' : '○'} ${escapeHtml(t.title)}</h3><p class="meta">#${escapeHtml(t.id)} ${escapeHtml(t.due_at || '')}</p></div>`
-        );
-
-        const cal = await api('/calendar?days_ahead=14');
-        renderList(document.getElementById('calendar-list'), cal, e =>
-          `<div class="card"><h3>${escapeHtml(e.title)}</h3><p class="meta">${escapeHtml(e.start_at)} · ${escapeHtml(e.source || 'local')}</p></div>`
-        );
-
-        const mem = await api('/memories');
-        renderList(document.getElementById('memories-list'), mem, m =>
-          `<div class="card"><h3>${escapeHtml(m.content)}</h3><p class="meta">[${escapeHtml(m.category)}] ${escapeHtml(m.created_at?.slice(0,10))}</p></div>`
-        );
-
-        const notes = await api('/notes');
-        renderList(document.getElementById('notes-list'), notes, n =>
-          `<div class="card"><h3>${escapeHtml(n.title)}</h3><p class="meta">${escapeHtml(n.slug)}</p></div>`
-        );
-
-        const sched = await api('/scheduled');
-        renderList(document.getElementById('scheduled-list'), sched, s =>
-          `<div class="card"><h3>${escapeHtml(s.title)}</h3><p class="meta">#${escapeHtml(s.id)} ${escapeHtml(s.status)} · ${escapeHtml(s.run_at || s.cron || '')} · ${escapeHtml(s.channel)}</p></div>`
-        );
-
-        const prof = await api('/profile');
-        document.getElementById('profile-content').innerHTML =
-          `<div class="card"><pre style="white-space:pre-wrap;font-size:0.9rem">${escapeHtml(prof.context)}</pre></div>`;
-      } catch (e) {
-        document.getElementById('status').textContent = '● Offline';
-      }
-    }
-
-    loadAll();
-    setInterval(loadAll, 60000);
-  </script>
+  <script
+    type="module"
+    src="/static/js/app.js?v=20260831-phase26-release-1"
+  ></script>
 </body>
 </html>

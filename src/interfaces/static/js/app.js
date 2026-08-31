@@ -1,0 +1,415 @@
+import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260831-phase26-release-1";
+import { createApprovalRuntime } from "./approval-runtime.js";
+import {
+  CONNECTION_STATES,
+  getConnectionState,
+  handleApiFailure,
+  initializeAuth,
+  isBackgroundRefreshBlocked,
+  markConnectionReady,
+} from "./auth.js";
+import {
+  createConnectionRecoveryView,
+} from "./connection-recovery-view.js";
+import {
+  initializeChat,
+  queueAgentCommand,
+} from "./chat.js";
+import { initializeSpecialistWorkspace } from "./cloud-handoff.js?v=20260831-phase26-release-1";
+import { initializeKnowledgeWorkspace } from "./knowledge-workspace.js?v=20260831-phase26-release-1";
+import { createInboxFeature } from "./features/inbox/index.js";
+import { createActivityHistoryFeature } from "./features/activity-history/index.js?v=20260829-phase23-daily-work-4";
+import { createMorningBriefingsFeature } from "./features/morning-briefings/index.js";
+import { rememberActiveSession } from "./session.js";
+import { createProjectsFeature } from "./features/projects/index.js";
+import {
+  createCalendarFeature,
+  createMemoriesFeature,
+  createNotesFeature,
+} from "./features/resources/index.js?v=20260829-phase23-daily-work-3";
+import { createSettingsFeature } from "./features/settings/index.js";
+import {
+  createTasksFeature,
+  fetchTodos,
+} from "./features/tasks/index.js";
+import {
+  createFocusFeature,
+} from "./features/focus/index.js";
+import { createFeatureRegistry } from "./feature-registry.js";
+import {
+  initializeNavigation,
+  showPanel,
+} from "./navigation.js";
+import {
+  REFRESH_MODES,
+  createRefreshCoordinator,
+} from "./refresh-coordinator.js";
+import { initializeSession } from "./session.js";
+import { state } from "./state.js";
+import { createTodayFeature } from "./features/today/index.js";
+import { element } from "./ui.js";
+import {
+  createOptionalVoiceSpeechRuntime,
+} from "./voice-speech-runtime.js?v=20260815-voice-settings-1";
+
+const refreshCoordinator = createRefreshCoordinator();
+let latestReadableAssistantResponse = "";
+let approvalRuntime = null;
+let chatController = null;
+let optionalVoiceRuntime = null;
+let specialistWorkspaceController = null;
+let knowledgeWorkspaceController = null;
+let featureRegistry = null;
+let focusFeature = null;
+let connectionRecoveryView = null;
+
+function refreshTodayFeature({ issue = false, values } = {}) {
+  return featureRegistry?.refresh("today", { issue, values });
+}
+
+function markTodayRefreshIssue() {
+  return refreshTodayFeature({ issue: true });
+}
+
+function handleReadableAssistantResponse(value) {
+  latestReadableAssistantResponse = String(value ?? "");
+  optionalVoiceRuntime?.setResponse(latestReadableAssistantResponse);
+}
+
+function openTodoCreateSurface() {
+  showPanel("chat", { focus: true });
+  element("chatInput").focus();
+  return true;
+}
+
+async function fetchDashboardSnapshot() {
+  await api("/health");
+  await loadAccessCapabilities();
+  const todos = await fetchTodos();
+  return { todos };
+}
+
+function handlePartialFailure(error) {
+  if (isApiKeyFailure(error)) {
+    handleApiFailure(error);
+    return true;
+  }
+  return false;
+}
+
+function applyDashboardSnapshot(snapshot, { background }) {
+  const todoResult = featureRegistry.refresh("tasks", {
+    background,
+    todos: snapshot.todos,
+  });
+  featureRegistry.refresh("focus", { todos: todoResult.options });
+  const todayValues = {
+    focus: focusFeature.snapshot(),
+    todos: todoResult.options,
+  };
+  refreshTodayFeature({ values: todayValues });
+  return { authBlocked: false };
+}
+
+const LOCAL_RESOURCE_FEATURES = Object.freeze([
+  ["calendar", "calendar"],
+  ["notes", null],
+  ["memories", null],
+  ["profile", null],
+  ["morning-briefings", "briefings"],
+]);
+
+async function refreshLocalResourceFeatures({ background = false } = {}) {
+  const settled = await Promise.allSettled(
+    LOCAL_RESOURCE_FEATURES.map(([featureId]) =>
+      featureRegistry.refresh(featureId, { background }),
+    ),
+  );
+  let hasPartialFailure = false;
+  const todayValues = {};
+  for (const [index, result] of settled.entries()) {
+    const [, todayKey] = LOCAL_RESOURCE_FEATURES[index];
+    if (result.status === "rejected") {
+      hasPartialFailure = true;
+      if (handlePartialFailure(result.reason)) {
+        return { authBlocked: true, hasPartialFailure, todayValues };
+      }
+      continue;
+    }
+    if (result.value?.failures?.length) hasPartialFailure = true;
+    if (
+      todayKey &&
+      Object.prototype.hasOwnProperty.call(result.value?.values || {}, todayKey)
+    ) {
+      todayValues[todayKey] = result.value.values[todayKey];
+    }
+  }
+  return {
+    authBlocked: state.authBlocked,
+    hasPartialFailure,
+    todayValues,
+  };
+}
+
+async function runDashboardRefresh({
+  foreground = false,
+  loadEverything = true,
+} = {}) {
+  if (isBackgroundRefreshBlocked() && !foreground) {
+    return {
+      connectionState: getConnectionState(),
+      ready: false,
+      skipped: true,
+    };
+  }
+  const authRevision = state.authRevision;
+  const mode = foreground
+    ? REFRESH_MODES.foreground
+    : REFRESH_MODES.background;
+  const outcome = await refreshCoordinator.refresh(
+    {
+      snapshot: fetchDashboardSnapshot,
+    },
+    { mode },
+  );
+  if (
+    !outcome.started ||
+    outcome.stale ||
+    !refreshCoordinator.isCurrent(outcome.revision) ||
+    authRevision !== state.authRevision
+  ) {
+    return {
+      connectionState: getConnectionState(),
+      ready: false,
+      stale: true,
+    };
+  }
+
+  const result = outcome.results.snapshot;
+  if (result.status === "rejected") {
+    handleApiFailure(result.reason);
+    markTodayRefreshIssue();
+    return {
+      connectionState: getConnectionState(),
+      ready: false,
+    };
+  }
+
+  const applied = applyDashboardSnapshot(result.value, {
+    background: !foreground,
+  });
+  if (applied.authBlocked || authRevision !== state.authRevision) {
+    return {
+      connectionState: getConnectionState(),
+      ready: false,
+    };
+  }
+
+  if (loadEverything) {
+    const resources = await refreshLocalResourceFeatures({
+      background: !foreground,
+    });
+    if (resources.authBlocked || authRevision !== state.authRevision) {
+      return {
+        connectionState: getConnectionState(),
+        ready: false,
+      };
+    }
+    refreshTodayFeature({
+      issue: resources.hasPartialFailure,
+      values: resources.todayValues,
+    });
+  }
+
+  markConnectionReady();
+  if (loadEverything) {
+    try {
+      await approvalRuntime?.loadPendingApprovals();
+    } catch (error) {
+      if (!handlePartialFailure(error)) markTodayRefreshIssue();
+    }
+  }
+  return {
+    connectionState: CONNECTION_STATES.ready,
+    ready: true,
+  };
+}
+
+async function loadAll({ sourcePanel = null } = {}) {
+  const result = await runDashboardRefresh({
+    foreground: true,
+    loadEverything: true,
+  });
+  if (result?.ready === true) {
+    const optionalResults = await Promise.allSettled([
+      knowledgeWorkspaceController?.refreshLibrary({ background: true }),
+      featureRegistry?.refresh("projects", { background: true }),
+      featureRegistry?.refresh("activity-history", { background: true }),
+      featureRegistry?.refresh("inbox", { background: sourcePanel !== "inbox" }),
+      featureRegistry?.refresh("today", {
+        loadCockpit: true,
+        values: { focus: focusFeature?.snapshot() ?? null },
+      }),
+    ]);
+    for (const result of optionalResults) {
+      if (result.status === "rejected") {
+        if (!handlePartialFailure(result.reason)) markTodayRefreshIssue();
+      }
+    }
+  }
+  return result;
+}
+
+async function reloadAfterAuthChange() {
+  const result = await loadAll();
+  if (result?.ready !== true || !specialistWorkspaceController) return result;
+  try {
+    await specialistWorkspaceController.refresh();
+  } catch (error) {
+    if (!handlePartialFailure(error)) markTodayRefreshIssue();
+  }
+  return result;
+}
+
+function initializeDashboard() {
+  initializeSession();
+  initializeNavigation({ defaultPanel: "today" });
+  connectionRecoveryView = createConnectionRecoveryView({
+    onOpenSettings: () => showPanel("profile", { focus: true }),
+    onRetry: reloadAfterAuthChange,
+  });
+  initializeAuth({
+    connectionView: connectionRecoveryView,
+    reloadAll: reloadAfterAuthChange,
+  });
+  approvalRuntime = createApprovalRuntime({
+    onAssistantResponse(message) {
+      chatController?.setResponse(message);
+    },
+    reloadAll: loadAll,
+  });
+  focusFeature = createFocusFeature({
+    onRequestTodoCompletion: (todoId) =>
+      queueAgentCommand(`complete_todo #${todoId}`),
+  });
+  optionalVoiceRuntime = createOptionalVoiceSpeechRuntime({
+    focusStarter: () => focusFeature?.startFocusPomodoro() ?? {
+      started: false,
+      reason: "not_initialized",
+    },
+    navigate: showPanel,
+    prefillResearchDraft: (topic) =>
+      specialistWorkspaceController?.prefillResearchDraft(topic) ?? {
+        prepared: false,
+      },
+    queueAgentCommand,
+  });
+  optionalVoiceRuntime.setResponse(latestReadableAssistantResponse);
+  featureRegistry = createFeatureRegistry({
+    features: [
+      createTodayFeature({
+        onOpenPanel: showPanel,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createTasksFeature({
+        approvalPort: approvalRuntime,
+        onCommand: queueAgentCommand,
+        onOpenCreate: openTodoCreateSurface,
+      }),
+      focusFeature,
+      createInboxFeature({
+        approvalPort: approvalRuntime,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createProjectsFeature({
+        approvalPort: approvalRuntime,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createActivityHistoryFeature({
+        approvalPort: approvalRuntime,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createCalendarFeature({
+        approvalPort: approvalRuntime,
+        rememberActiveSession,
+        onCommand: queueAgentCommand,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createNotesFeature({
+        onCommand: queueAgentCommand,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createMemoriesFeature({
+        onCommand: queueAgentCommand,
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+      createSettingsFeature({
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+        voiceRuntime: optionalVoiceRuntime,
+      }),
+      createMorningBriefingsFeature({
+        onFailure(error) {
+          if (!handlePartialFailure(error)) markTodayRefreshIssue();
+        },
+      }),
+    ],
+  });
+  featureRegistry.mount("today");
+  featureRegistry.mount("tasks");
+  featureRegistry.mount("inbox");
+  chatController = initializeChat({
+    approvalPort: approvalRuntime,
+    reloadAll: loadAll,
+    onReadableAssistantResponse: handleReadableAssistantResponse,
+  });
+  specialistWorkspaceController = initializeSpecialistWorkspace({
+    approvalPort: approvalRuntime,
+    onFailure(error) {
+      if (!handlePartialFailure(error)) markTodayRefreshIssue();
+    },
+  });
+  knowledgeWorkspaceController = initializeKnowledgeWorkspace({
+    onCommand: queueAgentCommand,
+    onOpenPanel: showPanel,
+    subscribeSpecialistAvailability:
+      specialistWorkspaceController.subscribeAvailability,
+    onFailure(error) {
+      if (!handlePartialFailure(error)) markTodayRefreshIssue();
+    },
+  });
+  featureRegistry.mount("projects");
+  featureRegistry.mount("activity-history");
+  featureRegistry.mount("calendar");
+  featureRegistry.mount("notes");
+  featureRegistry.mount("memories");
+  featureRegistry.mount("profile");
+  featureRegistry.mount("morning-briefings");
+  featureRegistry.mount("focus");
+  void loadAll();
+  let refreshTick = 0;
+  window.setInterval(() => {
+    refreshTick += 1;
+    void runDashboardRefresh({
+      foreground: false,
+      loadEverything: refreshTick % 2 === 0,
+    });
+  }, 30_000);
+}
+
+initializeDashboard();

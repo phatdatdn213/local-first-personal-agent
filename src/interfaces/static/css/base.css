@@ -1,0 +1,47 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+/* Native hidden state must win over component display declarations. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background-color: var(--page-background-color);
+}
+
+body {
+  background-color: var(--page-background-color);
+  background-image: var(--page-background-image);
+  background-position: var(--page-background-position);
+  background-repeat: var(--page-background-repeat);
+  background-size: var(--page-background-size);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.4;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+.visually-hidden {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

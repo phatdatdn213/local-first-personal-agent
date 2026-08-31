@@ -1,0 +1,557 @@
+.cloud-handoff-heading,
+.cloud-actions,
+.cloud-public-confirmation,
+.cloud-status-grid {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.cloud-handoff-heading {
+  justify-content: space-between;
+}
+
+.cloud-handoff-heading .meta {
+  margin-top: 0.35rem;
+  max-width: 720px;
+}
+
+.cloud-status-grid {
+  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 1rem;
+}
+
+.cloud-status-card {
+  margin-bottom: 0;
+}
+
+.cloud-status-card strong {
+  display: block;
+  margin: 0.4rem 0;
+}
+
+.cloud-status-card strong[data-available="true"] {
+  color: var(--success);
+}
+
+.cloud-status-card strong[data-available="false"] {
+  color: var(--muted);
+}
+
+.cloud-workflow-status {
+  color: var(--muted);
+  min-height: 1.5rem;
+  padding: 0.75rem 0;
+}
+
+.cloud-workflow-status[data-kind="error"] {
+  color: var(--danger-soft);
+}
+
+.cloud-workflow-status[data-kind="success"] {
+  color: var(--success);
+}
+
+.cloud-handoff-grid {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(280px, 0.85fr) minmax(360px, 1.4fr);
+}
+
+.cloud-request-card,
+.cloud-workspace {
+  min-width: 0;
+}
+
+.cloud-request-card label:not(.cloud-public-confirmation) {
+  color: var(--text);
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 1rem 0 0.4rem;
+}
+
+.cloud-request-card select,
+.cloud-request-card input:not([type="checkbox"]),
+.cloud-request-card textarea,
+.cloud-workspace textarea {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  padding: 0.75rem;
+  resize: vertical;
+  width: 100%;
+}
+
+.cloud-request-card select,
+.cloud-request-card input:not([type="checkbox"]) {
+  min-height: 44px;
+}
+
+.cloud-workflow-fields[hidden] {
+  display: none;
+}
+
+.cloud-execution-channel-fields {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature);
+  margin: 1rem 0 0;
+  min-width: 0;
+  padding: 0.9rem;
+}
+
+.cloud-execution-channel-fields[hidden] {
+  display: none;
+}
+
+.cloud-execution-channel-fields legend {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+
+.cloud-execution-channel-fields .meta {
+  line-height: 1.5;
+  margin-top: 0.5rem;
+}
+
+.research-form-section {
+  border: 0;
+  margin: 1rem 0 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.research-form-section legend {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0;
+}
+
+.research-form-section > .meta,
+.research-advanced-fields > .meta {
+  line-height: 1.5;
+  margin: 0.35rem 0 0;
+}
+
+.research-form-fields {
+  display: grid;
+  gap: 0 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.research-form-field {
+  min-width: 0;
+}
+
+.research-form-field[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+
+.research-form-field .meta {
+  display: block;
+  line-height: 1.4;
+  margin: -0.2rem 0 0.4rem;
+}
+
+.research-checkbox-field {
+  align-items: center;
+  display: grid;
+  gap: 0 0.65rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-top: 0.75rem;
+}
+
+.research-checkbox-field input[type="checkbox"] {
+  height: 1.2rem;
+  margin: 0;
+  width: 1.2rem;
+}
+
+.cloud-request-card .research-checkbox-field label:not(.cloud-public-confirmation) {
+  align-items: center;
+  display: flex;
+  margin: 0;
+  min-height: 44px;
+}
+
+.research-checkbox-field .meta {
+  grid-column: 2;
+}
+
+.research-required-marker {
+  color: var(--danger-soft);
+}
+
+.research-intent-section {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature);
+  padding: 0.9rem;
+}
+
+.research-intent-section[hidden] {
+  display: none;
+}
+
+.research-advanced-fields {
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+}
+
+.research-advanced-fields summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0.65rem 0;
+}
+
+.research-advanced-fields summary:hover,
+.research-advanced-fields summary:focus-visible,
+.research-advanced-fields[open] summary {
+  color: var(--text);
+}
+
+.research-dynamic-fields-status {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin: 0.7rem 0 0;
+  min-height: 1.2rem;
+}
+
+.research-dynamic-fields-status[data-kind="error"] {
+  color: var(--danger-soft);
+}
+
+.cloud-public-confirmation {
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin: 1rem 0;
+}
+
+.cloud-public-confirmation input {
+  flex: 0 0 auto;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  width: 1.1rem;
+}
+
+.cloud-actions {
+  flex-wrap: wrap;
+}
+
+.cloud-actions .button,
+#refreshCloudStatusButton,
+#copyCloudPromptButton {
+  min-height: 44px;
+}
+
+.cloud-prompt-preview {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature);
+  margin-top: 0.9rem;
+  padding: 1rem;
+}
+
+.cloud-prompt-preview h4 {
+  margin: 0.85rem 0 0.35rem;
+}
+
+.cloud-prompt-preview p {
+  line-height: 1.55;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cloud-prompt-preview ul {
+  margin: 0.35rem 0 0 1.25rem;
+}
+
+.cloud-prompt-preview li {
+  line-height: 1.5;
+  margin-bottom: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.cloud-prompt-preview .cloud-preview-reference-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+.cloud-preview-error {
+  color: var(--danger-soft);
+  font-weight: 600;
+}
+
+.cloud-copy-explanation {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 0.75rem 0;
+}
+
+.cloud-technical-contract {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.cloud-technical-contract summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cloud-technical-contract[open] summary {
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+.cloud-prompt-output {
+  margin-top: 0.75rem;
+  min-height: 180px;
+  white-space: pre-wrap;
+}
+
+#cloudResultInput {
+  margin-top: 0.75rem;
+  min-height: 180px;
+}
+
+#cloudResultInputCard .cloud-actions {
+  margin-top: 0.75rem;
+}
+
+.cloud-result-card h4 {
+  margin: 1rem 0 0.4rem;
+}
+
+.cloud-result-card pre {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  font-family: inherit;
+  line-height: 1.55;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+  padding: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.cloud-result-card ol,
+.cloud-result-card ul {
+  margin: 0.5rem 0 0 1.25rem;
+}
+
+.cloud-result-card li {
+  line-height: 1.5;
+  margin-bottom: 0.5rem;
+}
+
+.handoff-review-center {
+  margin-top: 1rem;
+}
+
+.handoff-review-heading,
+.handoff-review-controls,
+.handoff-review-pagination {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.handoff-review-heading {
+  justify-content: space-between;
+}
+
+.handoff-review-heading h3 {
+  margin: 0.25rem 0;
+}
+
+.handoff-review-controls {
+  flex-wrap: wrap;
+}
+
+.handoff-review-controls label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.handoff-review-controls select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  display: block;
+  font: inherit;
+  margin-top: 0.3rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+}
+
+.handoff-review-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(280px, 1fr) minmax(260px, 0.8fr);
+}
+
+#handoffReviewList {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.handoff-review-item,
+.handoff-review-detail {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature);
+  padding: 0.85rem;
+}
+
+.handoff-review-item[data-state="needs_review"],
+.handoff-review-detail[data-state="needs_review"] {
+  border-color: var(--warning-border);
+  box-shadow: var(--warning-stripe-shadow);
+}
+
+.handoff-review-open {
+  background: var(--transparent-surface);
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+  text-align: left;
+}
+
+.handoff-review-open:hover,
+.handoff-review-open:focus-visible,
+.handoff-review-open[aria-current="true"] {
+  color: var(--info);
+}
+
+.handoff-review-item .meta,
+.handoff-review-failure,
+.handoff-review-detail p {
+  margin: 0.4rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.handoff-review-failure {
+  color: var(--danger-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.handoff-review-detail-state {
+  margin: 0;
+}
+
+.handoff-review-pagination {
+  justify-content: space-between;
+  margin-top: 0.85rem;
+}
+
+#handoffReviewCloseDetail {
+  margin-top: 0.65rem;
+}
+
+.cloud-citation-url {
+  color: var(--info);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 56.25rem) {
+  .cloud-handoff-grid,
+  .cloud-status-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cloud-handoff-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .handoff-review-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .handoff-review-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .research-form-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.mentor-todo-proposal {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+}
+
+.mentor-todo-stage {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-feature-rem);
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+}
+
+.mentor-todo-choice,
+.mentor-todo-due {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mentor-todo-stage-choice {
+  font-weight: 700;
+}
+
+.mentor-todo-activity {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.45fr);
+  padding: 0.5rem 0;
+}
+
+.mentor-todo-due {
+  align-items: stretch;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.mentor-todo-preview {
+  margin-top: 1rem;
+}
+
+.mentor-todo-preview pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 48rem) {
+  .mentor-todo-activity {
+    grid-template-columns: 1fr;
+  }
+}

@@ -19,8 +19,8 @@ MAX_BYTES = 32_000
 class ReadFileTool(Tool):
     name = "read_file"
     description = (
-        "Đọc nội dung một file text (tối đa 32KB). Với kết quả search dạng "
-        "root[n]/path, truyền path tương đối và root_index=n."
+        "Đọc nội dung một file text (tối đa 32KB). Nếu search_local_files trả "
+        "read_file_args, truyền nguyên object đó làm arguments; không thêm root[n] vào path."
     )
     parameters = {
         "type": "object",
@@ -36,6 +36,7 @@ class ReadFileTool(Tool):
             },
         },
         "required": ["path"],
+        "additionalProperties": False,
     }
     risk_level = RiskLevel.READ_ONLY
     output_classification = DataClassification.LOCAL_ONLY
@@ -87,6 +88,7 @@ class ReadFileTool(Tool):
                 success=True,
                 output=content,
                 classification=DataClassification.LOCAL_ONLY,
+                truncated=truncated,
             )
         except (OSError, UnicodeError):
             return self._failure("Không thể đọc file text.")

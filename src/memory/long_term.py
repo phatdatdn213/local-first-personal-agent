@@ -40,13 +40,19 @@ class LongTermMemory:
         return self._store.insert_memory(content, category, embedding)
 
     async def search(self, query: str, limit: int = 5) -> list[MemoryEntry]:
-        query_embedding = await self._embeddings.embed(query)
         rows = self._store.get_all_memories()
+        rows_with_embeddings = [
+            row for row in rows if isinstance(row.get("embedding"), str) and row.get("embedding")
+        ]
+        if not rows_with_embeddings:
+            return []
+
+        query_embedding = await self._embeddings.embed(query)
 
         scored: list[MemoryEntry] = []
-        for row in rows:
+        for row in rows_with_embeddings:
             raw = row.get("embedding")
-            if not raw:
+            if not isinstance(raw, str):
                 continue
             embedding = json.loads(raw)
             score = _cosine_similarity(query_embedding, embedding)
@@ -64,3 +70,6 @@ class LongTermMemory:
 
     def list_all(self) -> list[dict[str, Any]]:
         return self._store.get_all_memories()
+
+    def delete(self, memory_id: int) -> bool:
+        return self._store.delete_memory(memory_id)

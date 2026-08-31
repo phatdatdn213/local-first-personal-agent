@@ -14,6 +14,10 @@ from pathlib import Path
 from threading import RLock
 from typing import Any, Protocol
 
+from src.core.approval_presentation import (
+    ApprovalPresentation,
+    build_approval_presentation,
+)
 from src.core.types import DataClassification, SessionMode, ToolCall
 
 
@@ -35,6 +39,7 @@ class PolicyOutcome(str, Enum):
 class PolicyTool(Protocol):
     name: str
     output_classification: DataClassification
+    allowed_session_modes: frozenset[SessionMode]
     persistent_approval_revision: int | None
     persistent_approval_scopes: frozenset[str]
 
@@ -45,6 +50,26 @@ class PolicyTool(Protocol):
     def persistent_approval_scope(self, arguments: dict[str, Any]) -> str | None: ...
 
     def sends_data_external(self, arguments: dict[str, Any]) -> bool: ...
+
+
+def validated_tool_session_modes(tool: object) -> frozenset[SessionMode] | None:
+    """Return a non-empty, immutable mode allowlist or fail closed."""
+
+    raw_modes = getattr(tool, "allowed_session_modes", None)
+    if (
+        not isinstance(raw_modes, frozenset)
+        or not raw_modes
+        or any(not isinstance(mode, SessionMode) for mode in raw_modes)
+    ):
+        return None
+    return raw_modes
+
+
+def tool_allows_session_mode(tool: object, session_mode: SessionMode) -> bool:
+    """Check mode metadata without trusting malformed tool declarations."""
+
+    modes = validated_tool_session_modes(tool)
+    return isinstance(session_mode, SessionMode) and modes is not None and session_mode in modes
 
 
 @dataclass(frozen=True)
@@ -79,6 +104,7 @@ class PendingAction:
     allow_always: bool
     persistent_scope: str | None
     policy_revision: int | None
+    presentation: ApprovalPresentation
 
     @classmethod
     def create(
@@ -87,6 +113,12 @@ class PendingAction:
         decision: PolicyDecision,
         origin: str,
     ) -> PendingAction:
+        presentation = build_approval_presentation(
+            tool_call.name,
+            tool_call.arguments,
+            risk=decision.risk.value,
+            scope=decision.scope,
+        )
         return cls(
             id=uuid.uuid4().hex,
             tool_call=deepcopy(tool_call),
@@ -98,13 +130,16 @@ class PendingAction:
             allow_always=decision.allow_always,
             persistent_scope=decision.persistent_scope,
             policy_revision=decision.policy_revision,
+            presentation=presentation,
         )
 
     def to_public_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
             "tool": self.tool_call.name,
-            "arguments": self.tool_call.arguments,
+            # Public/API callers must never receive a mutable reference to the
+            # exact arguments held behind the approval boundary.
+            "arguments": deepcopy(self.tool_call.arguments),
             "risk": self.risk.value,
             "scope": self.scope,
             "reason": self.reason,
@@ -113,6 +148,7 @@ class PendingAction:
             "allow_always": self.allow_always,
             "persistent_scope": self.persistent_scope if self.allow_always else None,
             "policy_revision": self.policy_revision if self.allow_always else None,
+            "presentation": self.presentation.to_public_dict(),
         }
 
 
@@ -323,6 +359,21 @@ class ToolExecutionPolicy:
                 risk=risk,
                 scope=scope,
                 reason="Session mode không hợp lệ.",
+            )
+        allowed_session_modes = validated_tool_session_modes(tool)
+        if allowed_session_modes is None:
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Tool chưa khai báo session mode allowlist hợp lệ.",
+            )
+        if session_mode not in allowed_session_modes:
+            return PolicyDecision(
+                outcome=PolicyOutcome.DENY,
+                risk=risk,
+                scope=scope,
+                reason="Tool không được phép chạy trong session mode hiện tại.",
             )
 
         if context_classification is None:

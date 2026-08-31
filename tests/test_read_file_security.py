@@ -6,6 +6,24 @@ import pytest
 
 from src.core.types import DataClassification
 from src.tools.builtin.read_file import MAX_BYTES, ReadFileTool
+from src.tools.validation import ToolArgumentValidationError, validate_tool_schema
+
+
+def test_read_file_schema_requires_exact_search_contract(tmp_path: Path):
+    tool = ReadFileTool([tmp_path])
+
+    validate_tool_schema(tool.parameters)
+    assert "read_file_args" in tool.description
+    assert tool.parameters["additionalProperties"] is False
+
+    with pytest.raises(ToolArgumentValidationError):
+        tool.validate_arguments(
+            {
+                "path": "target.txt",
+                "root_index": 1,
+                "search_label": "root[1]/target.txt",
+            }
+        )
 
 
 @pytest.mark.asyncio
@@ -111,6 +129,7 @@ async def test_read_file_is_bounded_and_rejects_binary(tmp_path: Path):
     large_result = await ReadFileTool([tmp_path]).execute(path=str(large))
     assert large_result.success
     assert large_result.output.endswith("... (truncated)")
+    assert large_result.truncated is True
     assert len(large_result.output.encode()) < MAX_BYTES + 100
 
     binary = tmp_path / "binary.txt"

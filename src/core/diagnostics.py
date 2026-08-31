@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from enum import Enum
+from pathlib import Path
+import sqlite3
 
 import httpx
 
+from src.config.model_baseline import (
+    REFERENCE_LOCAL_CHAT_CONTRACT_REVISION,
+    REFERENCE_LOCAL_CHAT_MODEL,
+)
 from src.config.settings import Settings
 
 
@@ -58,6 +65,35 @@ def inspect_configuration(settings: Settings) -> list[DiagnosticCheck]:
                 name="llm",
                 status=CheckStatus.WARN,
                 detail="Model remote đã được bật rõ ràng; chỉ dùng dữ liệu được phép rời máy.",
+            )
+        )
+
+    if settings.llm_is_local:
+        baseline_matches = _ollama_model_identity(settings.llm_model) == _ollama_model_identity(
+            REFERENCE_LOCAL_CHAT_MODEL
+        )
+        checks.append(
+            DiagnosticCheck(
+                name="model_baseline",
+                status=CheckStatus.PASS if baseline_matches else CheckStatus.WARN,
+                detail=(
+                    "Tên model chat khớp baseline tham chiếu từ full run "
+                    f"{REFERENCE_LOCAL_CHAT_CONTRACT_REVISION}; check này không "
+                    "xác minh model digest hoặc source revision."
+                    if baseline_matches
+                    else (
+                        "Tên model chat khác baseline tham chiếu từ full run r3; "
+                        "cần run-level evidence riêng trước workflow quan trọng."
+                    )
+                ),
+            )
+        )
+    else:
+        checks.append(
+            DiagnosticCheck(
+                name="model_baseline",
+                status=CheckStatus.WARN,
+                detail="Baseline tham chiếu r3 chỉ dành cho model Ollama loopback.",
             )
         )
 
@@ -194,4 +230,82 @@ async def check_local_ollama(settings: Settings) -> DiagnosticCheck:
         name="ollama_live",
         status=CheckStatus.PASS,
         detail="Ollama và các model đã cấu hình đều sẵn sàng.",
+    )
+
+
+def check_runtime_schema(database: Path) -> DiagnosticCheck:
+    """Inspect SQLite integrity and migration ledger without bootstrapping."""
+
+    if not database.is_file() or database.is_symlink():
+        return DiagnosticCheck("database_schema", CheckStatus.FAIL, "Không tìm thấy database.")
+    try:
+        connection = sqlite3.connect(f"file:{database.resolve()}?mode=ro", uri=True)
+        integrity = connection.execute("PRAGMA quick_check").fetchone()
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        if "schema_migrations" in tables:
+            connection.execute("SELECT component, version FROM schema_migrations").fetchall()
+    except (OSError, sqlite3.Error):
+        return DiagnosticCheck(
+            "database_schema",
+            CheckStatus.FAIL,
+            "Database không vượt qua kiểm tra read-only.",
+        )
+    finally:
+        try:
+            connection.close()
+        except UnboundLocalError:
+            pass
+    ok = integrity == ("ok",)
+    return DiagnosticCheck(
+        "database_schema",
+        CheckStatus.PASS if ok else CheckStatus.FAIL,
+        "Database và migration ledger đọc được." if ok else "SQLite quick_check thất bại.",
+    )
+
+
+def check_backup_freshness(
+    backup_dir: Path,
+    *,
+    now: datetime | None = None,
+    max_age_hours: int = 30,
+) -> DiagnosticCheck:
+    """Inspect only code-owned scheduled archive metadata, never payload."""
+
+    current = now or datetime.now(timezone.utc)
+    try:
+        candidates = [
+            path
+            for path in backup_dir.iterdir()
+            if path.is_file()
+            and not path.is_symlink()
+            and path.name.startswith("scheduled-local-")
+            and path.suffix == ".tlbackup"
+        ]
+    except OSError:
+        candidates = []
+    if not candidates:
+        return DiagnosticCheck(
+            "backup_freshness",
+            CheckStatus.WARN,
+            "Chưa có scheduled encrypted backup.",
+        )
+    try:
+        newest = max(path.stat().st_mtime for path in candidates)
+        age_seconds = current.timestamp() - newest
+    except OSError:
+        return DiagnosticCheck(
+            "backup_freshness",
+            CheckStatus.FAIL,
+            "Không đọc được metadata backup.",
+        )
+    fresh = 0 <= age_seconds <= max_age_hours * 3600
+    return DiagnosticCheck(
+        "backup_freshness",
+        CheckStatus.PASS if fresh else CheckStatus.WARN,
+        "Scheduled backup còn mới." if fresh else "Scheduled backup đã quá hạn.",
     )

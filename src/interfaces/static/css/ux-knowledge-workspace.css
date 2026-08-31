@@ -1,0 +1,44 @@
+.knowledge-workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.knowledge-workspace-tabs .button[aria-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.knowledge-workspace-surface {
+  min-width: 0;
+}
+
+.knowledge-workspace-surface > h3 {
+  margin-top: 0;
+}
+
+.knowledge-source-card,
+.knowledge-public-research-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-source-reference {
+  white-space: pre-wrap;
+}
+
+.knowledge-public-research-card {
+  max-width: 42rem;
+}
+
+@media (max-width: 48rem) {
+  .knowledge-workspace-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .knowledge-workspace-tabs .button {
+    width: 100%;
+  }
+}
