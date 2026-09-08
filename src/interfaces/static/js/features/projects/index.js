@@ -1,4 +1,4 @@
-import { createProjectsController } from "../../projects.js";
+import { createProjectsController } from "../../projects.js?v=20260901-ux-refresh-1";
 
 export function createProjectsFeature({
   approvalPort,

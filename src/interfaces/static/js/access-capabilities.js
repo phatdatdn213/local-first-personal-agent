@@ -9,8 +9,9 @@ const REMOTE_CAPABILITIES = Object.freeze([
   "todo_create", "todo_edit", "todo_complete", "todo_archive", "todo_restore",
   "projects", "calendar_local", "inbox_read", "inbox_capture",
   "inbox_triage", "inbox_to_todo", "inbox_to_note", "inbox_to_project",
-  "notes_read", "activity_write", "morning_briefing_read", "scheduled_read",
+  "notes_read", "knowledge_save", "notes_metadata_review", "activity_write", "morning_briefing_read", "scheduled_read",
   "local_ai_status_read",
+  "secretary_read", "secretary_proposal", "context_exchange",
 ]);
 let current = null;
 

@@ -108,10 +108,15 @@ def test_work_profile_matrix_and_capabilities_are_independent() -> None:
         "inbox_to_note": True,
         "inbox_to_project": True,
         "notes_read": True,
+        "knowledge_save": True,
+        "notes_metadata_review": True,
         "activity_write": True,
         "morning_briefing_read": True,
         "scheduled_read": True,
         "local_ai_status_read": True,
+        "secretary_read": True,
+        "secretary_proposal": True,
+        "context_exchange": True,
     }
     assert ("POST", "/projects/actions") in allowed
     assert ("GET", "/activity-history/schema-status") in allowed
@@ -206,6 +211,7 @@ def test_project_payload_bounds_actions_and_transitions_are_code_owned() -> None
         "goal",
         "description",
         "due_at",
+        "data_class",
     }
     with pytest.raises(ValidationError):
         adapter.validate_python(

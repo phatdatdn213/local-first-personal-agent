@@ -44,7 +44,7 @@ const source = rawSource
     `),
   )
   .replace(
-    '"./inbox-view.js"',
+    '"./inbox-view.js?v=20260901-ux-refresh-1"',
     stub(`
       export const renderInboxPage = (...args) => {
         globalThis.__inboxTest.pages.push(args);

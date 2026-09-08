@@ -1,0 +1,122 @@
+"""Backend-owned classification and egress contract for context packages."""
+
+from __future__ import annotations
+
+import re
+from enum import StrEnum
+from types import MappingProxyType
+from typing import Mapping
+
+
+class ContextDataClass(StrEnum):
+    COMPANY = "company"
+    PERSONAL = "personal"
+    PUBLIC = "public"
+    LOCAL_ONLY = "local_only"
+
+
+class ContextDestination(StrEnum):
+    CHATGPT = "chatgpt"
+
+
+class ContextEgressDecision(StrEnum):
+    APPROVAL_REQUIRED = "approval_required"
+    DENIED = "denied"
+
+
+class ContextContractError(ValueError):
+    """Fail-closed contract error containing only a stable code."""
+
+
+SOURCE_ID = re.compile(r"^(todo|project|note):([\w-]{1,120})$", re.UNICODE)
+REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
+FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
+
+CONTEXT_ALLOWED_FIELDS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {
+        "todo": frozenset({"title", "description", "due_at", "status"}),
+        "project": frozenset({"title", "goal", "description", "status", "due_at"}),
+        "note": frozenset({"title", "content", "tags"}),
+    }
+)
+
+_NOTE_CLASSIFICATION: Mapping[str, ContextDataClass] = MappingProxyType(
+    {
+        "public_research": ContextDataClass.PUBLIC,
+        # Existing manual and Inbox notes do not carry an authoritative per-item
+        # classification.  Specialist-result notes also preserve no canonical
+        # input class today. Keeping all three local-only is the only safe
+        # no-migration interpretation.
+        "specialist_result": ContextDataClass.LOCAL_ONLY,
+        "manual": ContextDataClass.LOCAL_ONLY,
+        "inbox": ContextDataClass.LOCAL_ONLY,
+    }
+)
+
+
+def parse_context_source_id(value: object) -> tuple[str, str]:
+    if not isinstance(value, str):
+        raise ContextContractError("context_source_id_invalid")
+    match = SOURCE_ID.fullmatch(value)
+    if match is None:
+        raise ContextContractError("context_source_id_invalid")
+    source_type, identity = match.groups()
+    if source_type in {"todo", "project"} and (not identity.isascii() or not identity.isdigit()):
+        raise ContextContractError("context_source_id_invalid")
+    return source_type, identity
+
+
+def canonical_context_classification(
+    source_type: object,
+    *,
+    provenance_source: object = None,
+    stored_data_class: object = None,
+) -> ContextDataClass:
+    """Classify canonical source metadata; caller labels never enter this rule."""
+
+    if source_type == "todo":
+        return ContextDataClass.PERSONAL
+    if source_type == "project":
+        if not isinstance(stored_data_class, str):
+            return ContextDataClass.LOCAL_ONLY
+        try:
+            return ContextDataClass(stored_data_class)
+        except ValueError:
+            return ContextDataClass.LOCAL_ONLY
+    if source_type == "note" and isinstance(provenance_source, str):
+        return _NOTE_CLASSIFICATION.get(provenance_source, ContextDataClass.LOCAL_ONLY)
+    return ContextDataClass.LOCAL_ONLY
+
+
+def context_egress_decision(classification: object) -> ContextEgressDecision:
+    if not isinstance(classification, ContextDataClass):
+        raise ContextContractError("context_classification_invalid")
+    if classification is ContextDataClass.LOCAL_ONLY:
+        return ContextEgressDecision.DENIED
+    return ContextEgressDecision.APPROVAL_REQUIRED
+
+
+def validate_requested_fields(source_type: str, values: object) -> tuple[str, ...]:
+    allowed = CONTEXT_ALLOWED_FIELDS.get(source_type)
+    if allowed is None or not isinstance(values, list) or not 1 <= len(values) <= 8:
+        raise ContextContractError("context_fields_invalid")
+    if any(not isinstance(value, str) or value not in allowed for value in values):
+        raise ContextContractError("context_fields_invalid")
+    if len(set(values)) != len(values):
+        raise ContextContractError("context_fields_invalid")
+    return tuple(values)
+
+
+__all__ = [
+    "CONTEXT_ALLOWED_FIELDS",
+    "FINGERPRINT",
+    "REQUEST_ID",
+    "ContextContractError",
+    "ContextDataClass",
+    "ContextDestination",
+    "ContextEgressDecision",
+    "canonical_context_classification",
+    "context_egress_decision",
+    "parse_context_source_id",
+    "validate_requested_fields",
+]

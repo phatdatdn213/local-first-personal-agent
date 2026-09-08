@@ -1,4 +1,15 @@
-# Lưu nghiên cứu công khai vào Obsidian
+# Hybrid Storage và Obsidian
+
+## Contract lưu trữ
+
+Không có bước “chuyển sang Obsidian” và không có replication. Todo, Project,
+Calendar, Inbox, Activity và Scheduler tiếp tục có một source of truth trong
+SQLite. Với Knowledge note, SQLite giữ identity, đường dẫn, title, tag và quan
+hệ; đúng một file Markdown managed giữ nội dung người dùng đọc/chỉnh sửa.
+
+Ứng dụng không xuất hàng loạt Todo/Project thành Markdown, không chạy watcher,
+không tự đồng bộ hai chiều và không tự nhận file lạ vào database. Legacy note
+vẫn đọc được và không bị rewrite/migrate.
 
 Tích hợp Obsidian dùng trực tiếp file Markdown local, không cần Obsidian API,
 plugin hoặc dịch vụ cloud. Tool `save_research_note` là luồng **một chiều, chỉ
@@ -80,11 +91,11 @@ Mỗi lần duyệt thành công tạo một file UTF-8 mới có tên ngẫu nh
 
 ```markdown
 ---
-type: research
+type: note
 source: public_research
 created_at: "2026-07-27T10:00:00+00:00"
+title: "Tiêu đề"
 tags: ["research", "ai"]
-sources: ["https://example.com/source"]
 ---
 
 # Tiêu đề
@@ -100,6 +111,21 @@ Nội dung tổng hợp...
 khai, không nhận URL có username/password. Title, content, sources và tags đều có
 quota hữu hạn.
 
+Mọi note mới dùng cùng schema `type: note`; `source` chỉ nhận `manual`,
+`inbox`, `public_research` hoặc `specialist_result`. File được ghi và `fsync`
+trước khi metadata được commit. Nếu insert SQLite lỗi, file mới bị rollback;
+nếu file write lỗi, SQLite không thay đổi.
+
+## Kết quả Trợ lý chuyên môn
+
+Execution `completed` có result schema v1 đã qua validator mới hiện nút
+**Lưu kết quả này vào Kiến thức**. Backend đọc lại result canonical và bind
+fingerprint với execution ID trước khi tạo preview. Chỉ **Cho phép lần này**
+mới tạo đúng một Markdown file và một metadata row. Slug deterministic theo
+execution ID ngăn lưu trùng mà không cần migration; reject, replay, stale result
+và `Always allow` đều fail-closed. Bước lưu không gọi lại model, Cloud hoặc
+external service.
+
 ## Source of truth và giới hạn chỉnh sửa
 
 Đây chưa phải đồng bộ hai chiều:
@@ -108,8 +134,9 @@ quota hữu hạn.
   `file_path` của note do Trợ Lý tạo.
 - File Markdown là nguồn nội dung thực tế mà Obsidian hiển thị, gồm body,
   frontmatter và danh sách nguồn tại thời điểm capture.
-- Title/tags xuất hiện trong cả SQLite và Markdown là snapshot lúc tạo; sửa
-  frontmatter trong Obsidian không cập nhật SQLite.
+- Title/tags xuất hiện trong cả SQLite và Markdown. Sửa frontmatter trong
+  Obsidian không tự cập nhật SQLite: vault health báo **Có thay đổi cần xem
+  lại**, người dùng mở preview rồi approve để cập nhật metadata.
 - Có thể sửa body bằng Obsidian, nhưng `updated_at` trong SQLite không tự đổi và
   Kho nghiên cứu chỉ tìm title/tags trong SQLite, không tìm toàn bộ body.
 - Không rename, move hoặc delete file managed nếu vẫn muốn Trợ Lý đọc và backup
@@ -117,8 +144,17 @@ quota hữu hạn.
 - Note tạo thủ công, attachment, canvas và cấu hình `.obsidian` là dữ liệu
   unmanaged. Trợ Lý không đọc hoặc tự xóa chúng.
 
-Nếu cần rename/move và metadata hai chiều, cần một migration/reconciliation
-riêng; không nên xem SQLite như cache có thể tự rebuild ở phiên bản hiện tại.
+Preview metadata bind SHA-256 fingerprint của revision. File đổi sau preview sẽ
+bị coi là stale. Rename, move hoặc delete ngoài ứng dụng tiếp tục fail-closed;
+không có workflow rename/move hoặc auto-reconciliation trong contract này.
+
+## Vault health read-only
+
+`GET /notes/vault-health` kiểm tra inventory đã đăng ký mà không sửa file hoặc
+database: exact path trực tiếp dưới `NOTES_DIR`, regular UTF-8 file, không
+symlink/hardlink, size/permission bounded, metadata frontmatter khớp SQLite và
+managed orphan. Response không trả filesystem path và danh sách issue bị bound.
+Unmanaged Markdown và `.obsidian` không được nhận vào inventory.
 
 ## Ranh giới bảo mật và approval
 
@@ -157,9 +193,10 @@ Các mục sau không nằm trong `.tlbackup`:
 - note tạo trực tiếp bằng Obsidian nhưng không có row trong SQLite;
 - plugin/config và lịch sử sync của Obsidian.
 
-Sửa body của một managed note được backup ở trạng thái hiện tại nếu file vẫn ở
-đúng path. Rename, move, delete, symlink/hardlink hoặc file lớn hơn quota có thể
-làm backup fail an toàn. Restore giữ file unmanaged, nhưng dừng trước mutation
+Sửa body của một managed note được backup ở revision hiện tại nếu file vẫn ở
+đúng path. Metadata drift, managed orphan, rename, move, delete,
+symlink/hardlink, permission/encoding sai hoặc file lớn hơn quota làm backup
+dừng an toàn. Restore giữ nguyên frontmatter và file unmanaged, nhưng dừng trước mutation
 nếu incoming managed note trùng tên một file unmanaged.
 
 Trước backup/restore:

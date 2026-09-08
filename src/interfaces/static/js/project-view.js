@@ -236,8 +236,10 @@ export function renderProjectDetail(project, { allowMutations = true } = {}) {
   element("updateProjectGoal").value = project.goal;
   element("updateProjectDescription").value = project.description || "";
   element("updateProjectDue").value = dateInputValue(project.due_at);
+  element("projectDataClass").value = project.data_class || "local_only";
   const mutable = ["active", "paused"].includes(project.status);
   element("updateProjectForm").hidden = !mutable || !allowMutations;
+  element("changeProjectDataClassForm").hidden = !mutable || !allowMutations;
   element("createMilestoneForm").hidden = !mutable || !allowMutations;
   element("linkProjectTodoForm").hidden = !mutable || !allowMutations;
   renderProgress(project.progress);
@@ -273,7 +275,13 @@ export function hideProjectDetail() {
 }
 
 export function setProjectsEnabled(enabled) {
-  for (const formId of ["createProjectForm", "updateProjectForm", "createMilestoneForm", "linkProjectTodoForm"]) {
+  for (const formId of [
+    "createProjectForm",
+    "updateProjectForm",
+    "changeProjectDataClassForm",
+    "createMilestoneForm",
+    "linkProjectTodoForm",
+  ]) {
     for (const control of element(formId).querySelectorAll("input, textarea, select, button")) {
       control.disabled = !enabled;
     }

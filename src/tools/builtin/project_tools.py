@@ -31,8 +31,12 @@ class CreateProjectTool(_ProjectWriteTool):
             "goal": {"type": "string", "minLength": 1, "maxLength": 1200},
             "description": {"type": "string", "maxLength": 4000},
             "due_at": {"type": "string", "maxLength": 64},
+            "data_class": {
+                "type": "string",
+                "enum": ["company", "personal", "public", "local_only"],
+            },
         },
-        "required": ["title", "goal", "description"],
+        "required": ["title", "goal", "description", "data_class"],
         "additionalProperties": False,
     }
 
@@ -107,6 +111,36 @@ class ChangeProjectStatusTool(_ProjectWriteTool):
         if not changed:
             return ToolResult(False, "", "Project không còn ở trạng thái cho phép chuyển đổi.")
         return ToolResult(True, f"Đã đổi trạng thái Project #{project_id}.")
+
+
+class ChangeProjectDataClassTool(_ProjectWriteTool):
+    name = "change_project_data_class"
+    description = "Đổi phân loại canonical của Project sau exact approval."
+    parameters = {
+        "type": "object",
+        "properties": {
+            "project_id": {"type": "integer", "minimum": 1},
+            "data_class": {
+                "type": "string",
+                "enum": ["company", "personal", "public", "local_only"],
+            },
+        },
+        "required": ["project_id", "data_class"],
+        "additionalProperties": False,
+    }
+
+    def approval_scope(self, arguments: dict[str, Any]) -> str:
+        return f"project:{arguments.get('project_id')}:data-class:{arguments.get('data_class')}"
+
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        project_id = kwargs.get("project_id")
+        try:
+            changed = self._service.change_data_class(project_id, kwargs.get("data_class"))
+        except (ValueError, RuntimeError):
+            changed = False
+        if not changed:
+            return ToolResult(False, "", "Không thể đổi phân loại Project.")
+        return ToolResult(True, f"Đã đổi phân loại Project #{project_id}.")
 
 
 class CreateProjectMilestoneTool(_ProjectWriteTool):
@@ -207,6 +241,7 @@ PROJECT_ACTION_TOOL_NAMES = frozenset(
         CreateProjectTool.name,
         UpdateProjectTool.name,
         ChangeProjectStatusTool.name,
+        ChangeProjectDataClassTool.name,
         CreateProjectMilestoneTool.name,
         ChangeProjectMilestoneStatusTool.name,
         LinkTodoToProjectTool.name,
@@ -218,6 +253,7 @@ __all__ = [
     "PROJECT_ACTION_TOOL_NAMES",
     "ChangeProjectMilestoneStatusTool",
     "ChangeProjectStatusTool",
+    "ChangeProjectDataClassTool",
     "CreateProjectMilestoneTool",
     "CreateProjectTool",
     "LinkTodoToProjectTool",

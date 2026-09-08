@@ -62,6 +62,52 @@
   box-shadow: var(--card-shadow), var(--todo-stripe-shadow);
 }
 
+.todo-card h3 {
+  font-size: 1rem;
+}
+
+.todo-schedule {
+  color: var(--info-soft);
+  margin-top: 0.4rem;
+}
+
+.todo-card-details,
+.todo-edit-details,
+.todo-group-collapsible {
+  margin-top: 0.65rem;
+}
+
+.todo-card-details > summary,
+.todo-edit-details > summary,
+.todo-group-collapsible > summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 0.35rem;
+}
+
+.todo-edit-fields {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+
+.todo-edit-fields label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.todo-edit-fields input,
+.todo-edit-fields textarea {
+  padding: 0.65rem 0.75rem;
+  width: 100%;
+}
+
+.todo-group-collapsible {
+  border-top: 1px solid var(--border);
+  padding-top: 0.35rem;
+}
+
 .todo-toolbar button,
 .todo-actions button {
   background: var(--border);
@@ -195,7 +241,8 @@
 .progress-report-card {
   background: var(--focus-surface);
   border-color: var(--focus-border);
-  max-width: 720px;
+  max-width: none;
+  width: 100%;
 }
 
 .daily-focus-form,
@@ -536,6 +583,28 @@
 .pomodoro-help {
   line-height: 1.5;
   margin-top: 1rem;
+}
+
+.vault-health-card {
+  border-inline-start: 0.3rem solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.vault-health-card[data-vault-health="healthy"] {
+  border-inline-start-color: var(--success);
+}
+
+.vault-health-card[data-vault-health="review_required"] {
+  border-inline-start-color: var(--warning);
+}
+
+.vault-health-card[data-vault-health="error"] {
+  border-inline-start-color: var(--danger);
+}
+
+.vault-health-card .button {
+  margin-top: 0.75rem;
+  width: fit-content;
 }
 
 @media (max-width: 38.75rem) {

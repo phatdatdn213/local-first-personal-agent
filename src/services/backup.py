@@ -40,6 +40,8 @@ from src.services.backup_archive import (
     validate_passphrase as _validate_passphrase,
 )
 from src.services.backup_errors import BackupError
+from src.services.managed_markdown import VaultHealthScanner
+from src.memory.store import DataStore
 
 ARCHIVE_SUFFIX = ".tlbackup"
 BACKUP_FORMAT = "tro-ly-local-backup"
@@ -140,6 +142,7 @@ _OPTIONAL_SCHEMA: dict[str, tuple[str, ...]] = {
         "updated_at",
         "completed_at",
         "archived_at",
+        "data_class",
     ),
     "project_milestones": (
         "id",
@@ -443,7 +446,7 @@ def _validate_schema(connection: sqlite3.Connection) -> None:
         **{table: columns for table, columns in _OPTIONAL_SCHEMA.items() if table in tables},
     }
     for table, expected_columns in expected_schema.items():
-        if table == "todos":
+        if table in {"todos", "projects"}:
             continue
         columns = tuple(
             row[1] for row in connection.execute(f'PRAGMA table_info("{table}")').fetchall()
@@ -458,6 +461,16 @@ def _validate_schema(connection: sqlite3.Connection) -> None:
     if todo_columns not in {legacy_todo_columns, activity_todo_columns}:
         raise BackupError("SQLite snapshot không tương thích schema Todo.")
 
+    project_columns = (
+        tuple(row[1] for row in connection.execute('PRAGMA table_info("projects")').fetchall())
+        if "projects" in tables
+        else ()
+    )
+    project_v2_columns = _OPTIONAL_SCHEMA["projects"]
+    project_v1_columns = project_v2_columns[:-1]
+    if project_columns and project_columns not in {project_v1_columns, project_v2_columns}:
+        raise BackupError("SQLite snapshot không tương thích schema Project.")
+
     project_tables = {"projects", "project_milestones", "todo_project_relations"}
     present_project_tables = tables & project_tables
     if present_project_tables and present_project_tables != project_tables:
@@ -468,7 +481,8 @@ def _validate_schema(connection: sqlite3.Connection) -> None:
         row = connection.execute(
             "SELECT version FROM schema_migrations WHERE component = 'projects_goals'"
         ).fetchone()
-        if row is None or tuple(row) != (1,):
+        expected_project_version = 2 if project_columns == project_v2_columns else 1
+        if row is None or tuple(row) != (expected_project_version,):
             raise BackupError("SQLite snapshot không tương thích schema Project.")
 
     activity_tables = {"focus_sessions", "daily_focus_targets"}
@@ -987,6 +1001,12 @@ class BackupService:
             _chmod_exact(directory, 0o700)
             database_snapshot = directory / "assistant.db"
             _snapshot_sqlite(self._database_path, database_snapshot)
+            vault_health = VaultHealthScanner(
+                DataStore(directory),
+                self._notes_dir,
+            ).scan()
+            if vault_health.status != "healthy":
+                raise BackupError("Managed Markdown có drift; backup đã dừng an toàn.")
             notes, note_files = _collect_note_payloads(
                 database_snapshot,
                 self._notes_dir,

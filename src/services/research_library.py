@@ -70,6 +70,18 @@ def _public_sources(frontmatter: dict[str, Any]) -> list[str]:
     return sources
 
 
+def _body_sources(content: str) -> tuple[str, list[str]]:
+    source_heading = content.rfind("\n## Nguồn\n")
+    if source_heading < 0:
+        return content.rstrip(), []
+    body = content[:source_heading].rstrip()
+    source_lines = content[source_heading + len("\n## Nguồn\n") :].strip().splitlines()
+    candidates = [
+        line[3:-1] for line in source_lines if line.startswith("- <") and line.endswith(">")
+    ]
+    return body, _public_sources({"sources": candidates})
+
+
 def _parse_agent_markdown(markdown: str) -> tuple[str, list[str]] | None:
     if not markdown.startswith("---\n"):
         return None
@@ -89,20 +101,20 @@ def _parse_agent_markdown(markdown: str) -> tuple[str, list[str]] | None:
                 return None
         else:
             frontmatter[key] = value
-    if frontmatter.get("type") != "research" or frontmatter.get("source") != "public_research":
+    if (
+        frontmatter.get("type") not in {"research", "note"}
+        or frontmatter.get("source") != "public_research"
+    ):
         return None
 
     content = markdown[boundary + 5 :].lstrip("\n")
     if content.startswith("# "):
         _, _, content = content.partition("\n")
         content = content.lstrip("\n")
-    source_heading = content.rfind("\n## Nguồn\n")
-    if source_heading >= 0:
-        content = content[:source_heading]
-    content = content.rstrip()
+    content, body_sources = _body_sources(content)
     if not content:
         return None
-    return content, _public_sources(frontmatter)
+    return content, body_sources or _public_sources(frontmatter)
 
 
 class ResearchLibraryService:

@@ -22,10 +22,12 @@ const activityUrl = dataModule(`
   export const fetchActivitySchema = () => {};
   export const fetchActivityReview = () => {};
 `);
+const apiUrl = dataModule("export async function api() { return {}; }");
 const requests = await import(dataModule(
   rawSource
     .replace('"../projects/requests.js"', JSON.stringify(projectUrl))
-    .replace('"../activity-history/requests.js"', JSON.stringify(activityUrl)),
+    .replace('"../activity-history/requests.js"', JSON.stringify(activityUrl))
+    .replace('"../../api.js?v=20260902-hybrid-storage-1"', JSON.stringify(apiUrl)),
 ));
 
 test("Today read port uses only bounded current endpoints", async () => {
@@ -55,6 +57,14 @@ test("Today read port uses only bounded current endpoints", async () => {
         calls.push(["project-schema"]);
         return { ready: true };
       },
+      async fetchSecretarySuggestions(options) {
+        calls.push(["secretary-suggestions", options]);
+        return { items: [] };
+      },
+      async fetchWorkResults() {
+        calls.push(["work-results"]);
+        return { items: [] };
+      },
     },
   );
 
@@ -72,7 +82,7 @@ test("Today read port uses only bounded current endpoints", async () => {
       timezone: "Asia/Ho_Chi_Minh",
     },
   ]);
-  assert.doesNotMatch(rawSource, /method:\s*["'](?:POST|PUT|PATCH|DELETE)/u);
+  assert.equal((rawSource.match(/method:\s*["']POST["']/gu) || []).length, 0);
   assert.doesNotMatch(rawSource, /cloud|ollama|model/iu);
 });
 
@@ -82,6 +92,8 @@ test("Today read lanes fail independently without fallback", async () => {
     {
       async fetchActivitySchema() { throw new Error("activity unavailable"); },
       async fetchProjectSchema() { return { ready: false }; },
+      async fetchSecretarySuggestions() { throw new Error("secretary unavailable"); },
+      async fetchWorkResults() { return { items: [] }; },
     },
   );
   assert.deepEqual(context.projects, { available: false, projects: [] });

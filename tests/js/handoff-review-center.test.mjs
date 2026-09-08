@@ -23,7 +23,7 @@ const controllerSource = rawControllerSource
     stub("export const api = (...args) => globalThis.__reviewTest.api(...args);"),
   )
   .replace(
-    '"./handoff-review-view.js?v=20260829-phase25-local-ai-1"',
+    '"./handoff-review-view.js?v=20260901-ux-refresh-1"',
     stub(`
       const call = (name, ...args) => globalThis.__reviewTest.calls.push([name, ...args]);
       export const closeHandoffReviewDetail = () => call("close");

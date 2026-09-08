@@ -105,7 +105,9 @@ def test_each_conversion_is_one_shot_and_code_owned(
         title="Note từ Inbox",
     )
     assert note_id is not None
-    assert (notes_dir / "note-từ-inbox.md").read_text(encoding="utf-8") == "Ghi chú synthetic"
+    note_text = (notes_dir / "note-từ-inbox.md").read_text(encoding="utf-8")
+    assert note_text.startswith("---\ntype: note\nsource: inbox\n")
+    assert note_text.endswith("Ghi chú synthetic\n")
 
     project_id = ProjectService(store).create(title="Project Inbox", goal="Synthetic")
     project_item = service.capture(input_type="text", content="Gắn Project")

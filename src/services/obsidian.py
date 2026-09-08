@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import unicodedata
@@ -13,6 +12,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from src.memory.store import DataStore
+from src.services.managed_markdown import render_managed_markdown
 
 MAX_RESEARCH_TITLE_CHARS = 200
 MAX_RESEARCH_CONTENT_CHARS = 24_000
@@ -163,23 +163,16 @@ def _render_markdown(
     sources: list[str],
     created_at: str,
 ) -> str:
-    frontmatter = [
-        "---",
-        "type: research",
-        "source: public_research",
-        f"created_at: {json.dumps(created_at, ensure_ascii=False)}",
-        f"tags: {json.dumps(tags, ensure_ascii=False)}",
-        f"sources: {json.dumps(sources, ensure_ascii=False)}",
-        "---",
-        "",
-        f"# {title}",
-        "",
-        content,
-    ]
+    body = f"# {title}\n\n{content}"
     if sources:
-        frontmatter.extend(("", "## Nguồn", ""))
-        frontmatter.extend(f"- <{source}>" for source in sources)
-    return "\n".join(frontmatter).rstrip() + "\n"
+        body += "\n\n## Nguồn\n\n" + "\n".join(f"- <{source}>" for source in sources)
+    return render_managed_markdown(
+        title=title,
+        body=body,
+        source="public_research",
+        created_at=created_at,
+        tags=tags,
+    )
 
 
 class ObsidianResearchService:

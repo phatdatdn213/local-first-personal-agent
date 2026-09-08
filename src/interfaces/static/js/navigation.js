@@ -188,18 +188,18 @@ export function createNavigationController({
     currentPanel = panelName;
     revealActiveTab(selectedTab, root);
     if (panelChanged) dispatchPanelChange(eventTargetRef);
-    if (focus && typeof selectedTab.focus === "function") {
-      const selectedDisclosure = selectedTab.closest?.("details");
-      if (selectedDisclosure) {
-        selectedDisclosure.open = true;
-      } else if (moreMenuSelector) {
-        for (const menu of valuesFrom(
-          documentRef.querySelectorAll(moreMenuSelector),
-        )) {
-          const disclosure = menu.closest?.("details");
-          if (disclosure) disclosure.open = false;
+    const selectedDisclosure = selectedTab.closest?.("details");
+    if (moreMenuSelector) {
+      for (const menu of valuesFrom(
+        documentRef.querySelectorAll(moreMenuSelector),
+      )) {
+        const disclosure = menu.closest?.("details");
+        if (disclosure) {
+          disclosure.open = Boolean(focus && disclosure === selectedDisclosure);
         }
       }
+    }
+    if (focus && typeof selectedTab.focus === "function") {
       selectedTab.focus();
     }
     if (updateUrl) {

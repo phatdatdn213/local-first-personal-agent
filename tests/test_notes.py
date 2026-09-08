@@ -87,7 +87,9 @@ def test_note_delete_rolls_file_back_when_metadata_delete_fails(
     with pytest.raises(RuntimeError, match="metadata"):
         service.delete(created["id"])
 
-    assert path.read_text(encoding="utf-8") == "Phải còn nguyên"
+    restored = path.read_text(encoding="utf-8")
+    assert restored.startswith("---\ntype: note\nsource: manual\n")
+    assert restored.endswith("Phải còn nguyên\n")
     assert store.get_note_by_id(created["id"]) is not None
     assert list(path.parent.glob(f".{path.name}.*.deleting")) == []
 

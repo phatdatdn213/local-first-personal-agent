@@ -1,13 +1,13 @@
 const RECOVERY_COPY = Object.freeze({
   auth_blocked: Object.freeze({
     action: "Mở cài đặt kết nối",
-    description: "Nhập mã kết nối của dashboard để đọc dữ liệu trên máy này.",
-    title: "Dashboard chưa kết nối",
+    description: "Dữ liệu trên máy chưa được tải và không bị thay đổi. Hãy nhập mã kết nối trong Cài đặt.",
+    title: "Trang chính chưa kết nối",
   }),
   offline: Object.freeze({
     action: "Thử kết nối lại",
-    description: "Kiểm tra dashboard đang chạy, sau đó thử lại.",
-    title: "Không kết nối được với dashboard",
+    description: "Không có dữ liệu nào bị thay đổi. Hãy kiểm tra trợ lý đang chạy trên Mac, rồi thử lại.",
+    title: "Không kết nối được với trợ lý",
   }),
 });
 

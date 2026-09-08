@@ -30,6 +30,7 @@ class FakeNode {
 const apiUrl = dataModule(`
   export const isApiKeyFailure = (error) =>
     error?.status === 401 || error?.status === 503;
+  export const isAccessDenied = (error) => error?.status === 403;
 `);
 const stateUrl = dataModule(`
   export const state = {
@@ -55,7 +56,7 @@ const authSource = (
     "utf8",
   )
 )
-  .replace('"./api.js"', JSON.stringify(apiUrl))
+  .replace('"./api.js?v=20260902-hybrid-storage-1"', JSON.stringify(apiUrl))
   .replace('"./state.js"', JSON.stringify(stateUrl))
   .replace('"./ui.js"', JSON.stringify(uiUrl));
 
@@ -132,6 +133,9 @@ test("API key stays in the password control and auth listeners are removable", a
   assert.equal(auth.isBackgroundRefreshBlocked(), false);
   assert.equal(recoveryStates.at(-1), "ready");
   assert.equal(documentElement.dataset.dashboardConnectionState, "ready");
+  assert.equal(auth.handleApiFailure({ authRevision: 3, status: 403 }), true);
+  assert.equal(auth.getConnectionState(), auth.CONNECTION_STATES.ready);
+  assert.equal(nodes.get("status").textContent, "● Trực tuyến");
   assert.equal(controller.destroy(), true);
   assert.equal(recoveryDestroyed, 1);
   assert.equal(nodes.get("apiKey").listeners.size, 0);

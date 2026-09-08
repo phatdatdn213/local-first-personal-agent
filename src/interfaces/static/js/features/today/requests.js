@@ -7,6 +7,7 @@ import {
   fetchActivityReview,
   fetchActivitySchema,
 } from "../activity-history/requests.js";
+import { api } from "../../api.js?v=20260902-hybrid-storage-1";
 
 export const TODAY_PROJECT_LIMIT = 6;
 
@@ -16,6 +17,13 @@ const DEFAULT_REQUESTS = Object.freeze({
   fetchProjectDetail,
   fetchProjectPage,
   fetchProjectSchema,
+  fetchSecretarySuggestions({ localDate, timezone }) {
+    const query = new URLSearchParams({ date: localDate, timezone });
+    return api(`/secretary/suggestions?${query.toString()}`);
+  },
+  fetchWorkResults() {
+    return api("/secretary/work-results?limit=6&offset=0");
+  },
 });
 
 function safeProjectId(value) {
@@ -87,12 +95,18 @@ export async function loadTodayCockpitContext(
   { localDate, timezone },
   requests = DEFAULT_REQUESTS,
 ) {
-  const [projects, activity] = await Promise.allSettled([
+  const [projects, activity, suggestions, workResults] = await Promise.allSettled([
     loadProjectContext(requests),
     loadActivityContext(requests, { localDate, timezone }),
+    requests.fetchSecretarySuggestions({ localDate, timezone }),
+    requests.fetchWorkResults(),
   ]);
   return Object.freeze({
     activity: laneResult(activity, { available: false, review: null }),
     projects: laneResult(projects, { available: false, projects: [] }),
+    secretary: {
+      suggestions: laneResult(suggestions, { items: [] }),
+      workResults: laneResult(workResults, { items: [] }),
+    },
   });
 }

@@ -497,7 +497,7 @@ def test_dashboard_endpoint(
     assert 'id="stopSpeechOutputButton"' in dashboard
     assert 'id="enableSpeechFeaturesButton"' in dashboard
     assert 'id="settingsOptionalVoiceStatus"' in dashboard
-    assert "Tự động đọc mặc" in dashboard
+    assert re.search(r"Tự động đọc\s+mặc", dashboard)
     assert "Lệnh “Trợ lý”" in dashboard
     assert "trong 8 giây" in dashboard
     assert "sau 15 phút" in dashboard
@@ -635,9 +635,9 @@ def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
         direct_static_response.headers["permissions-policy"]
         == response.headers["permissions-policy"]
     )
-    assert 'href="/static/dashboard-ux.css?v=20260818-phase144-mobile-nav-1"' in dashboard
+    assert 'href="/static/dashboard-ux.css?v=20260908-phase31-1"' in dashboard
     assert 'href="/static/dashboard.css' not in dashboard
-    assert 'src="/static/js/app.js?v=20260831-phase26-release-1"' in dashboard
+    assert 'src="/static/js/app.js?v=20260908-phase31-1"' in dashboard
     assert "<style" not in dashboard.lower()
     assert not re.search(r"<script(?![^>]*\bsrc=)", dashboard, re.IGNORECASE)
     assert not re.search(r"\son[a-z]+\s*=", dashboard, re.IGNORECASE)
@@ -660,12 +660,12 @@ def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
     assert 'id="researchAdvancedFields"' in dashboard
     assert 'id="researchAdvancedFieldList"' in dashboard
     assert 'id="cloudEmailFields"' in dashboard
-    assert "Kiến thức &amp; Nghiên cứu" in dashboard
+    assert "Kiến thức &amp; Tra cứu" in dashboard
     assert 'data-feature-mount="knowledge-workspace"' in dashboard
     assert "Nghiên cứu với ChatGPT" not in dashboard
-    assert "AI chuyên gia" in dashboard
+    assert "Trợ lý chuyên môn" in dashboard
     assert 'id="cloudExecutionChannel"' in dashboard
-    assert "Local — xử lý trên máy" in dashboard
+    assert "Trên máy (Local)" in dashboard
     assert "Bản xem trước trên không phải toàn bộ yêu cầu" in dashboard
     assert "Sao chép yêu cầu đầy đủ" in dashboard
     assert "Tạo prompt an toàn" not in dashboard
@@ -698,7 +698,7 @@ def test_static_assets_have_expected_mime_types(
     with TestClient(app) as client:
         ux_css = client.get("/static/dashboard-ux.css")
         versioned_ux_css = client.get(
-            "/static/dashboard-ux.css?v=20260818-phase144-mobile-nav-1",
+            "/static/dashboard-ux.css?v=20260908-phase31-1",
         )
         local_capabilities_css = client.get(
             "/static/css/ux-local-capabilities.css",
@@ -715,7 +715,7 @@ def test_static_assets_have_expected_mime_types(
         ux_settings_css = client.get("/static/css/ux-settings.css")
         javascript = client.get("/static/js/app.js")
         versioned_javascript = client.get(
-            "/static/js/app.js?v=20260831-phase26-release-1",
+            "/static/js/app.js?v=20260908-phase31-1",
         )
         malformed_version_javascript = client.get(
             "/static/js/app.js?v=not%20a%20safe%20version",

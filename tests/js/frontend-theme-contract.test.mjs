@@ -34,6 +34,9 @@ const APPEARANCE_CONTRACT = Object.freeze({
     "--focus-preview-text",
     "--focus-preview-muted",
     "--focus-preview-accent",
+    "--clean-preview-background",
+    "--clean-preview-border",
+    "--clean-preview-accent",
     "--warning-soft",
     "--danger-soft",
     "--danger-border",
@@ -92,15 +95,15 @@ const APPEARANCE_CONTRACT = Object.freeze({
 const CLEAN_TOKEN_BASELINE = Object.freeze({
   "--native-color-scheme": "dark",
   "color-scheme": "var(--native-color-scheme)",
-  "--bg": "#0f1419",
-  "--card": "#1a2332",
-  "--surface-raised": "#202b3d",
-  "--surface-soft": "#141c27",
-  "--border": "#2d3a4f",
-  "--text": "#e7ecf3",
-  "--muted": "#a8b5c6",
-  "--accent": "#2563eb",
-  "--accent-hover": "#1d4ed8",
+  "--bg": "#111827",
+  "--card": "#1b2638",
+  "--surface-raised": "#243249",
+  "--surface-soft": "#162033",
+  "--border": "#34445c",
+  "--text": "#f1f5f9",
+  "--muted": "#b5c1d1",
+  "--accent": "#3b82f6",
+  "--accent-hover": "#2563eb",
   "--success": "#86efac",
   "--green": "#22c55e",
   "--info": "#93c5fd",
@@ -110,9 +113,9 @@ const CLEAN_TOKEN_BASELINE = Object.freeze({
   "--on-accent": "#ffffff",
   "--focus-ring": "#93c5fd",
   "--shell-width": "1180px",
-  "--radius-small": "7px",
-  "--radius-medium": "8px",
-  "--radius-large": "12px",
+  "--radius-small": "9px",
+  "--radius-medium": "11px",
+  "--radius-large": "16px",
   "--control-height": "44px",
   "--shadow-large": "0 24px 80px rgb(0 0 0 / 35%)",
 });
@@ -165,10 +168,10 @@ const PHASE_13_1_ASSET_BASELINE = Object.freeze({
 const ASSET_SIZE_BUDGET = Object.freeze({
   modularCssFiles: 20,
   modularCssBytes: 70_000,
-  javascriptFiles: 152,
-  // Phase 25 adds visible provider/model/channel binding and NEEDS_REVIEW
-  // outcome copy without a package or framework; keep a narrow reviewed ceiling.
-  javascriptBytes: 748_000,
+  javascriptFiles: 153,
+  // Hybrid Storage adds bounded vault health and two approval-backed proposal
+  // surfaces without a package or framework; keep a narrow reviewed ceiling.
+  javascriptBytes: 770_000,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });
@@ -439,7 +442,7 @@ test("retains the Phase 12.10 baseline and enforces the Phase 13 size budget", a
 
   assert.equal(PHASE_12_10_ASSET_BASELINE.totalBytes, 838_140);
   assert.equal(PHASE_13_1_ASSET_BASELINE.totalBytes, 848_233);
-  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 2);
+  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 3);
   assert.equal(actual.modularCssFiles, PHASE_13_1_ASSET_BASELINE.modularCssFiles + 2);
   assert.ok(actual.modularCssFiles <= ASSET_SIZE_BUDGET.modularCssFiles);
   assert.ok(actual.modularCssBytes <= ASSET_SIZE_BUDGET.modularCssBytes);

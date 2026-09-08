@@ -391,6 +391,19 @@ test("supports panel buttons in an external More menu", () => {
   assert.deepEqual(fixture.historyCalls.at(-1), ["push", "#memories"]);
 });
 
+test("programmatic navigation closes an open More menu without focusing its tab", () => {
+  const fixture = navigationFixture(["today", "profile"], {
+    moreNames: ["profile"],
+  });
+  fixture.controller.initialize();
+  fixture.moreDisclosure.open = true;
+
+  assert.equal(fixture.controller.show("profile"), true);
+  assert.equal(fixture.moreDisclosure.open, false);
+  assert.equal(fixture.controller.getCurrent(), "profile");
+  assert.notEqual(fixture.documentRef.activeElement, fixture.buttons.get("profile"));
+});
+
 test("show and getCurrent expose a deterministic controller API", () => {
   const fixture = navigationFixture(["chat", "calendar"]);
   fixture.controller.initialize();

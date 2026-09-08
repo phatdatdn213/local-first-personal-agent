@@ -69,7 +69,7 @@ test("mount owns the complete static Inbox structure without runtime interpolati
 
   assert.deepEqual(collectedIds(panel).sort(), Object.values(view.INBOX_VIEW_IDS).sort());
   assert.equal(panel.dataset.featureView, "inbox");
-  assert.match(flatten(panel), /Không quét clipboard, email, file hoặc filesystem/iu);
+  assert.match(flatten(panel), /Không tự đọc vùng sao chép, email, tệp hoặc thư mục/iu);
   assert.equal(mounted.destroy(), true);
   assert.deepEqual(panel.children, []);
 });
@@ -89,9 +89,9 @@ test("renders untrusted capture only as literal text with explicit lifecycle act
   }, [{ id: 2, title: "Project synthetic" }], () => {});
   const rendered = flatten(nodes.get("inboxList"));
   assert.match(rendered, /<img src=x onerror=alert\(1\)>/u);
-  assert.match(rendered, /Todo/u);
-  assert.match(rendered, /Note/u);
-  assert.match(rendered, /Project link/u);
+  assert.match(rendered, /Chuyển thành công việc/u);
+  assert.match(rendered, /Chuyển thành ghi chú/u);
+  assert.match(rendered, /Gắn vào mục tiêu/u);
   assert.doesNotMatch(rawSource, /\.innerHTML\s*=/u);
 });
 
@@ -120,7 +120,7 @@ test("remote capture-only rendering omits review, archive, and conversions", () 
   );
   const rendered = flatten(nodes.get("inboxList"));
   assert.match(rendered, /Synthetic remote item/u);
-  assert.doesNotMatch(rendered, /Đánh dấu đã xem|Lưu trữ|Todo|Note|Project link|Gợi ý deterministic/u);
+  assert.doesNotMatch(rendered, /Đánh dấu đã xem|Lưu trữ|Chuyển thành công việc|Chuyển thành ghi chú|Gắn vào mục tiêu|Gợi ý theo quy tắc/u);
 });
 
 test("remote triage renders review/archive and Todo only", () => {
@@ -156,8 +156,8 @@ test("remote triage renders review/archive and Todo only", () => {
   const rendered = flatten(nodes.get("inboxList"));
   assert.match(rendered, /Đánh dấu đã xem/u);
   assert.match(rendered, /Lưu trữ/u);
-  assert.match(rendered, /Todo/u);
-  assert.doesNotMatch(rendered, /Note|Project link|Must not render/u);
+  assert.match(rendered, /Chuyển thành công việc/u);
+  assert.doesNotMatch(rendered, /Chuyển thành ghi chú|Gắn vào mục tiêu|Must not render/u);
   assert.equal(nodes.get("inboxCaptureForm").hidden, true);
 });
 

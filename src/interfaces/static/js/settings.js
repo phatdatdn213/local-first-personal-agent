@@ -1,14 +1,14 @@
 function statusMessage(status) {
   if (status.state === "initializing") {
-    return "Đang khởi tạo Voice & Speech local trên tab này…";
+    return "Đang khởi tạo giọng nói trên tab này…";
   }
   if (status.state === "ready") {
-    return "Voice & Speech local đã sẵn sàng trên tab này.";
+    return "Giọng nói trên máy đã sẵn sàng trên tab này.";
   }
   if (status.state === "partial") {
-    return "Chỉ một phần Voice & Speech local khả dụng; dashboard chính vẫn hoạt động.";
+    return "Chỉ một phần tính năng giọng nói khả dụng; trang chính vẫn hoạt động.";
   }
-  return "Voice & Speech đang tắt. Microphone không tự mở.";
+  return "Tính năng giọng nói đang tắt. Micrô không tự mở.";
 }
 
 export function createSettingsController({
@@ -43,8 +43,8 @@ export function createSettingsController({
         : "info";
     control.disabled = status.state === "initializing";
     control.textContent = status.state === "ready" || status.state === "partial"
-      ? "Tắt Voice & Speech"
-      : "Bật Voice & Speech trên tab này";
+      ? "Tắt giọng nói"
+      : "Bật giọng nói trên tab này";
     control.setAttribute(
       "aria-pressed",
       String(status.state === "ready" || status.state === "partial"),

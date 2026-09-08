@@ -3,14 +3,14 @@ import {
   destroyTodoReminders,
   initializeTodoReminders,
   setTodoReminder,
-} from "./todo-reminders.js";
+} from "./todo-reminders.js?v=20260901-ux-refresh-1";
 import {
   listActiveTodoOptions,
   replaceTodoCatalog,
 } from "./todo-catalog.js";
 import { resourceCommand } from "./resource-actions.js";
 import { hasDirtyOrFocusedInput } from "./refresh-guard.js";
-import { TODO_VIEW_IDS, renderTodos } from "./todo-view.js";
+import { TODO_VIEW_IDS, renderTodos } from "./todo-view.js?v=20260901-ux-refresh-1";
 import { element } from "./ui.js";
 import {
   fetchTodos,

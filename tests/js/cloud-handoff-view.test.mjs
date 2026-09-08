@@ -35,6 +35,10 @@ const specialistWorkspaceViewSource = (
 )
   .replace('"./ui.js"', JSON.stringify(dataModule(uiSource)))
   .replace(
+    '"./access-capabilities.js?v=20260902-hybrid-storage-1"',
+    JSON.stringify(dataModule("export const dashboardRequestAllowed = () => true;")),
+  )
+  .replace(
     '"./specialist-execution-channel.js"',
     JSON.stringify(dataModule(executionChannelSource)),
   );
@@ -122,8 +126,14 @@ const viewSource = (
     JSON.stringify(dataModule(executionChannelSource)),
   )
   .replace(
-    '"./specialist-workspace-view.js"',
+    '"./specialist-workspace-view.js?v=20260901-ux-refresh-1"',
     JSON.stringify(dataModule(specialistWorkspaceViewSource)),
+  )
+  .replace(
+    '"./access-capabilities.js?v=20260902-hybrid-storage-1"',
+    JSON.stringify(
+      dataModule("export const dashboardRequestAllowed = () => true;"),
+    ),
   )
   .replace(
     '"./email-draft-view.js"',
@@ -243,6 +253,8 @@ function installDocument() {
     ["cloudPromptStepLabel", "span"],
     ["cloudResultStepLabel", "span"],
     ["cloudExecutionProgress", "p"],
+    ["saveSpecialistKnowledgeButton", "button"],
+    ["saveSpecialistKnowledgeStatus", "p"],
     ["localLlmStatus", "strong"],
     ["manualCloudStatus", "strong"],
     ["apiCloudStatus", "strong"],
@@ -591,8 +603,9 @@ test("completed local result visibly binds channel provider and model", () => {
   const first = descendants(documentRef.getElementById("cloudResultContent"), "p")[0];
   assert.equal(
     first.textContent,
-    "Kênh: local · Provider: ollama_local_email_draft · Model: qwen2.5:3b-instruct",
+    "Kênh: local · Nhà cung cấp: ollama_local_email_draft · Mô hình: qwen2.5:3b-instruct",
   );
+  assert.equal(descendants(documentRef.getElementById("cloudResultContent"), "details").length, 1);
 });
 
 test("does not render a Language Coach result with an unknown schema", () => {

@@ -83,6 +83,36 @@ test("does not offer a persistent grant when the policy disallows it", () => {
   assert.match(html, />Từ chối<\/button>/);
 });
 
+test("renders exact governed context source destination content and egress impact", () => {
+  const html = view.renderApprovalMarkup([
+    {
+      id: "context-egress-action-synthetic",
+      allow_always: false,
+      presentation: naturalPresentation({
+        title: "Cho phép gửi Context Package này",
+        description:
+          "Bản xem trước chưa gửi dữ liệu và chỉ đóng gói các trường hiển thị.",
+        impact:
+          "Backend tạo một receipt dùng một lần cho lần gửi kế tiếp tới ChatGPT.",
+        fields: [
+          { label: "Nguồn", value: "todo:7" },
+          { label: "Phân loại backend", value: "personal" },
+          { label: "Đích", value: "ChatGPT qua Secretary/n8n" },
+          { label: "Chia sẻ: title", value: "Synthetic bounded title" },
+        ],
+      }),
+    },
+  ]);
+
+  assert.match(html, /Cho phép gửi Context Package này/u);
+  assert.match(html, /<dt>Nguồn<\/dt><dd>todo:7<\/dd>/u);
+  assert.match(html, /<dt>Phân loại backend<\/dt><dd>personal<\/dd>/u);
+  assert.match(html, /<dt>Đích<\/dt><dd>ChatGPT qua Secretary\/n8n<\/dd>/u);
+  assert.match(html, /Synthetic bounded title/u);
+  assert.match(html, /receipt dùng một lần/u);
+  assert.doesNotMatch(html, /Luôn cho phép trên máy này/u);
+});
+
 test("renders an optional local context without exposing it as a machine field", () => {
   const html = view.renderApprovalMarkup([
     {

@@ -44,7 +44,7 @@ export function applySpecialistWorkspaceAvailability(value) {
   setChannelStatus("manual", availability.manualAvailable);
   setChannelStatus("cloud", availability.apiAvailable);
   setSpecialistWorkspaceStatus(
-    value?.message || "Không thể xác định trạng thái Orchestrator.",
+    value?.message || "Không thể xác định trạng thái bộ điều phối.",
     value?.available === false ? "error" : "info",
   );
   return availability;

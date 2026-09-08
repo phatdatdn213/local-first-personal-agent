@@ -148,7 +148,7 @@ def _inspect_connection(connection: sqlite3.Connection) -> ActivitySchemaStatus:
     project_receipt = connection.execute(
         "SELECT version FROM schema_migrations WHERE component = 'projects_goals'"
     ).fetchone()
-    if project_receipt != (1,):
+    if project_receipt not in {(1,), (2,)}:
         return _status(
             0,
             ready=False,

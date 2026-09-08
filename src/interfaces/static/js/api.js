@@ -42,7 +42,7 @@ export async function api(path, options = {}) {
     });
   } catch (error) {
     throw new ApiError(
-      error?.message || "Không thể kết nối tới server.",
+      "Không thể kết nối tới trợ lý trên Mac. Dữ liệu chưa bị thay đổi; hãy kiểm tra kết nối rồi thử lại.",
       0,
       authRevision,
     );
@@ -67,4 +67,8 @@ export function isApiKeyFailure(error) {
     error?.status === 401 ||
     (error?.status === 503 && String(error.message).includes("API_KEY"))
   );
+}
+
+export function isAccessDenied(error) {
+  return error?.status === 403;
 }

@@ -109,5 +109,5 @@ test("remote status stays readable while Answer write remains disabled", async (
     "/ask-my-knowledge/status",
   ]);
   assert.equal(globalThis.__askEnabled.at(-1), false);
-  assert.match(globalThis.__askStatuses[0].message, /iPhone chỉ đọc/u);
+  assert.match(globalThis.__askStatuses[0].message, /chỉ đọc trên iPhone/u);
 });

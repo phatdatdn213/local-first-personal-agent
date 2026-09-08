@@ -15,7 +15,12 @@ const snapshotSource = await readFile(
 );
 const snapshotUrl = dataModule(snapshotSource);
 const viewUrl = dataModule("export function createTodayCockpitView() { return {}; }");
-const requestsUrl = dataModule("export async function loadTodayCockpitContext() { return {}; }");
+const requestsUrl = dataModule(`
+  export async function loadTodayCockpitContext() { return {}; }
+`);
+const actionsUrl = dataModule(`
+  export async function stageSecretarySuggestion() { return {}; }
+`);
 const controllerSource = await readFile(
   new URL(
     "../../src/interfaces/static/js/features/today/controller.js",
@@ -26,6 +31,7 @@ const controllerSource = await readFile(
 const { createTodayCockpitController } = await import(dataModule(
   controllerSource
     .replace('"./view.js"', JSON.stringify(viewUrl))
+    .replace('"./actions.js"', JSON.stringify(actionsUrl))
     .replace('"./requests.js"', JSON.stringify(requestsUrl))
     .replace('"./snapshot.js"', JSON.stringify(snapshotUrl)),
 ));
@@ -117,7 +123,7 @@ test("Today Cockpit preserves explicit priority across background refresh", asyn
   assert.equal(controller.destroy(), true);
 });
 
-test("Today refresh clears unavailable selection and never stages a write", () => {
+test("Today refresh clears unavailable selection without implicit proposal", () => {
   const testView = fixture();
   const controller = createTodayCockpitController({ view: testView.view });
   controller.initialize({ mountElement: testView.mountElement });
@@ -126,7 +132,44 @@ test("Today refresh clears unavailable selection and never stages a write", () =
   controller.refresh({ issue: true, values: { todos: [] } });
   assert.equal(controller.snapshot().selectedTodo, null);
   assert.equal(testView.captures.issues, 1);
-  assert.doesNotMatch(controllerSource, /stageAction|queueAgentCommand|method:\s*["']POST/u);
+  assert.doesNotMatch(controllerSource, /queueAgentCommand|method:\s*["']POST/u);
+});
+
+test("Today suggestion requires a user click and stages only its proposal", async () => {
+  const testView = fixture();
+  const staged = [];
+  const controller = createTodayCockpitController({
+    async loadContext() {
+      return {
+        activity: { available: false, review: null },
+        projects: { available: false, projects: [] },
+        secretary: {
+          suggestions: { items: [{
+            id: "a".repeat(32), kind: "project_missing_next_step",
+            priority: "medium", title: "Bước tiếp theo", summary: "Synthetic",
+            proposal: { kind: "todo", payload: { title: "Bước tiếp theo" } },
+          }] },
+          workResults: { items: [] },
+        },
+      };
+    },
+    async stageSuggestion(value) { staged.push(value); },
+    view: testView.view,
+  });
+  controller.initialize({ mountElement: testView.mountElement });
+  await controller.refresh({ loadCockpit: true });
+  assert.deepEqual(staged, []);
+  const button = {
+    dataset: { secretarySuggestion: "a".repeat(32) },
+    disabled: false,
+    inside: true,
+    textContent: "Tạo đề xuất",
+  };
+  await testView.listeners.get("click")({ target: { closest: (selector) =>
+    selector.includes("data-secretary-suggestion") ? button : null } });
+  assert.equal(staged.length, 1);
+  assert.equal(button.disabled, true);
+  assert.equal(button.textContent, "Đang chờ quyết định");
 });
 
 test("Today empty readiness begins only after a successful Todo snapshot", () => {

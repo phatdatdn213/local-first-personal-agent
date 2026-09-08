@@ -1,4 +1,4 @@
-import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260831-phase26-release-1";
+import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260902-hybrid-storage-1";
 import { createApprovalRuntime } from "./approval-runtime.js";
 import {
   CONNECTION_STATES,
@@ -7,39 +7,39 @@ import {
   initializeAuth,
   isBackgroundRefreshBlocked,
   markConnectionReady,
-} from "./auth.js";
+} from "./auth.js?v=20260902-hybrid-storage-1";
 import {
   createConnectionRecoveryView,
-} from "./connection-recovery-view.js";
+} from "./connection-recovery-view.js?v=20260901-ux-refresh-1";
 import {
   initializeChat,
   queueAgentCommand,
 } from "./chat.js";
-import { initializeSpecialistWorkspace } from "./cloud-handoff.js?v=20260831-phase26-release-1";
-import { initializeKnowledgeWorkspace } from "./knowledge-workspace.js?v=20260831-phase26-release-1";
-import { createInboxFeature } from "./features/inbox/index.js";
+import { initializeSpecialistWorkspace } from "./cloud-handoff.js?v=20260902-hybrid-storage-1";
+import { initializeKnowledgeWorkspace } from "./knowledge-workspace.js?v=20260901-ux-refresh-1";
+import { createInboxFeature } from "./features/inbox/index.js?v=20260901-ux-refresh-3";
 import { createActivityHistoryFeature } from "./features/activity-history/index.js?v=20260829-phase23-daily-work-4";
 import { createMorningBriefingsFeature } from "./features/morning-briefings/index.js";
 import { rememberActiveSession } from "./session.js";
-import { createProjectsFeature } from "./features/projects/index.js";
+import { createProjectsFeature } from "./features/projects/index.js?v=20260901-ux-refresh-1";
 import {
   createCalendarFeature,
   createMemoriesFeature,
   createNotesFeature,
-} from "./features/resources/index.js?v=20260829-phase23-daily-work-3";
-import { createSettingsFeature } from "./features/settings/index.js";
+} from "./features/resources/index.js?v=20260902-hybrid-storage-1";
+import { createSettingsFeature } from "./features/settings/index.js?v=20260901-ux-refresh-2";
 import {
   createTasksFeature,
   fetchTodos,
-} from "./features/tasks/index.js";
+} from "./features/tasks/index.js?v=20260901-ux-refresh-1";
 import {
   createFocusFeature,
-} from "./features/focus/index.js";
+} from "./features/focus/index.js?v=20260901-ux-refresh-1";
 import { createFeatureRegistry } from "./feature-registry.js";
 import {
   initializeNavigation,
   showPanel,
-} from "./navigation.js";
+} from "./navigation.js?v=20260901-ux-fixes-1";
 import {
   REFRESH_MODES,
   createRefreshCoordinator,
@@ -275,7 +275,10 @@ function initializeDashboard() {
   initializeSession();
   initializeNavigation({ defaultPanel: "today" });
   connectionRecoveryView = createConnectionRecoveryView({
-    onOpenSettings: () => showPanel("profile", { focus: true }),
+    onOpenSettings: () => {
+      showPanel("profile");
+      element("apiKey")?.focus();
+    },
     onRetry: reloadAfterAuthChange,
   });
   initializeAuth({
@@ -309,6 +312,8 @@ function initializeDashboard() {
     features: [
       createTodayFeature({
         onOpenPanel: showPanel,
+        onOpenDecisions: () => element("actionCenterButton").click(),
+        onProposalStaged: () => approvalRuntime.loadPendingApprovals(),
         onFailure(error) {
           if (!handlePartialFailure(error)) markTodayRefreshIssue();
         },
@@ -346,6 +351,8 @@ function initializeDashboard() {
         },
       }),
       createNotesFeature({
+        approvalPort: approvalRuntime,
+        rememberActiveSession,
         onCommand: queueAgentCommand,
         onFailure(error) {
           if (!handlePartialFailure(error)) markTodayRefreshIssue();

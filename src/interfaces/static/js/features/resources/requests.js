@@ -33,6 +33,10 @@ export async function fetchNotes() {
   }));
 }
 
+export function fetchVaultHealth() {
+  return api("/notes/vault-health");
+}
+
 export function fetchProfile() {
   return api("/profile");
 }

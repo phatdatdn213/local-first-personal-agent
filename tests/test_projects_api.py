@@ -19,6 +19,7 @@ from src.memory.project_migrations import migrate_projects_v1
 from src.memory.session import SessionMemory
 from src.services.projects import ProjectService
 from src.tools.builtin.project_tools import (
+    ChangeProjectDataClassTool,
     ChangeProjectMilestoneStatusTool,
     ChangeProjectStatusTool,
     CreateProjectMilestoneTool,
@@ -71,6 +72,7 @@ def _project_registry(service: ProjectService) -> ToolRegistry:
     registry.register(CreateProjectTool(service))
     registry.register(UpdateProjectTool(service))
     registry.register(ChangeProjectStatusTool(service))
+    registry.register(ChangeProjectDataClassTool(service))
     registry.register(CreateProjectMilestoneTool(service))
     registry.register(ChangeProjectMilestoneStatusTool(service))
     registry.register(LinkTodoToProjectTool(service))
@@ -258,7 +260,43 @@ def test_project_update_deny_and_invalid_transition_do_not_write(
             },
         )
         assert invalid.status_code == 409
-        assert llm.call_count == 0
+    assert llm.call_count == 0
+
+
+def test_project_data_class_change_requires_exact_approval_and_bumps_revision(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, llm = _client(tmp_path, monkeypatch)
+    with client:
+        created = _propose(
+            client,
+            {
+                "action": "create_project",
+                "title": "Mixed-scope project",
+                "goal": "Classify per record",
+            },
+        )
+        _approve(client, created["pending_approval"], created["session_id"])
+        before = client.get("/projects/1", headers={"X-API-Key": "project-key"}).json()
+        assert before["data_class"] == "local_only"
+
+        changed = _propose(
+            client,
+            {
+                "action": "change_project_data_class",
+                "project_id": 1,
+                "data_class": "personal",
+            },
+        )
+        preview = changed["pending_approval"]["presentation"]
+        assert preview["title"] == "Đổi phân loại Project"
+        _approve(client, changed["pending_approval"], changed["session_id"])
+        after = client.get("/projects/1", headers={"X-API-Key": "project-key"}).json()
+
+    assert after["data_class"] == "personal"
+    assert after["updated_at"] != before["updated_at"]
+    assert llm.call_count == 0
 
 
 def test_project_api_fails_closed_before_explicit_migration(tmp_path: Path) -> None:
@@ -269,7 +307,7 @@ def test_project_api_fails_closed_before_explicit_migration(tmp_path: Path) -> N
         assert status.status_code == 200
         assert status.json() == {
             "version": 0,
-            "target_version": 1,
+            "target_version": 2,
             "ready": False,
             "migration_required": True,
             "error_code": None,

@@ -2,26 +2,30 @@ import {
   fetchCalendarEvents,
   fetchMemories,
   fetchNotes,
+  fetchVaultHealth,
   fetchProfile,
   fetchScheduledTasks,
   stageCalendarAction,
-} from "./features/resources/requests.js?v=20260829-phase23-daily-work-2";
+} from "./features/resources/requests.js?v=20260902-hybrid-storage-1";
 import { createPanelLoader } from "./panel-loader.js";
 import {
   renderCalendarEvents,
   renderMemories,
   renderNotes,
+  renderVaultHealth,
   renderProfile,
   renderScheduledTasks,
-} from "./panel-view.js?v=20260829-phase23-daily-work-3";
+} from "./panel-view.js?v=20260902-hybrid-storage-1";
 import { resourceCommand } from "./resource-actions.js";
 import { element } from "./ui.js";
+import { api } from "./api.js?v=20260902-hybrid-storage-1";
 import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260831-phase26-release-1";
 
 const DEFAULT_REQUESTS = Object.freeze({
   calendar: fetchCalendarEvents,
   memories: fetchMemories,
   notes: fetchNotes,
+  vault_health: fetchVaultHealth,
   profile: fetchProfile,
   scheduled: fetchScheduledTasks,
 });
@@ -30,6 +34,7 @@ const DEFAULT_PRESENTERS = Object.freeze({
   calendar: renderCalendarEvents,
   memories: renderMemories,
   notes: renderNotes,
+  vault_health: renderVaultHealth,
   profile: renderProfile,
   scheduled: renderScheduledTasks,
 });
@@ -284,11 +289,34 @@ export function createMemoriesPanelController(options = {}) {
 
 export function createNotesPanelController(options = {}) {
   const readOnly = options.readOnly ?? !dashboardRequestAllowed("/chat", { method: "POST" });
+  const apiRequest = options.apiRequest || api;
+  const approvalPort = options.approvalPort;
+  const rememberSession = options.rememberActiveSession || (() => {});
+  const onResourceAction = (button) => {
+    if (button.dataset.resourceAction !== "review_note_metadata") return false;
+    button.disabled = true;
+    void apiRequest("/notes/actions", {
+      method: "POST",
+      body: JSON.stringify({
+        action: "review_metadata",
+        slug: button.dataset.resourceSlug,
+        fingerprint: button.dataset.resourceFingerprint,
+      }),
+    }).then((data) => {
+      rememberSession(data.session_id, "local_assistant");
+      approvalPort?.render?.([data.pending_approval], { focus: true });
+    }).catch(options.onFailure || (() => {})).finally(() => {
+      button.disabled = false;
+    });
+    return true;
+  };
   return createResourcePanelController({
     ...resourceOptions(options, [
+      { label: "Trạng thái kho", name: "vault_health", targetId: "notes-vault-health", mutable: false },
       { label: "Ghi chú", name: "notes", targetId: "notes-list", mutable: !readOnly },
     ]),
     mountId: "notes",
+    onResourceAction,
     statusId: "notesLoadStatus",
     successMessage: "Ghi chú local đã được cập nhật.",
   });

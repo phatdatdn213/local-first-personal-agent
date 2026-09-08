@@ -4,9 +4,10 @@ import { renderLanguageCoachResult } from "./language-coach-view.js";
 import { renderMentorPlanResult } from "./mentor-plan-view.js";
 import { renderPublicResearchResult } from "./public-research-view.js";
 import { element } from "./ui.js";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260902-hybrid-storage-1";
 export {
   applySpecialistWorkspaceAvailability as applyCloudAvailability,
-} from "./specialist-workspace-view.js";
+} from "./specialist-workspace-view.js?v=20260901-ux-refresh-1";
 
 function documentRef() {
   return element("cloudResultContent").ownerDocument || document;
@@ -35,6 +36,7 @@ export function resetCloudHandoffView() {
   element("cloudResultInputCard").hidden = true;
   element("cloudResultCard").hidden = true;
   element("cloudResultContent").replaceChildren();
+  element("saveSpecialistKnowledgeStatus").textContent = "";
   element("cloudPromptStepLabel").textContent = "Bước 1";
   element("cloudResultStepLabel").textContent = "Bước 2";
   element("cloudExecutionProgress").textContent = "";
@@ -134,13 +136,15 @@ export function showCompletedCloudHandoff(value) {
   const container = element("cloudResultContent");
   container.replaceChildren();
   if (value?.execution_channel && value?.provider_id && value?.model_id) {
-    container.appendChild(
-      textNode(
-        "p",
-        `Kênh: ${value.execution_channel} · Provider: ${value.provider_id} · Model: ${value.model_id}`,
-        "specialist-binding",
-      ),
-    );
+    const technical = document.createElement("details");
+    technical.className = "technical-details";
+    technical.appendChild(textNode("summary", "Chi tiết kỹ thuật"));
+    technical.appendChild(textNode(
+      "p",
+      `Kênh: ${value.execution_channel} · Nhà cung cấp: ${value.provider_id} · Mô hình: ${value.model_id}`,
+      "specialist-binding",
+    ));
+    container.appendChild(technical);
   }
   let rendered = false;
   if (value?.workflow === "public_research") {
@@ -158,6 +162,10 @@ export function showCompletedCloudHandoff(value) {
   element("cloudPromptCard").hidden = true;
   element("cloudResultInputCard").hidden = true;
   element("cloudResultCard").hidden = false;
+  element("saveSpecialistKnowledgeButton").hidden = !dashboardRequestAllowed(
+    `/orchestrator/cloud/handoffs/${value.execution_id}/knowledge-proposal`,
+    { method: "POST" },
+  );
   setCloudWorkflowStatus(
     Number.isInteger(value?.total_steps) && value.total_steps > 1
       ? `Đã hoàn thành ${value.completed_steps}/${value.total_steps} bước. Kết quả được lưu dưới dạng tư vấn.`

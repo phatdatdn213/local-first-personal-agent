@@ -8,20 +8,20 @@ const STATE_LABELS = Object.freeze({
   submitting: "Đang xử lý",
   completed: "Hoàn tất",
   failed: "Thất bại",
-  needs_review: "NEEDS_REVIEW",
+  needs_review: "Cần xem lại",
 });
 
 const WORKFLOW_LABELS = Object.freeze({
-  public_research: "Nghiên cứu công khai",
+  public_research: "Tra cứu nguồn công khai",
   email_draft: "Bản nháp email",
-  learning_plan: "Lộ trình học",
+  learning_plan: "Cố vấn học tập",
   language_practice: "Luyện ngoại ngữ",
 });
 
 const CHANNEL_LABELS = Object.freeze({
   manual: "Thủ công",
-  local: "Local",
-  cloud: "Cloud",
+  local: "Trên máy",
+  cloud: "Dịch vụ bên ngoài",
 });
 const EXECUTION_ID_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -41,7 +41,7 @@ function stateLabel(value) {
 }
 
 function workflowLabel(value) {
-  return WORKFLOW_LABELS[value] || "Workflow không xác định";
+  return WORKFLOW_LABELS[value] || "Quy trình không xác định";
 }
 
 function channelLabel(value) {
@@ -52,8 +52,6 @@ function reviewMetadata(value) {
   return [
     workflowLabel(value?.workflow),
     channelLabel(value?.execution_channel),
-    value?.provider_id ? `Provider ${value.provider_id}` : null,
-    value?.model_id ? `Model ${value.model_id}` : null,
     formatLocalTime(value?.updated_at),
   ].filter(Boolean);
 }
@@ -111,7 +109,7 @@ export function renderHandoffReviewList(items, selectedId = null) {
 
   if (!container.children.length) {
     container.appendChild(
-      textNode("div", "Không có specialist lifecycle phù hợp.", "empty"),
+      textNode("div", "Không có phiên xử lý phù hợp.", "empty"),
     );
   }
 }
@@ -145,18 +143,22 @@ export function renderHandoffReviewDetail(value) {
       "handoff-review-detail-binding",
     ),
   );
-  detail.appendChild(
+  const technical = documentRef().createElement("details");
+  technical.className = "technical-details";
+  technical.appendChild(textNode("summary", "Chi tiết kỹ thuật"));
+  technical.appendChild(
     textNode(
       "p",
-      `Provider: ${value?.provider_id || "không xác định"} · Model: ${value?.model_id || "không xác định"}`,
+      `Nhà cung cấp: ${value?.provider_id || "không xác định"} · Mô hình: ${value?.model_id || "không xác định"}`,
       "specialist-binding",
     ),
   );
+  detail.appendChild(technical);
   if (value?.state === "needs_review") {
     detail.appendChild(
       textNode(
         "p",
-        "Operator outcome: không tự retry. Đóng bản ghi này và tạo một yêu cầu mới nếu vẫn cần kết quả.",
+        "Cách xử lý: hệ thống không tự thử lại. Hãy đóng bản ghi này và tạo yêu cầu mới nếu vẫn cần kết quả.",
         "handoff-review-outcome",
       ),
     );

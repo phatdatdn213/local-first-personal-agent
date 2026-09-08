@@ -227,6 +227,49 @@ export function createTodayCockpitView({
         : `Mục tiêu hôm nay: ${target.completedSessions}/${target.targetSessions} phiên · ${statusLabel(target.status)}`;
   }
 
+  function renderSecretary(snapshot) {
+    const suggestions = elementById("todaySecretarySuggestions");
+    const decisions = elementById("todaySecretaryDecisions");
+    const workResults = elementById("todaySecretaryWorkResults");
+    for (const node of [suggestions, decisions, workResults]) clear(node);
+
+    const decisionItems = snapshot.suggestions.filter((item) => item.kind === "pending_decision");
+    const proposalItems = snapshot.suggestions.filter((item) => item.kind !== "pending_decision");
+    const renderItems = (container, items, emptyText) => {
+      if (!items.length) {
+        container.append(textNode(documentRef, "p", emptyText, "meta"));
+        return;
+      }
+      const list = documentRef.createElement("ul");
+      list.className = "today-secretary-list";
+      for (const item of items) {
+        const row = documentRef.createElement("li");
+        row.dataset.priority = item.priority;
+        row.append(
+          textNode(documentRef, "strong", item.title),
+          textNode(documentRef, "span", item.summary, "meta"),
+        );
+        if (item.proposal) {
+          const button = documentRef.createElement("button");
+          button.type = "button";
+          button.className = "button button-secondary";
+          button.dataset.secretarySuggestion = item.id;
+          button.textContent = "Tạo đề xuất";
+          row.append(button);
+        }
+        list.append(row);
+      }
+      container.append(list);
+    };
+    renderItems(decisions, decisionItems, "Không có đề xuất nào đang chờ quyết định.");
+    renderItems(suggestions, proposalItems, "Chưa có nhắc việc hoặc đề xuất mới.");
+    renderItems(
+      workResults,
+      snapshot.workResults,
+      "Chưa có kết quả công việc gần đây.",
+    );
+  }
+
   function render(snapshot, now = Date.now(), options = {}) {
     renderTodoOptions(snapshot.todos, snapshot.selectedTodo?.id ?? null);
     renderPlan(snapshot, options);
@@ -234,6 +277,7 @@ export function createTodayCockpitView({
     renderCalendar(snapshot.calendar);
     renderFocus(snapshot);
     renderDailyTarget(snapshot.dailyTarget);
+    renderSecretary(snapshot);
     elementById("todayDate").textContent = new Intl.DateTimeFormat("vi-VN", {
       dateStyle: "full",
       timeZone: snapshot.timezone,

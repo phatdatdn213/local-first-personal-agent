@@ -48,8 +48,8 @@ export function createKnowledgeWorkspaceView({ documentRef = document } = {}) {
     button.dataset.cloudAvailable = "false";
     status.dataset.kind = manualAvailable === true ? "info" : "warning";
     status.textContent = manualAvailable === true
-      ? "Public Research chỉ sẵn sàng qua Manual. Cloud API vẫn bị tắt và không thể chạy."
-      : "Public Research chưa sẵn sàng. Cloud API vẫn bị tắt và không thể chạy.";
+      ? "Tra cứu nguồn công khai chỉ sẵn sàng ở chế độ bạn tự chuyển nội dung. Dịch vụ bên ngoài vẫn bị tắt."
+      : "Tra cứu nguồn công khai chưa sẵn sàng. Dịch vụ bên ngoài vẫn bị tắt.";
   }
 
   return Object.freeze({

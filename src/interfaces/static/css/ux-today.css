@@ -138,6 +138,35 @@
   padding: 0.7rem 0.8rem;
 }
 
+.today-secretary-list {
+  display: grid;
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.today-secretary-list li {
+  background: var(--surface-soft);
+  border-inline-start: 3px solid var(--border);
+  border-radius: var(--radius-medium);
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.7rem 0.8rem;
+}
+
+.today-secretary-list li[data-priority="high"] {
+  border-inline-start-color: var(--warning);
+}
+
+.today-secretary-list .button {
+  justify-self: start;
+  margin-top: 0.25rem;
+  min-height: 44px;
+}
+
 .today-cockpit-status {
   grid-column: 1 / -1;
   margin: 0;

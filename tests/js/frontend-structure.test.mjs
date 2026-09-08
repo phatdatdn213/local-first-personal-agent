@@ -55,7 +55,7 @@ const PRIMARY_NAVIGATION = Object.freeze([
 const SECONDARY_GROUPS = Object.freeze({
   "Kiến thức": ["knowledge-search"],
   "Lịch &amp; Ghi chú": ["calendar", "notes", "morning-briefings"],
-  Review: ["cloud-handoff"],
+  "Xem lại": ["cloud-handoff"],
   "Cài đặt": ["memories", "profile"],
 });
 
@@ -219,7 +219,7 @@ test("required dashboard shell elements exist exactly once", () => {
   assert.match(dashboard, /<nav\b[^>]*\bid="primaryNavigation"/);
   assert.match(
     dashboard,
-    /<\/nav>[\s\S]*?<section[\s\S]*?id="connectionRecovery"[\s\S]*?role="region"[\s\S]*?aria-label="Khôi phục kết nối dashboard"[\s\S]*?aria-live="polite"[\s\S]*?hidden[\s\S]*?<\/section>[\s\S]*?<main\b/u,
+    /<\/nav>[\s\S]*?<section[\s\S]*?id="connectionRecovery"[\s\S]*?role="region"[\s\S]*?aria-label="Khôi phục kết nối trang chính"[\s\S]*?aria-live="polite"[\s\S]*?hidden[\s\S]*?<\/section>[\s\S]*?<main\b/u,
   );
 });
 
@@ -233,7 +233,7 @@ test("connection recovery has platform ownership and no data or retry authority"
   assert.ok(app);
   assert.ok(auth);
   assert.match(app, /createConnectionRecoveryView\(\{/u);
-  assert.match(app, /onOpenSettings:\s*\(\)\s*=>\s*showPanel\("profile"/u);
+  assert.match(app, /onOpenSettings:\s*\(\)\s*=>\s*\{[\s\S]*showPanel\("profile"\);[\s\S]*element\("apiKey"\)\?\.focus\(\);[\s\S]*\}/u);
   assert.match(app, /onRetry:\s*reloadAfterAuthChange/u);
   assert.match(auth, /isBackgroundRefreshBlocked/u);
   assert.match(app, /isBackgroundRefreshBlocked\(\)\s*&&\s*!foreground/u);
@@ -259,6 +259,9 @@ test("Today Cockpit is the sole Today surface with explicit local action destina
     "todayDailyTarget",
     "todayFocusState",
     "todayCockpitStatus",
+    "todaySecretaryDecisions",
+    "todaySecretaryWorkResults",
+    "todaySecretarySuggestions",
   ]) {
     assert.equal((todayPanel.match(new RegExp(`id="${id}"`, "gu")) || []).length, 1);
   }
@@ -312,7 +315,7 @@ test("Specialist Workspace exposes three explicit channel surfaces", () => {
   }
   assert.match(
     dashboard,
-    /id="specialistCloudChannel"[\s\S]*?Cloud vẫn bị khóa/u,
+    /id="specialistCloudChannel"[\s\S]*?Kênh này vẫn bị khóa/u,
   );
 });
 

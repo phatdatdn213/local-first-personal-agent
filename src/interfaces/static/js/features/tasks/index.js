@@ -1,5 +1,5 @@
-import { createTodosController } from "../../todos.js";
-import { mountTodoView } from "../../todo-view.js";
+import { createTodosController } from "../../todos.js?v=20260901-ux-refresh-1";
+import { mountTodoView } from "../../todo-view.js?v=20260901-ux-refresh-1";
 
 export { fetchTodos } from "./requests.js";
 

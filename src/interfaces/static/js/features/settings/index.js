@@ -1,6 +1,6 @@
 import { createAppearanceController } from "../../appearance.js";
 import { createProfilePanelController } from "../../panels.js";
-import { createSettingsController } from "../../settings.js";
+import { createSettingsController } from "../../settings.js?v=20260901-ux-refresh-2";
 
 export function createSettingsFeature({ onFailure, voiceRuntime } = {}) {
   let mountElement = null;

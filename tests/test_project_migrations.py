@@ -12,6 +12,7 @@ from src.memory.project_migrations import (
     ProjectMigrationError,
     inspect_project_schema,
     migrate_projects_v1,
+    migrate_projects_v2,
 )
 from src.memory.store import DataStore
 from src.services import backup_archive as backup_archive_module
@@ -50,7 +51,7 @@ def test_migration_requires_exact_approval_and_verified_backup(tmp_path: Path) -
     assert inspect_project_schema(store.db_path) == before
 
 
-def test_migration_v1_preserves_legacy_data_and_records_receipt(tmp_path: Path) -> None:
+def test_migration_v2_preserves_legacy_data_and_records_receipt(tmp_path: Path) -> None:
     store = _store(tmp_path)
     todo_id = store.insert_todo("Todo trước migration")
 
@@ -62,7 +63,7 @@ def test_migration_v1_preserves_legacy_data_and_records_receipt(tmp_path: Path) 
 
     assert result.applied
     assert result.source_version == 0
-    assert result.target_version == 1
+    assert result.target_version == 2
     assert inspect_project_schema(store.db_path).ready
     assert store.get_todo(todo_id)["title"] == "Todo trước migration"  # type: ignore[index]
     with sqlite3.connect(store.db_path) as connection:
@@ -71,7 +72,7 @@ def test_migration_v1_preserves_legacy_data_and_records_receipt(tmp_path: Path) 
                WHERE component = ?""",
             (PROJECT_SCHEMA_COMPONENT,),
         ).fetchone()
-    assert receipt == (1, SNAPSHOT_ID)
+    assert receipt == (2, SNAPSHOT_ID)
 
     repeated = migrate_projects_v1(
         store.db_path,
@@ -79,12 +80,61 @@ def test_migration_v1_preserves_legacy_data_and_records_receipt(tmp_path: Path) 
         verified_backup_snapshot_id="8" * 32,
     )
     assert not repeated.applied
-    assert repeated.source_version == 1
+    assert repeated.source_version == 2
     with sqlite3.connect(store.db_path) as connection:
         assert connection.execute(
             "SELECT backup_snapshot_id FROM schema_migrations WHERE component = ?",
             (PROJECT_SCHEMA_COMPONENT,),
         ).fetchone() == (SNAPSHOT_ID,)
+
+
+def test_migration_v1_to_v2_defaults_existing_projects_local_only(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    with sqlite3.connect(store.db_path) as connection:
+        connection.executescript(
+            """
+            CREATE TABLE schema_migrations (
+                component TEXT PRIMARY KEY, version INTEGER NOT NULL,
+                applied_at TEXT NOT NULL, backup_snapshot_id TEXT NOT NULL
+            );
+            CREATE TABLE projects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
+                goal TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL, due_at TEXT, created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL, completed_at TEXT, archived_at TEXT
+            );
+            CREATE TABLE project_milestones (
+                id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL,
+                title TEXT NOT NULL, sequence INTEGER NOT NULL, due_at TEXT,
+                status TEXT NOT NULL
+            );
+            CREATE TABLE todo_project_relations (
+                todo_id INTEGER NOT NULL, project_id INTEGER NOT NULL,
+                milestone_id INTEGER, linked_at TEXT NOT NULL
+            );
+            INSERT INTO schema_migrations VALUES
+                ('projects_goals', 1, '2026-01-01T00:00:00+00:00', '11111111111111111111111111111111');
+            INSERT INTO projects
+                (title, goal, description, status, due_at, created_at, updated_at,
+                 completed_at, archived_at)
+            VALUES ('Legacy personal-or-company', 'Unknown', '', 'active', NULL,
+                    '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00', NULL, NULL);
+            """
+        )
+
+    before = inspect_project_schema(store.db_path)
+    assert before.version == 1
+    assert before.migration_required
+    result = migrate_projects_v2(
+        store.db_path,
+        approved=True,
+        verified_backup_snapshot_id="2" * 32,
+    )
+
+    assert result.source_version == 1
+    assert result.target_version == 2
+    with sqlite3.connect(store.db_path) as connection:
+        assert connection.execute("SELECT data_class FROM projects").fetchone() == ("local_only",)
 
 
 def test_migration_rolls_back_all_project_ddl_on_failure(tmp_path: Path) -> None:
@@ -125,6 +175,7 @@ def test_encrypted_backup_round_trip_keeps_migrated_project_data(
         title="Project backup",
         goal="Khôi phục đúng dữ liệu",
         description="Synthetic",
+        data_class="personal",
     )
     source_notes = tmp_path / "source" / "notes"
     source_receipts = tmp_path / "source" / "receipts.json"
@@ -156,3 +207,4 @@ def test_encrypted_backup_round_trip_keeps_migrated_project_data(
     assert restored is not None
     assert restored["title"] == "Project backup"
     assert restored["goal"] == "Khôi phục đúng dữ liệu"
+    assert restored["data_class"] == "personal"

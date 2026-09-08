@@ -144,6 +144,7 @@ test("read-only Project detail hides every mutation surface", () => {
     "projectDetailGoal", "projectDetailDescription", "projectDetailDates",
     "updateProjectTitle", "updateProjectGoal", "updateProjectDescription",
     "updateProjectDue", "updateProjectForm", "createMilestoneForm",
+    "projectDataClass", "changeProjectDataClassForm",
     "linkProjectTodoForm", "projectProgress", "projectStatusActions",
     "projectMilestoneList", "projectTodoList", "projectMilestoneSelect",
   ];
@@ -162,6 +163,7 @@ test("read-only Project detail hides every mutation surface", () => {
     due_at: null,
     created_at: "2026-08-22",
     updated_at: "2026-08-22",
+    data_class: "personal",
     progress: {},
     milestones: [{
       id: 2, sequence: 1, title: "Bounded", status: "pending",
@@ -173,6 +175,8 @@ test("read-only Project detail hides every mutation surface", () => {
   }, { allowMutations: false });
 
   assert.equal(nodes.get("updateProjectForm").hidden, true);
+  assert.equal(nodes.get("changeProjectDataClassForm").hidden, true);
+  assert.equal(nodes.get("projectDataClass").value, "personal");
   assert.equal(nodes.get("createMilestoneForm").hidden, true);
   assert.equal(nodes.get("linkProjectTodoForm").hidden, true);
   assert.equal(nodes.get("projectStatusActions").children.length, 0);

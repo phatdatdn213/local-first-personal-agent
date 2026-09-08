@@ -45,6 +45,7 @@ export function createApprovalRuntime({
   let interactionInFlight = false;
   let interactionRevision = 0;
   let controller = null;
+  let secretarySessionByActionId = new Map();
 
   function setInteractionInFlight(value) {
     interactionInFlight = value;
@@ -102,8 +103,12 @@ export function createApprovalRuntime({
     } = {},
   ) {
     const output = controller.statusElement;
+    const secretarySessionId = secretarySessionByActionId.get(actionId) ?? null;
     if (voice && !["once", "reject"].includes(decision)) {
       return approvalResolutionFailure("invalid_voice_decision");
+    }
+    if (voice && secretarySessionId !== null) {
+      return approvalResolutionFailure("external_approval_requires_screen");
     }
     if (currentState.authBlocked) {
       output.textContent =
@@ -144,6 +149,10 @@ export function createApprovalRuntime({
       }
       const suffix = decision === "reject" ? "reject" : "approve";
       const options = { method: "POST" };
+      if (secretarySessionId !== null) {
+        options.headers = { "X-Session-ID": secretarySessionId };
+        options.omitSession = true;
+      }
       if (suffix === "approve") {
         options.body = JSON.stringify({
           always_allow: decision === "always",
@@ -153,10 +162,12 @@ export function createApprovalRuntime({
         `/approvals/${encodeURIComponent(actionId)}/${suffix}`,
         options,
       );
-      rememberSession(data.session_id, data.session_mode);
-      const remaining = Array.isArray(data.pending_approvals)
-        ? data.pending_approvals
-        : [];
+      if (secretarySessionId === null) {
+        rememberSession(data.session_id, data.session_mode);
+      }
+      const remaining = secretarySessionId === null
+        ? (Array.isArray(data.pending_approvals) ? data.pending_approvals : [])
+        : await loadPendingApprovals();
       onAssistantResponse(
         remaining.length
           ? pendingApprovalNotice(remaining.length)
@@ -223,33 +234,71 @@ export function createApprovalRuntime({
     return approvals;
   }
 
-  async function loadPendingApprovals() {
-    if (!currentState.sessionId) {
-      render([]);
-      return [];
+  function normalizeSecretaryApprovals(response) {
+    if (!Array.isArray(response) || response.length > 256) {
+      throw new Error("Invalid Secretary approval inbox.");
     }
+    const sessions = new Map();
+    const approvals = response.map((item) => {
+      const sessionId = item?.session_id;
+      const approval = item?.pending_approval;
+      if (
+        typeof sessionId !== "string" ||
+        sessionId.length < 16 ||
+        sessionId.length > 128 ||
+        typeof approval?.id !== "string" ||
+        sessions.has(approval.id)
+      ) {
+        throw new Error("Invalid Secretary approval inbox.");
+      }
+      sessions.set(approval.id, sessionId);
+      return approval;
+    });
+    return { approvals, sessions };
+  }
+
+  async function loadPendingApprovals() {
     const sessionId = currentState.sessionId;
     const authRevision = currentState.authRevision;
     const currentInteractionRevision = interactionRevision;
+    let approvals = [];
+    let sessionExpired = false;
     try {
-      const approvals = await apiRequest("/approvals");
+      if (sessionId) {
+        try {
+          const response = await apiRequest("/approvals");
+          approvals = Array.isArray(response) ? response : [];
+        } catch (error) {
+          if (error?.status !== 404 || sessionId !== currentState.sessionId) {
+            throw error;
+          }
+          resetSession();
+          sessionExpired = true;
+          onAssistantResponse(
+            "Phiên trước đã hết hạn; dashboard đã mở một phiên mới.",
+          );
+        }
+      }
+      const secretary = normalizeSecretaryApprovals(
+        await apiRequest("/secretary/proposals", { omitSession: true }),
+      );
+      const combined = [...approvals, ...secretary.approvals];
+      if (new Set(combined.map((item) => item?.id)).size !== combined.length) {
+        throw new Error("Duplicate approval identity.");
+      }
+      const sessionIsCurrent = sessionId === currentState.sessionId ||
+        (sessionExpired && !currentState.sessionId);
       if (
-        sessionId === currentState.sessionId &&
+        sessionIsCurrent &&
         authRevision === currentState.authRevision &&
         currentInteractionRevision === interactionRevision
       ) {
-        render(approvals);
+        secretarySessionByActionId = secretary.sessions;
+        render(combined);
       }
-      return approvals;
+      return combined;
     } catch (error) {
-      if (error?.status === 404 && sessionId === currentState.sessionId) {
-        resetSession();
-        render([]);
-        onAssistantResponse(
-          "Phiên trước đã hết hạn; dashboard đã mở một phiên mới.",
-        );
-        return [];
-      }
+      secretarySessionByActionId = new Map();
       throw error;
     }
   }

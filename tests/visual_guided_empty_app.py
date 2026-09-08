@@ -13,7 +13,7 @@ STATIC_ROOT = REPOSITORY_ROOT / "src" / "interfaces" / "static"
 FIXTURE_SCRIPT = REPOSITORY_ROOT / "tests" / "fixtures" / "guided-empty-visual.mjs"
 PRODUCTION_SCRIPT = """  <script
     type="module"
-    src="/static/js/app.js?v=20260831-phase26-release-1"
+    src="/static/js/app.js?v=20260908-phase31-1"
   ></script>"""
 VISUAL_SCRIPT = """  <script
     type="module"

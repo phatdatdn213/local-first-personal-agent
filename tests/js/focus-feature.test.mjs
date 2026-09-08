@@ -79,7 +79,7 @@ async function createFixture() {
       .replace('"../../daily-focus.js"', JSON.stringify(dailyUrl))
       .replace('"../../focus-session.js"', JSON.stringify(sessionUrl))
       .replace(
-        '"../../pomodoro-alerts.js?v=20260815-focus-feature-1"',
+        '"../../pomodoro-alerts.js?v=20260901-ux-refresh-1"',
         JSON.stringify(alertsUrl),
       )
       .replace(

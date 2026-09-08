@@ -8,6 +8,7 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Any
 
+from src.core.context_exchange import ContextDataClass
 from src.memory.project_migrations import ProjectSchemaStatus, inspect_project_schema
 from src.memory.store import DataStore
 from src.services.todos import normalize_todo_timestamp
@@ -230,6 +231,7 @@ class ProjectService:
         goal: object,
         description: object = "",
         due_at: object = None,
+        data_class: object = ContextDataClass.LOCAL_ONLY.value,
     ) -> int:
         values = self.normalize_project_values(
             title=title,
@@ -237,7 +239,13 @@ class ProjectService:
             description=description,
             due_at=due_at,
         )
-        return self._store.insert_project(**values)
+        if not isinstance(data_class, str):
+            raise ValueError("project_data_class_invalid")
+        try:
+            normalized_class = ContextDataClass(data_class)
+        except ValueError:
+            raise ValueError("project_data_class_invalid") from None
+        return self._store.insert_project(**values, data_class=normalized_class.value)
 
     def update(
         self,
@@ -262,6 +270,31 @@ class ProjectService:
         return self._store.update_project(
             normalized_id,
             **values,
+            expected_updated_at=expected_updated_at,
+        )
+
+    def change_data_class(
+        self,
+        project_id: object,
+        data_class: object,
+        *,
+        expected_updated_at: str | None = None,
+    ) -> bool:
+        normalized_id = _positive_id(project_id, field="project_id")
+        project = self.get(normalized_id)
+        if project is None or project["status"] not in {"active", "paused"}:
+            return False
+        if not isinstance(data_class, str):
+            raise ValueError("project_data_class_invalid")
+        try:
+            normalized_class = ContextDataClass(data_class)
+        except ValueError:
+            raise ValueError("project_data_class_invalid") from None
+        if project.get("data_class") == normalized_class.value:
+            raise ValueError("project_data_class_unchanged")
+        return self._store.change_project_data_class(
+            normalized_id,
+            data_class=normalized_class.value,
             expected_updated_at=expected_updated_at,
         )
 

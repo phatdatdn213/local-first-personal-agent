@@ -154,7 +154,9 @@ async def test_public_capture_writes_only_after_exact_approval_and_finalizes_in_
     assert len(rows) == 1
     note_path = Path(rows[0]["file_path"])
     assert note_path.parent == notes_dir.resolve()
-    assert note_path.read_text(encoding="utf-8").startswith("---\ntype: research\n")
+    assert note_path.read_text(encoding="utf-8").startswith(
+        "---\ntype: note\nsource: public_research\n"
+    )
     assert str(note_path) not in response
     assert rows[0]["slug"] not in response
 

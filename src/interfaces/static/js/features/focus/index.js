@@ -15,7 +15,7 @@ import {
 import {
   destroyPomodoroAlerts,
   initializePomodoroAlerts,
-} from "../../pomodoro-alerts.js?v=20260815-focus-feature-1";
+} from "../../pomodoro-alerts.js?v=20260901-ux-refresh-1";
 import {
   cancelPomodoroAutoRunForTodo,
   destroyPomodoro,

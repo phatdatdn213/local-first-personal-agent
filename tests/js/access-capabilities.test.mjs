@@ -137,10 +137,15 @@ test("TAILNET_WORK_WRITE keeps Project and Calendar capabilities independent", (
     inboxToNote: true,
     inboxToProject: true,
     notesRead: true,
+    knowledgeSave: false,
+    notesMetadataReview: false,
     activityWrite: false,
     morningBriefingRead: false,
     scheduledRead: false,
     localAiStatusRead: true,
+    secretaryRead: false,
+    secretaryProposal: false,
+    contextExchange: false,
   });
   assert.equal(
     dashboardRequestAllowed("/projects/actions", { method: "POST" }),

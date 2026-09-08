@@ -7,6 +7,11 @@ Backup v1 là snapshot local được mã hóa, chỉ chứa:
 - một SQLite snapshot nhất quán của `DATA_DIR/assistant.db`;
 - các file Markdown được đúng bảng `notes` trong snapshot tham chiếu.
 
+Trước khi đóng gói, read-only vault scanner đối chiếu snapshot SQLite với
+managed Markdown hiện tại. Metadata drift, managed orphan, missing/wrong path,
+symlink, hardlink, size, UTF-8 hoặc permission không hợp lệ làm backup dừng
+trước khi tạo archive. Scanner không sửa hoặc tự nhận file.
+
 SQLite snapshot bao gồm todo và metadata lifecycle local của chúng
 (`archived_at`, `remind_at`) khi bảng metadata đã được khởi tạo. Reader hiện tại
 vẫn chấp nhận archive v1 cũ chưa có bảng metadata này. Chiều ngược lại không
@@ -36,6 +41,7 @@ Backup không chứa và restore không cấp lại:
 - `scheduler_receipts.json`;
 - log, cache, source code, model Ollama;
 - conversation history, pending approval hoặc session đang nằm trong RAM.
+- Markdown unmanaged và toàn bộ `.obsidian`.
 - trạng thái Pomodoro, Focus Session, Daily Focus/check-in/đóng ngày và báo cáo
   dẫn xuất trong `localStorage` của browser.
 
@@ -100,6 +106,11 @@ tro-li backup-verify /duong-dan-local/tro-ly-2026-07-26.tlbackup
 Verify giải mã và kiểm tra toàn bộ header, AEAD, manifest, hash, SQLite schema,
 integrity và quan hệ DB ↔ note. Lệnh không khởi tạo database, không gọi LLM,
 network, MCP hoặc scheduler và không sửa storage hiện tại.
+
+Frontmatter canonical và body mới nhất được giữ byte-for-byte trong archive.
+Restore roundtrip phải khôi phục đúng quan hệ một metadata row ↔ một managed
+Markdown file; không import Todo/Project thành file và không chạy legacy-note
+migration.
 
 Ghi lại `snapshot_id` được verify; restore yêu cầu đúng giá trị này.
 

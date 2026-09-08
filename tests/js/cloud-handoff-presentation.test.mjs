@@ -32,7 +32,7 @@ test("uses action-oriented copy for every independent specialist", () => {
   );
   assert.equal(
     cloudHandoffPresentation("language_practice", "cloud").prepareButtonLabel,
-    "Bắt đầu luyện với Cloud AI",
+    "Bắt đầu luyện với dịch vụ bên ngoài",
   );
   assert.equal(
     cloudHandoffPresentation("email_draft").prepareButtonLabel,

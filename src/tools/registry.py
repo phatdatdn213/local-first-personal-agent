@@ -48,6 +48,7 @@ from src.tools.builtin.project_tools import (
     ChangeProjectStatusTool,
     CreateProjectMilestoneTool,
     CreateProjectTool,
+    ChangeProjectDataClassTool,
     LinkTodoToProjectTool,
     UpdateProjectTool,
 )
@@ -130,6 +131,7 @@ def create_default_registry(
     registry.register(CreateProjectTool(projects))
     registry.register(UpdateProjectTool(projects))
     registry.register(ChangeProjectStatusTool(projects))
+    registry.register(ChangeProjectDataClassTool(projects))
     registry.register(CreateProjectMilestoneTool(projects))
     registry.register(ChangeProjectMilestoneStatusTool(projects))
     registry.register(LinkTodoToProjectTool(projects))

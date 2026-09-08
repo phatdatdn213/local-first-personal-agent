@@ -137,7 +137,7 @@ test("cloudy boundaries keep feature and approval surfaces distinguishable", () 
 
 test("components consume semantic surfaces without layout rules in the theme", () => {
   assert.match(componentsCss, /background: var\(--card-background\)/u);
-  assert.match(componentsCss, /border: 1px solid var\(--card-border-color\)/u);
+  assert.match(componentsCss, /border: 1px solid transparent/u);
   const joinedFeatures = featureSources.join("\n");
   for (const token of [
     "--todo-surface",

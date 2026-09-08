@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { bindPublicConfirmationGuard } from "./cloud-handoff-confirmation.js";
 import { createExclusiveOperationGate } from "./cloud-handoff-operation.js";
-import { cloudHandoffPresentation } from "./cloud-handoff-presentation.js";
+import { cloudHandoffPresentation } from "./cloud-handoff-presentation.js?v=20260901-ux-refresh-1";
 import { createEmailDraftController } from "./email-draft-controller.js";
 import {
   SpecialistExecutionChannel,
@@ -22,7 +22,7 @@ import {
   applyCloudHandoffSnapshot,
   resetCloudHandoffView,
   setCloudWorkflowStatus,
-} from "./cloud-handoff-view.js?v=20260829-phase25-local-ai-1";
+} from "./cloud-handoff-view.js?v=20260902-hybrid-storage-1";
 import {
   createLanguageCoachController,
   populateLanguageCoachLevelOptions,
@@ -38,8 +38,9 @@ import {
 } from "./research-dynamic-form.js";
 import { createPublicResearchController } from "./public-research-controller.js";
 import { createSpecialistWorkflowRegistry } from "./specialist-workflow-registry.js";
-import { createSpecialistWorkspaceCoordinator } from "./specialist-workspace.js?v=20260831-phase26-release-1";
+import { createSpecialistWorkspaceCoordinator } from "./specialist-workspace.js?v=20260901-ux-refresh-1";
 import { element } from "./ui.js";
+import { rememberActiveSession } from "./session.js";
 
 export {
   populateLanguageCoachLevelOptions,
@@ -177,6 +178,25 @@ function setRequestLocked(value) {
 function handleFailure(error, fallbackMessage) {
   setCloudWorkflowStatus(error?.message || fallbackMessage, "error");
   failureHandler(error);
+}
+
+async function saveSpecialistResultToKnowledge() {
+  const active = activeSpecialistExecution();
+  const status = element("saveSpecialistKnowledgeStatus");
+  if (!active?.executionId || operationGate.active()) return;
+  status.textContent = "Đang tạo bản xem trước…";
+  try {
+    const data = await api(
+      `/orchestrator/cloud/handoffs/${encodeURIComponent(active.executionId)}/knowledge-proposal`,
+      { method: "POST" },
+    );
+    rememberActiveSession(data.session_id, "local_assistant");
+    approvalPort.render([data.pending_approval], { focus: true });
+    status.textContent = "Preview đang chờ trong mục Hành động; chưa có dữ liệu nào bị thay đổi.";
+  } catch (error) {
+    status.textContent = `Không thể tạo preview lưu Kiến thức: ${error.message}`;
+    failureHandler(error);
+  }
 }
 
 export async function refreshCloudHandoffStatus() {
@@ -427,6 +447,9 @@ export function initializeSpecialistWorkspace({
     void manualSpecialist.submitResult();
   });
   element("newCloudHandoffButton").addEventListener("click", newCloudHandoff);
+  element("saveSpecialistKnowledgeButton").addEventListener("click", () => {
+    void saveSpecialistResultToKnowledge();
+  });
   specialistWorkspace = createSpecialistWorkspaceCoordinator({
     onAvailability(availability) {
       specialistAvailability = availability;

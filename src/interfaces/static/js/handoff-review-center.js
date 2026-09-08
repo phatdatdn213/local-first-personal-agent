@@ -6,7 +6,7 @@ import {
   renderHandoffReviewPagination,
   setHandoffReviewBusy,
   setHandoffReviewStatus,
-} from "./handoff-review-view.js?v=20260829-phase25-local-ai-1";
+} from "./handoff-review-view.js?v=20260901-ux-refresh-1";
 import { element } from "./ui.js";
 
 const PAGE_SIZE = 10;

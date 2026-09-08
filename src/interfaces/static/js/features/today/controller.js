@@ -1,4 +1,5 @@
 import { createTodayCockpitView } from "./view.js";
+import { stageSecretarySuggestion } from "./actions.js";
 import { loadTodayCockpitContext } from "./requests.js";
 import {
   browserTimezone,
@@ -8,6 +9,9 @@ import {
 
 export function createTodayCockpitController({
   loadContext = loadTodayCockpitContext,
+  stageSuggestion = stageSecretarySuggestion,
+  onProposalStaged = () => {},
+  onOpenDecisions = () => {},
   onFailure = () => {},
   view = createTodayCockpitView(),
 } = {}) {
@@ -16,7 +20,7 @@ export function createTodayCockpitController({
   let openPanel = () => false;
   let selectedTodoId = null;
   let loadRevision = 0;
-  let context = { activity: null, projects: [] };
+  let context = { activity: null, projects: [], suggestions: [], workResults: [] };
   let values = { calendar: [], focus: null, todos: [], todosLoaded: false };
 
   function snapshot(now = Date.now()) {
@@ -26,6 +30,8 @@ export function createTodayCockpitController({
         calendar: values.calendar,
         focus: values.focus,
         projects: context.projects,
+        suggestions: context.suggestions,
+        workResults: context.workResults,
         selectedTodoId,
         todos: values.todos,
       },
@@ -57,7 +63,31 @@ export function createTodayCockpitController({
     }
   }
 
-  function handleClick(event) {
+  async function handleClick(event) {
+    if (event.target?.id === "todayOpenActionCenter") {
+      onOpenDecisions();
+      return;
+    }
+    const suggestionButton = event.target?.closest?.("button[data-secretary-suggestion]");
+    if (
+      suggestionButton?.dataset?.secretarySuggestion &&
+      mountElement?.contains(suggestionButton)
+    ) {
+      const suggestion = context.suggestions.find(
+        (item) => item.id === suggestionButton.dataset.secretarySuggestion,
+      );
+      if (!suggestion?.proposal) return;
+      suggestionButton.disabled = true;
+      try {
+        await stageSuggestion(suggestion.proposal);
+        await onProposalStaged();
+        suggestionButton.textContent = "Đang chờ quyết định";
+      } catch (error) {
+        suggestionButton.disabled = false;
+        onFailure(error);
+      }
+      return;
+    }
     const button = event.target?.closest?.("button[data-open-panel]");
     if (!button || !mountElement?.contains(button)) return;
     openPanel(button.dataset.openPanel, { focus: true });
@@ -98,6 +128,16 @@ export function createTodayCockpitController({
       }
       if (result.activity?.failed !== true) {
         context.activity = result.activity?.review ?? null;
+      }
+      if (result.secretary?.suggestions?.failed !== true) {
+        context.suggestions = Array.isArray(result.secretary?.suggestions?.items)
+          ? result.secretary.suggestions.items
+          : [];
+      }
+      if (result.secretary?.workResults?.failed !== true) {
+        context.workResults = Array.isArray(result.secretary?.workResults?.items)
+          ? result.secretary.workResults.items
+          : [];
       }
       const refreshed = render(now);
       view.setReady({

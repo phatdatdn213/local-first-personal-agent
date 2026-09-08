@@ -84,6 +84,7 @@ function installDocument() {
     "refreshProjectsButton", "projectStatusFilter", "projectsPreviousButton",
     "projectsNextButton", "projectsList", "createProjectTitle", "createProjectGoal",
     "createProjectDescription", "createProjectDue", "updateProjectTitle",
+    "createProjectDataClass", "changeProjectDataClassForm", "projectDataClass",
     "updateProjectGoal", "updateProjectDescription", "updateProjectDue",
     "milestoneSequence", "milestoneTitle", "milestoneDue", "projectTodoSelect",
     "projectMilestoneSelect",
@@ -284,6 +285,9 @@ test("dashboard wires Projects through the registry without a singleton facade",
   ]);
   assert.match(dashboard, /data-panel="projects"/u);
   assert.match(dashboard, /id="createProjectForm"/u);
+  assert.match(dashboard, /id="createProjectDataClass"/u);
+  assert.match(dashboard, /id="changeProjectDataClassForm"/u);
+  assert.match(rawSource, /action:\s*"change_project_data_class"/u);
   assert.match(dashboard, /id="projectMilestoneList"/u);
   assert.match(dashboard, /id="linkProjectTodoForm"/u);
   assert.match(dashboard, /id="projects"[^>]*data-feature-mount="projects"/u);

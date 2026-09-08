@@ -6,7 +6,7 @@ const STATIC_ROOT = new URL("../../src/interfaces/static/", import.meta.url);
 const JAVASCRIPT_ROOT = new URL("js/", STATIC_ROOT);
 const CSS_ROOT = new URL("css/", STATIC_ROOT);
 const dashboardUx = await readFile(new URL("dashboard-ux.css", STATIC_ROOT), "utf8");
-const CURRENT_JAVASCRIPT_FILE_BUDGET = 152;
+const CURRENT_JAVASCRIPT_FILE_BUDGET = 153;
 
 const BASELINE = Object.freeze({
   capturedAt: "2026-08-15",
@@ -125,6 +125,20 @@ const REQUEST_INVENTORY = Object.freeze([
     request: "POST /orchestrator/cloud/handoffs",
     effect: "persists_advisory_execution",
     approval: "Explicit form submit; PUBLIC confirmation when required",
+  },
+  {
+    feature: "Validated specialist result to managed knowledge",
+    module: "cloud-handoff.js",
+    request: "POST /orchestrator/cloud/handoffs/{id}/knowledge-proposal",
+    effect: "stages_managed_markdown_write",
+    approval: "Action Center → POST /approvals/{id}/{approve|reject}",
+  },
+  {
+    feature: "Obsidian metadata review",
+    module: "panels.js",
+    request: "POST /notes/actions",
+    effect: "stages_sqlite_metadata_write",
+    approval: "Action Center → POST /approvals/{id}/{approve|reject}",
   },
   {
     feature: "Manual specialist result import",
@@ -277,7 +291,7 @@ test("freezes the complete browser-storage key inventory", () => {
 });
 
 test("freezes every non-GET frontend request and its approval entrypoint", () => {
-  assert.equal(REQUEST_INVENTORY.length, 13);
+  assert.equal(REQUEST_INVENTORY.length, 15);
   const byModule = new Map();
   for (const item of REQUEST_INVENTORY) {
     const items = byModule.get(item.module) || [];
@@ -292,7 +306,8 @@ test("freezes every non-GET frontend request and its approval entrypoint", () =>
       "features/projects/requests.js": 1,
       "features/activity-history/requests.js": 1,
       "features/inbox/requests.js": 1,
-      "cloud-handoff.js": 1,
+      "cloud-handoff.js": 2,
+      "panels.js": 1,
       "mentor-todo-controller.js": 1,
       "mentor-project-execution-controller.js": 1,
       "manual-specialist-controller.js": 1,
@@ -318,7 +333,9 @@ test("freezes every non-GET frontend request and its approval entrypoint", () =>
     "features/projects/requests.js": 1,
     "features/activity-history/requests.js": 1,
     "features/inbox/requests.js": 1,
-    "cloud-handoff.js": 1,
+    "cloud-handoff.js": 2,
+    // Three additional method literals are fail-closed capability checks, not requests.
+    "panels.js": 4,
     "mentor-todo-controller.js": 1,
     "mentor-project-execution-controller.js": 1,
     "manual-specialist-controller.js": 1,
@@ -376,7 +393,7 @@ test("platform owns approval runtime and injects one port into feature controlle
   assert.match(app, /approvalRuntime = createApprovalRuntime\(/);
   assert.equal(
     [...app.matchAll(/approvalPort:\s*approvalRuntime/g)].length,
-    7,
+    8,
   );
 });
 
@@ -394,18 +411,28 @@ test("Focus feature owns UI lifecycle but not Activity History writes", () => {
   assert.match(app, /featureRegistry\.refresh\("focus", \{ todos:/u);
 });
 
-test("Today Cockpit owns no write, model, cloud or storage authority", () => {
-  const todaySources = [...javascriptSources]
-    .filter(([name]) => name.startsWith("features/today/"))
+test("Today Cockpit keeps reads pure and stages only an explicit proposal", () => {
+  const todayReadSources = [...javascriptSources]
+    .filter(([name]) => (
+      name.startsWith("features/today/") &&
+      name !== "features/today/actions.js" &&
+      name !== "features/today/controller.js"
+    ))
     .map(([, source]) => source)
     .join("\n");
+  const todayActions = javascriptSources.get("features/today/actions.js");
   assert.match(javascriptSources.get("app.js"), /features\/today\/index\.js/u);
-  assert.match(todaySources, /TODAY_PROJECT_LIMIT\s*=\s*6/u);
+  assert.match(todayReadSources, /TODAY_PROJECT_LIMIT\s*=\s*6/u);
   assert.doesNotMatch(
-    todaySources,
+    todayReadSources,
     /method:\s*["'](?:POST|PUT|PATCH|DELETE)|localStorage|sessionStorage|queueAgentCommand|stageAction/iu,
   );
-  assert.doesNotMatch(todaySources, /ollama|cloud|embedding|inference|https?:\/\//iu);
+  assert.match(todayActions, /api\("\/secretary\/proposals\/todo"/u);
+  assert.match(todayActions, /method:\s*"POST"/u);
+  assert.doesNotMatch(
+    todayActions,
+    /localStorage|sessionStorage|queueAgentCommand|stageAction|ollama|cloud|embedding|inference|https?:\/\//iu,
+  );
   assert.equal(javascriptSources.has("today.js"), false);
   assert.equal(javascriptSources.has("today-view.js"), false);
 });

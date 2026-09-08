@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timedelta
 from typing import Any
 
 from src.memory.project_migrations import PROJECT_SCHEMA_COMPONENT, PROJECT_SCHEMA_VERSION
@@ -14,6 +15,22 @@ class ProjectSchemaUnavailableError(RuntimeError):
 
 
 class ProjectRepository(Repository):
+    @staticmethod
+    def _next_revision(previous: str) -> str:
+        """Return an ISO revision strictly newer than the canonical row."""
+
+        candidate = utcnow()
+        try:
+            current_time = datetime.fromisoformat(previous)
+            candidate_time = datetime.fromisoformat(candidate)
+            if candidate_time <= current_time:
+                return (current_time + timedelta(microseconds=1)).isoformat()
+        except ValueError:
+            # Schema inspection owns timestamp topology; a malformed legacy
+            # value still gets replaced with a valid code-owned revision.
+            pass
+        return candidate
+
     @staticmethod
     def _require_schema(connection: sqlite3.Connection) -> None:
         try:
@@ -200,6 +217,7 @@ class ProjectRepository(Repository):
         goal: str,
         description: str,
         due_at: str | None,
+        data_class: str = "local_only",
     ) -> int:
         now = utcnow()
         with self._connect() as connection:
@@ -207,9 +225,9 @@ class ProjectRepository(Repository):
             cursor = connection.execute(
                 """INSERT INTO projects
                    (title, goal, description, status, due_at, created_at, updated_at,
-                    completed_at, archived_at)
-                   VALUES (?, ?, ?, 'active', ?, ?, ?, NULL, NULL)""",
-                (title, goal, description, due_at, now, now),
+                    completed_at, archived_at, data_class)
+                   VALUES (?, ?, ?, 'active', ?, ?, ?, NULL, NULL, ?)""",
+                (title, goal, description, due_at, now, now, data_class),
             )
             return inserted_id(cursor)
 
@@ -236,6 +254,37 @@ class ProjectRepository(Repository):
                     description,
                     due_at,
                     utcnow(),
+                    project_id,
+                    expected_updated_at,
+                    expected_updated_at,
+                ),
+            )
+            return cursor.rowcount == 1
+
+    def change_data_class(
+        self,
+        project_id: int,
+        *,
+        data_class: str,
+        expected_updated_at: str | None = None,
+    ) -> bool:
+        with self._connect() as connection:
+            self._require_schema(connection)
+            current = connection.execute(
+                "SELECT updated_at FROM projects WHERE id = ?",
+                (project_id,),
+            ).fetchone()
+            if current is None or not isinstance(current[0], str):
+                return False
+            next_revision = self._next_revision(current[0])
+            cursor = connection.execute(
+                """UPDATE projects
+                   SET data_class = ?, updated_at = ?
+                   WHERE id = ? AND status IN ('active', 'paused')
+                     AND (? IS NULL OR updated_at = ?)""",
+                (
+                    data_class,
+                    next_revision,
                     project_id,
                     expected_updated_at,
                     expected_updated_at,

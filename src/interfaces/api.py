@@ -48,6 +48,7 @@ from src.integrations.orchestrator_cloud import (
 from src.interfaces.activity_history_api import create_activity_history_router
 from src.interfaces.ask_my_knowledge_api import create_ask_my_knowledge_router
 from src.interfaces.cloud_handoff_api import create_cloud_handoff_router
+from src.interfaces.context_exchange_api import create_context_exchange_router
 from src.interfaces.knowledge_search_api import create_knowledge_search_router
 from src.interfaces.inbox_api import create_inbox_router
 from src.interfaces.mentor_project_execution_api import (
@@ -55,6 +56,8 @@ from src.interfaces.mentor_project_execution_api import (
 )
 from src.interfaces.projects_api import create_projects_router
 from src.interfaces.research_api import create_research_router
+from src.interfaces.secretary_api import create_secretary_router
+from src.interfaces.secretary_proposal_api import create_secretary_proposal_router
 from src.memory.profile import ProfileStore
 from src.memory.store import DataStore
 from src.services.activity_history import (
@@ -101,7 +104,20 @@ from src.services.notes import (
     MAX_REMOTE_NOTES_PER_PAGE,
     NotesService,
 )
+from src.services.managed_markdown import VaultHealthScanner
+from src.services.remote_knowledge_storage import (
+    RemoteKnowledgeStorageError,
+    RemoteKnowledgeStorageService,
+)
 from src.services.todos import TodoService, TodoStatus
+from src.services.secretary_read import SecretaryReadError, SecretaryReadService
+from src.services.secretary_proposals import SecretaryProposalService
+from src.services.context_exchange import (
+    CanonicalContextSourceResolver,
+    ContextExchangeError,
+    ContextExchangeService,
+    ContextSourceResolver,
+)
 from src.services.remote_todo_write import (
     MAX_REMOTE_TODO_DESCRIPTION_CHARS,
     RemoteTodoWriteError,
@@ -284,6 +300,21 @@ class NoteDetailResponse(NoteSummaryResponse):
     content: str
 
 
+class KnowledgeProposalResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str
+    pending_approval: dict[str, Any]
+
+
+class NoteMetadataReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["review_metadata"]
+    slug: str = Field(min_length=1, max_length=MAX_NOTE_SLUG_CHARS)
+    fingerprint: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+
+
 class ScheduledTaskResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -328,6 +359,7 @@ def create_app(
     knowledge_search_service: KnowledgeSearchService | None = None,
     ask_my_knowledge_service: AskMyKnowledgeService | None = None,
     inbox_service: InboxService | None = None,
+    context_source_resolver: ContextSourceResolver | None = None,
 ) -> FastAPI:
     _settings = settings or get_settings()
 
@@ -341,6 +373,9 @@ def create_app(
         app.state.remote_calendar_write_service = None
         app.state.remote_inbox_capture_service = None
         app.state.remote_activity_write_service = None
+        app.state.remote_knowledge_storage_service = None
+        app.state.secretary_proposal_service = None
+        app.state.context_exchange_service = None
         app.state.orchestrator_cloud_bridge = (
             orchestrator_cloud_bridge or build_default_orchestrator_cloud_bridge()
         )
@@ -360,12 +395,56 @@ def create_app(
             store,
             NotesService(store, _settings.notes_dir),
         )
+
+        async def get_specialist_execution(execution_id: str) -> dict[str, Any]:
+            getter = getattr(app.state.orchestrator_cloud_bridge, "get_execution", None)
+            if not callable(getter):
+                raise RemoteKnowledgeStorageError("specialist_result_unavailable", 503)
+            return cast(dict[str, Any], await getter(execution_id))
+
+        async def list_specialist_executions(**values: Any) -> dict[str, Any]:
+            getter = getattr(app.state.orchestrator_cloud_bridge, "list_executions", None)
+            if not callable(getter):
+                raise SecretaryReadError("secretary_work_results_unavailable")
+            return cast(dict[str, Any], await getter(**values))
+
+        app.state.remote_knowledge_storage_service = RemoteKnowledgeStorageService(
+            NotesService(store, _settings.notes_dir),
+            VaultHealthScanner(store, _settings.notes_dir),
+            get_specialist_execution,
+        )
+        app.state.secretary_read_service = SecretaryReadService(
+            store,
+            NotesService(store, _settings.notes_dir),
+            list_specialist_executions,
+            get_specialist_execution,
+            lambda: (
+                ()
+                if getattr(app.state, "secretary_proposal_service", None) is None
+                else app.state.secretary_proposal_service.list_pending()
+            ),
+        )
+        app.state.context_exchange_service = ContextExchangeService(
+            context_source_resolver
+            or CanonicalContextSourceResolver(
+                store,
+                NotesService(store, _settings.notes_dir),
+            )
+        )
         if _settings.access_profile is AccessProfile.TAILNET_TODO_WRITE:
             app.state.remote_todo_write_service = RemoteTodoWriteService(
                 TodoService(store),
                 backup_snapshot_id=_settings.remote_write_backup_snapshot_id,
             )
-        if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
+        secretary_offline_write = (
+            _settings.access_profile is AccessProfile.LOCAL_FULL
+            and len(_settings.remote_write_backup_snapshot_id) == 32
+            and all(
+                character in "0123456789abcdef"
+                for character in _settings.remote_write_backup_snapshot_id
+            )
+        )
+        if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE or secretary_offline_write:
             app.state.remote_todo_write_service = RemoteTodoWriteService(
                 TodoService(store),
                 backup_snapshot_id=_settings.remote_write_backup_snapshot_id,
@@ -385,6 +464,13 @@ def create_app(
             app.state.remote_activity_write_service = RemoteActivityWriteService(
                 ActivityHistoryService(store),
                 backup_snapshot_id=_settings.remote_write_backup_snapshot_id,
+            )
+            app.state.secretary_proposal_service = SecretaryProposalService(
+                inbox_writer=app.state.remote_inbox_capture_service,
+                todo_writer=app.state.remote_todo_write_service,
+                projects=ProjectService(store),
+                project_writer=app.state.remote_project_write_service,
+                knowledge_writer=app.state.remote_knowledge_storage_service,
             )
         if _settings.llm_configured:
             if connector_registry is None:
@@ -426,6 +512,9 @@ def create_app(
         app.state.remote_calendar_write_service = None
         app.state.remote_inbox_capture_service = None
         app.state.remote_activity_write_service = None
+        app.state.secretary_read_service = None
+        app.state.secretary_proposal_service = None
+        app.state.context_exchange_service = None
 
     app = FastAPI(
         title="Trợ Lý Cá Nhân API",
@@ -637,6 +726,14 @@ def create_app(
             )
         verify_api_key(x_api_key)
 
+    def verify_secretary_access(x_api_key: str | None = Header(default=None)) -> None:
+        if not _settings.api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Cần cấu hình API_KEY trước khi dùng Secretary API.",
+            )
+        verify_api_key(x_api_key)
+
     def current_sessions() -> SessionManager:
         sessions = cast(SessionManager | None, getattr(app.state, "sessions", None))
         if sessions is None:
@@ -699,6 +796,58 @@ def create_app(
 
     def current_todo_service() -> TodoService:
         return TodoService(current_store())
+
+    def current_secretary_read_service() -> SecretaryReadService:
+        service = cast(
+            SecretaryReadService | None,
+            getattr(app.state, "secretary_read_service", None),
+        )
+        if service is None:
+            raise HTTPException(status_code=503, detail="Secretary API chưa sẵn sàng.")
+        return service
+
+    def current_secretary_proposal_service() -> SecretaryProposalService:
+        service = cast(
+            SecretaryProposalService | None,
+            getattr(app.state, "secretary_proposal_service", None),
+        )
+        if service is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Secretary proposal chưa có verified backup binding.",
+            )
+        return service
+
+    def current_context_exchange_service() -> ContextExchangeService:
+        service = cast(
+            ContextExchangeService | None,
+            getattr(app.state, "context_exchange_service", None),
+        )
+        if service is None:
+            raise HTTPException(status_code=503, detail="Context Package chưa sẵn sàng.")
+        return service
+
+    def context_exchange_error(error: ContextExchangeError) -> HTTPException:
+        return HTTPException(
+            status_code=error.status_code,
+            detail={
+                "message": "Không thể xử lý Context Package.",
+                "error_code": error.code,
+            },
+        )
+
+    def list_pending_secretary_proposals() -> tuple[Any, ...]:
+        service = cast(
+            SecretaryProposalService | None,
+            getattr(app.state, "secretary_proposal_service", None),
+        )
+        context = cast(
+            ContextExchangeService | None,
+            getattr(app.state, "context_exchange_service", None),
+        )
+        return (() if service is None else service.list_pending()) + (
+            () if context is None else context.list_pending()
+        )
 
     def current_remote_todo_write_service() -> RemoteTodoWriteService:
         service = cast(
@@ -780,6 +929,24 @@ def create_app(
             status_code=error.status_code,
             detail={
                 "message": "Không thể xử lý remote Inbox capture.",
+                "error_code": error.code,
+            },
+        )
+
+    def current_remote_knowledge_storage_service() -> RemoteKnowledgeStorageService:
+        service = cast(
+            RemoteKnowledgeStorageService | None,
+            getattr(app.state, "remote_knowledge_storage_service", None),
+        )
+        if service is None:
+            raise HTTPException(status_code=503, detail="Kho Kiến thức chưa sẵn sàng.")
+        return service
+
+    def remote_knowledge_error(error: RemoteKnowledgeStorageError) -> HTTPException:
+        return HTTPException(
+            status_code=error.status_code,
+            detail={
+                "message": "Không thể xử lý lưu trữ Kiến thức.",
                 "error_code": error.code,
             },
         )
@@ -958,6 +1125,37 @@ def create_app(
         x_session_id: str | None = Header(default=None),
     ) -> list[dict[str, Any]]:
         session_id = require_session_id(x_session_id)
+        context_service = current_context_exchange_service()
+        if context_service.owns_session(session_id):
+            try:
+                return context_service.pending(session_id)
+            except ContextExchangeError as error:
+                raise context_exchange_error(error) from None
+        knowledge_service = current_remote_knowledge_storage_service()
+        if knowledge_service.owns_session(session_id):
+            try:
+                return knowledge_service.pending(session_id)
+            except RemoteKnowledgeStorageError as error:
+                raise remote_knowledge_error(error) from None
+        if getattr(app.state, "secretary_proposal_service", None) is not None:
+            inbox_writer = current_remote_inbox_capture_service()
+            if inbox_writer.owns_session(session_id):
+                try:
+                    return inbox_writer.pending(session_id)
+                except RemoteInboxCaptureError as error:
+                    raise remote_inbox_error(error) from None
+            todo_writer = current_remote_todo_write_service()
+            if todo_writer.owns_session(session_id):
+                try:
+                    return todo_writer.pending(session_id)
+                except RemoteTodoWriteError as error:
+                    raise remote_todo_error(error) from None
+            project_writer = current_remote_project_write_service()
+            if project_writer.owns_session(session_id):
+                try:
+                    return project_writer.pending(session_id)
+                except RemoteProjectWriteError as error:
+                    raise remote_project_error(error) from None
         if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
             inbox_service = current_remote_inbox_capture_service()
             if inbox_service.owns_session(session_id):
@@ -1009,6 +1207,60 @@ def create_app(
         x_session_id: str | None = Header(default=None),
     ) -> ChatResponse:
         session_id = require_session_id(x_session_id)
+        context_service = current_context_exchange_service()
+        if context_service.owns_action(action_id):
+            try:
+                result = context_service.approve(
+                    session_id=session_id,
+                    action_id=action_id,
+                    always_allow=req.always_allow,
+                )
+            except ContextExchangeError as error:
+                raise context_exchange_error(error) from None
+            return chat_response(result, session_id)
+        knowledge_service = current_remote_knowledge_storage_service()
+        if knowledge_service.owns_action(action_id):
+            try:
+                result = await knowledge_service.approve(
+                    session_id=session_id,
+                    action_id=action_id,
+                    always_allow=req.always_allow,
+                )
+            except RemoteKnowledgeStorageError as error:
+                raise remote_knowledge_error(error) from None
+            return chat_response(result, session_id)
+        if getattr(app.state, "secretary_proposal_service", None) is not None:
+            if RemoteInboxCaptureService.owns_action(action_id):
+                try:
+                    result = current_remote_inbox_capture_service().approve(
+                        session_id=session_id,
+                        action_id=action_id,
+                        always_allow=req.always_allow,
+                    )
+                except RemoteInboxCaptureError as error:
+                    raise remote_inbox_error(error) from None
+                return chat_response(result, session_id)
+            if RemoteTodoWriteService.owns_action(action_id):
+                try:
+                    result = current_remote_todo_write_service().approve(
+                        session_id=session_id,
+                        action_id=action_id,
+                        always_allow=req.always_allow,
+                    )
+                except RemoteTodoWriteError as error:
+                    raise remote_todo_error(error) from None
+                return chat_response(result, session_id)
+            project_writer = current_remote_project_write_service()
+            if project_writer.owns_session(session_id):
+                try:
+                    result = project_writer.approve(
+                        session_id=session_id,
+                        action_id=action_id,
+                        always_allow=req.always_allow,
+                    )
+                except RemoteProjectWriteError as error:
+                    raise remote_project_error(error) from None
+                return chat_response(result, session_id)
         if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
             if RemoteInboxCaptureService.owns_action(action_id):
                 try:
@@ -1089,6 +1341,52 @@ def create_app(
         x_session_id: str | None = Header(default=None),
     ) -> ChatResponse:
         session_id = require_session_id(x_session_id)
+        context_service = current_context_exchange_service()
+        if context_service.owns_action(action_id):
+            try:
+                result = context_service.reject(
+                    session_id=session_id,
+                    action_id=action_id,
+                )
+            except ContextExchangeError as error:
+                raise context_exchange_error(error) from None
+            return chat_response(result, session_id)
+        knowledge_service = current_remote_knowledge_storage_service()
+        if knowledge_service.owns_action(action_id):
+            try:
+                result = knowledge_service.reject(session_id=session_id, action_id=action_id)
+            except RemoteKnowledgeStorageError as error:
+                raise remote_knowledge_error(error) from None
+            return chat_response(result, session_id)
+        if getattr(app.state, "secretary_proposal_service", None) is not None:
+            if RemoteInboxCaptureService.owns_action(action_id):
+                try:
+                    result = current_remote_inbox_capture_service().reject(
+                        session_id=session_id,
+                        action_id=action_id,
+                    )
+                except RemoteInboxCaptureError as error:
+                    raise remote_inbox_error(error) from None
+                return chat_response(result, session_id)
+            if RemoteTodoWriteService.owns_action(action_id):
+                try:
+                    result = current_remote_todo_write_service().reject(
+                        session_id=session_id,
+                        action_id=action_id,
+                    )
+                except RemoteTodoWriteError as error:
+                    raise remote_todo_error(error) from None
+                return chat_response(result, session_id)
+            project_writer = current_remote_project_write_service()
+            if project_writer.owns_session(session_id):
+                try:
+                    result = project_writer.reject(
+                        session_id=session_id,
+                        action_id=action_id,
+                    )
+                except RemoteProjectWriteError as error:
+                    raise remote_project_error(error) from None
+                return chat_response(result, session_id)
         if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
             if RemoteInboxCaptureService.owns_action(action_id):
                 try:
@@ -1338,6 +1636,57 @@ def create_app(
             )
         ]
 
+    @app.get("/notes/vault-health", dependencies=[Depends(verify_api_key)])
+    def notes_vault_health() -> dict[str, Any]:
+        return VaultHealthScanner(current_store(), _settings.notes_dir).scan().to_public_dict()
+
+    @app.post(
+        "/notes/actions",
+        dependencies=[Depends(verify_approval_access)],
+        response_model=KnowledgeProposalResponse,
+    )
+    def propose_note_metadata_review(
+        request: NoteMetadataReviewRequest,
+        x_session_id: str | None = Header(default=None),
+    ) -> KnowledgeProposalResponse:
+        try:
+            session_id, result = current_remote_knowledge_storage_service().stage_metadata_review(
+                slug=request.slug,
+                fingerprint=request.fingerprint,
+                session_id=x_session_id,
+            )
+        except RemoteKnowledgeStorageError as error:
+            raise remote_knowledge_error(error) from None
+        approvals = _pending_approvals_for_http(result.pending_approvals)
+        if len(approvals) != 1:
+            raise HTTPException(status_code=503, detail="Preview metadata chưa sẵn sàng.")
+        return KnowledgeProposalResponse(session_id=session_id, pending_approval=approvals[0])
+
+    @app.post(
+        "/orchestrator/cloud/handoffs/{execution_id}/knowledge-proposal",
+        dependencies=[Depends(verify_approval_access)],
+        response_model=KnowledgeProposalResponse,
+    )
+    async def propose_specialist_knowledge(
+        execution_id: str,
+        x_session_id: str | None = Header(default=None),
+    ) -> KnowledgeProposalResponse:
+        try:
+            session_id, result = await current_remote_knowledge_storage_service().stage_specialist(
+                execution_id,
+                session_id=x_session_id,
+            )
+        except (OrchestratorCloudBridgeError, RemoteKnowledgeStorageError) as error:
+            if isinstance(error, RemoteKnowledgeStorageError):
+                raise remote_knowledge_error(error) from None
+            raise HTTPException(
+                status_code=502, detail="Không thể đọc kết quả chuyên môn an toàn."
+            ) from None
+        approvals = _pending_approvals_for_http(result.pending_approvals)
+        if len(approvals) != 1:
+            raise HTTPException(status_code=503, detail="Preview Kiến thức chưa sẵn sàng.")
+        return KnowledgeProposalResponse(session_id=session_id, pending_approval=approvals[0])
+
     @app.get(
         "/notes/{slug}",
         dependencies=[Depends(verify_api_key)],
@@ -1502,6 +1851,25 @@ def create_app(
             stage_action=stage_inbox_action,
             verify_inbox_access=verify_inbox_access,
             allow_action=lambda action: inbox_action_allowed(_settings.access_profile, action),
+        )
+    )
+    app.include_router(
+        create_secretary_router(
+            get_service=current_secretary_read_service,
+            verify_access=verify_secretary_access,
+        )
+    )
+    app.include_router(
+        create_secretary_proposal_router(
+            get_service=current_secretary_proposal_service,
+            list_pending=list_pending_secretary_proposals,
+            verify_access=verify_approval_access,
+        )
+    )
+    app.include_router(
+        create_context_exchange_router(
+            get_service=current_context_exchange_service,
+            verify_access=verify_secretary_access,
         )
     )
 

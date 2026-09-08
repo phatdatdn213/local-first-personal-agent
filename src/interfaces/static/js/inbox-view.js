@@ -41,11 +41,11 @@ export function mountInboxView(mountElement) {
   });
   const headingCopy = staticNode(documentRef, "div");
   headingCopy.append(
-    staticNode(documentRef, "p", { className: "eyebrow", text: "Local Inbox" }),
+    staticNode(documentRef, "p", { className: "eyebrow", text: "Hộp nhận trên máy" }),
     staticNode(documentRef, "h2", { text: "Tiếp nhận nhanh, phân loại sau" }),
     staticNode(documentRef, "p", {
       className: "meta",
-      text: "Không quét clipboard, email, file hoặc filesystem.",
+      text: "Không tự đọc vùng sao chép, email, tệp hoặc thư mục trên máy.",
     }),
   );
   const refreshButton = staticNode(documentRef, "button", {
@@ -59,7 +59,7 @@ export function mountInboxView(mountElement) {
   const status = staticNode(documentRef, "p", {
     className: "meta",
     id: INBOX_VIEW_IDS.status,
-    text: "Đang kiểm tra schema Local Inbox…",
+    text: "Đang kiểm tra Hộp nhận trên máy…",
   });
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
@@ -69,13 +69,13 @@ export function mountInboxView(mountElement) {
     className: "card inbox-capture-card",
     id: INBOX_VIEW_IDS.captureForm,
   });
-  const inputTypeLabel = staticNode(documentRef, "label", { text: "Loại input" });
+  const inputTypeLabel = staticNode(documentRef, "label", { text: "Cách nhập" });
   inputTypeLabel.setAttribute("for", INBOX_VIEW_IDS.inputType);
   const inputType = staticNode(documentRef, "select", {
     id: INBOX_VIEW_IDS.inputType,
   });
   inputType.append(
-    staticOption(documentRef, "text", "Text"),
+    staticOption(documentRef, "text", "Văn bản"),
     staticOption(documentRef, "voice_transcript", "Bản ghi giọng nói"),
   );
   const contentLabel = staticNode(documentRef, "label", { text: "Nội dung" });
@@ -87,14 +87,14 @@ export function mountInboxView(mountElement) {
   content.maxLength = 1200;
   content.rows = 6;
   content.required = true;
-  content.placeholder = "Nhập hoặc chủ động ghi transcript tại đây";
+  content.placeholder = "Ghi nhanh điều bạn muốn xử lý sau";
   const captureButton = staticNode(documentRef, "button", {
     className: "button",
-    text: "Xem preview lưu capture",
+    text: "Kiểm tra trước khi lưu",
   });
   captureButton.type = "submit";
   captureForm.append(
-    staticNode(documentRef, "h3", { text: "Capture mới" }),
+    staticNode(documentRef, "h3", { text: "Ghi nhanh" }),
     inputTypeLabel,
     inputType,
     contentLabel,
@@ -114,15 +114,15 @@ export function mountInboxView(mountElement) {
     id: INBOX_VIEW_IDS.stateFilter,
   });
   stateFilter.append(
-    staticOption(documentRef, "", "New + reviewed"),
-    staticOption(documentRef, "new", "New"),
-    staticOption(documentRef, "reviewed", "Reviewed"),
-    staticOption(documentRef, "converted", "Converted"),
-    staticOption(documentRef, "archived", "Archived"),
+    staticOption(documentRef, "", "Mới + đã xem"),
+    staticOption(documentRef, "new", "Mới"),
+    staticOption(documentRef, "reviewed", "Đã xem"),
+    staticOption(documentRef, "converted", "Đã chuyển"),
+    staticOption(documentRef, "archived", "Đã lưu trữ"),
   );
   stateLabel.append(stateFilter);
   listToolbar.append(
-    staticNode(documentRef, "h3", { text: "Item chưa xử lý" }),
+    staticNode(documentRef, "h3", { text: "Nội dung cần xử lý" }),
     stateLabel,
   );
   const list = staticNode(documentRef, "div", { id: INBOX_VIEW_IDS.list });
@@ -130,7 +130,7 @@ export function mountInboxView(mountElement) {
   const pagination = staticNode(documentRef, "nav", {
     className: "inbox-pagination",
   });
-  pagination.setAttribute("aria-label", "Phân trang Local Inbox");
+  pagination.setAttribute("aria-label", "Phân trang Hộp nhận");
   const previousButton = staticNode(documentRef, "button", {
     className: "button button-secondary",
     id: INBOX_VIEW_IDS.previousButton,
@@ -167,10 +167,10 @@ export function mountInboxView(mountElement) {
 }
 
 const STATE_LABELS = Object.freeze({
-  new: "New",
-  reviewed: "Reviewed",
-  converted: "Converted",
-  archived: "Archived",
+  new: "Mới",
+  reviewed: "Đã xem",
+  converted: "Đã chuyển",
+  archived: "Đã lưu trữ",
 });
 
 function textNode(tag, text, className = "") {
@@ -243,7 +243,7 @@ function conversionForm(item, action, heading, controls) {
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "button button-secondary";
-  submit.textContent = "Xem preview";
+  submit.textContent = "Kiểm tra trước khi chuyển";
   form.append(submit);
   return form;
 }
@@ -260,7 +260,7 @@ function projectSelect(projects) {
   if (!projects.length) {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "Chưa có Project active/paused";
+    option.textContent = "Chưa có mục tiêu đang làm hoặc tạm dừng";
     select.append(option);
     select.disabled = true;
   }
@@ -272,29 +272,29 @@ function renderConversions(item, projects, options = {}) {
   const container = document.createElement("div");
   container.className = "inbox-conversions";
   if (todoEnabled) {
-    const todoTitle = input("text", "title", "Tiêu đề Todo");
+    const todoTitle = input("text", "title", "Tiêu đề công việc");
     todoTitle.required = true;
     const dueAt = input("date", "due_at");
     container.append(
-      conversionForm(item, "convert_inbox_to_todo", "Todo", [
+      conversionForm(item, "convert_inbox_to_todo", "Chuyển thành công việc", [
         field("Tiêu đề", todoTitle),
         field("Hạn tùy chọn", dueAt),
       ]),
     );
   }
   if (noteEnabled) {
-    const noteTitle = input("text", "title", "Tiêu đề Note");
+    const noteTitle = input("text", "title", "Tiêu đề ghi chú");
     noteTitle.required = true;
     container.append(
-      conversionForm(item, "convert_inbox_to_note", "Note", [
+      conversionForm(item, "convert_inbox_to_note", "Chuyển thành ghi chú", [
         field("Tiêu đề", noteTitle),
       ]),
     );
   }
   if (projectEnabled) {
     container.append(
-      conversionForm(item, "link_inbox_to_project", "Project link", [
-        field("Project", projectSelect(projects)),
+      conversionForm(item, "link_inbox_to_project", "Gắn vào mục tiêu", [
+        field("Mục tiêu", projectSelect(projects)),
       ]),
     );
   }
@@ -314,13 +314,13 @@ function renderItem(item, projects, options = {}) {
   const heading = document.createElement("div");
   heading.className = "inbox-item-heading";
   heading.append(
-    textNode("strong", `#${item.id} · ${item.input_type === "voice_transcript" ? "Voice transcript" : "Text"}`),
+    textNode("strong", item.input_type === "voice_transcript" ? "Bản ghi giọng nói" : "Văn bản"),
     textNode("span", STATE_LABELS[item.state] || item.state, "inbox-state-badge"),
   );
   const content = textNode("p", item.content, "inbox-item-content");
   const metadata = textNode(
     "p",
-    `Cập nhật ${formatLocalTime(item.updated_at)}${!remoteInbox && item.suggested_conversion ? ` · Gợi ý deterministic: ${item.suggested_conversion}` : ""}`,
+    `Cập nhật ${formatLocalTime(item.updated_at)}${!remoteInbox && item.suggested_conversion ? ` · Gợi ý theo quy tắc: ${item.suggested_conversion}` : ""}`,
     "meta",
   );
   const actions = document.createElement("div");

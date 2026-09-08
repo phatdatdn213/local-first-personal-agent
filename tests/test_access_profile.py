@@ -436,6 +436,7 @@ def test_projects_checkpoint_uses_only_synthetic_bounded_canonical_reads(
         "status",
         "due_at",
         "updated_at",
+        "data_class",
         "progress",
     }
     body = detail.json()

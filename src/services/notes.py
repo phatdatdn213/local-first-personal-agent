@@ -8,10 +8,16 @@ import os
 import re
 import stat
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from src.memory.store import DataStore
+from src.services.managed_markdown import (
+    ManagedMarkdownError,
+    parse_managed_frontmatter,
+    render_managed_markdown,
+)
 
 logger = logging.getLogger(__name__)
 MAX_MANAGED_NOTE_READ_BYTES = 128 * 1024
@@ -111,7 +117,16 @@ class NotesService:
         title: str,
         content: str = "",
         tags: list[str] | None = None,
+        source: str = "manual",
     ) -> dict[str, Any]:
+        safe_tags = tags or []
+        markdown = render_managed_markdown(
+            title=title,
+            body=content,
+            source=source,
+            created_at=datetime.now(timezone.utc).isoformat(),
+            tags=safe_tags,
+        )
         slug = _slugify(title)
         base_slug = slug
         counter = 1
@@ -123,7 +138,9 @@ class NotesService:
             file_path = self._notes_dir / f"{slug}.md"
             try:
                 with file_path.open("x", encoding="utf-8") as handle:
-                    handle.write(content)
+                    handle.write(markdown)
+                    handle.flush()
+                    os.fsync(handle.fileno())
                 break
             except FileExistsError:
                 slug = f"{base_slug}-{counter}"
@@ -133,7 +150,7 @@ class NotesService:
         except OSError:
             pass
         try:
-            note_id = self._store.insert_note(title, slug, str(file_path), tags)
+            note_id = self._store.insert_note(title, slug, str(file_path), safe_tags)
         except Exception:
             try:
                 file_path.unlink()
@@ -157,6 +174,13 @@ class NotesService:
         partial note/conversion rows.
         """
 
+        markdown = render_managed_markdown(
+            title=title,
+            body=inbox_content,
+            source="inbox",
+            created_at=datetime.now(timezone.utc).isoformat(),
+            tags=tags,
+        )
         slug = _slugify(title)
         base_slug = slug
         counter = 1
@@ -168,7 +192,7 @@ class NotesService:
             file_path = self._notes_dir / f"{slug}.md"
             try:
                 with file_path.open("x", encoding="utf-8") as handle:
-                    handle.write(inbox_content)
+                    handle.write(markdown)
                     handle.flush()
                     os.fsync(handle.fileno())
                 break
@@ -201,6 +225,96 @@ class NotesService:
                 raise RuntimeError("inbox_note_file_rollback_failed") from cleanup_error
         return note_id
 
+    def create_specialist_result(
+        self,
+        *,
+        execution_id: str,
+        title: str,
+        content: str,
+        tags: list[str],
+    ) -> int:
+        """Persist one validated specialist result with a durable no-migration identity."""
+
+        if not re.fullmatch(r"[0-9a-f]{32}", execution_id):
+            raise ValueError("specialist_execution_invalid")
+        slug = f"specialist-{execution_id}"
+        if self._store.get_note_by_slug(slug) is not None:
+            raise ValueError("specialist_result_already_saved")
+        markdown = render_managed_markdown(
+            title=title,
+            body=content,
+            source="specialist_result",
+            created_at=datetime.now(timezone.utc).isoformat(),
+            tags=tags,
+        )
+        file_path = self._notes_dir / f"{slug}.md"
+        try:
+            with file_path.open("x", encoding="utf-8", newline="\n") as handle:
+                handle.write(markdown)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(file_path, 0o600)
+        except FileExistsError as error:
+            raise ValueError("specialist_result_already_saved") from error
+        except OSError as error:
+            raise RuntimeError("specialist_note_file_write_failed") from error
+        try:
+            return self._store.insert_note(title, slug, str(file_path), tags)
+        except Exception:
+            try:
+                file_path.unlink()
+            except OSError as cleanup_error:
+                raise RuntimeError("specialist_note_file_rollback_failed") from cleanup_error
+            raise
+
+    def create_secretary_note(
+        self,
+        *,
+        request_id: str,
+        title: str,
+        content: str,
+        tags: list[str],
+    ) -> int:
+        """Create one idempotently-addressed managed note for a staged proposal."""
+
+        if not re.fullmatch(r"[0-9a-f]{32}", request_id):
+            raise ValueError("secretary_request_invalid")
+        slug = f"secretary-{request_id}"
+        if self._store.get_note_by_slug(slug) is not None:
+            raise ValueError("secretary_note_already_saved")
+        markdown = render_managed_markdown(
+            title=title,
+            body=content,
+            source="manual",
+            created_at=datetime.now(timezone.utc).isoformat(),
+            tags=tags,
+        )
+        file_path = self._notes_dir / f"{slug}.md"
+        try:
+            with file_path.open("x", encoding="utf-8", newline="\n") as handle:
+                handle.write(markdown)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(file_path, 0o600)
+        except FileExistsError as error:
+            raise ValueError("secretary_note_already_saved") from error
+        except OSError as error:
+            raise RuntimeError("secretary_note_file_write_failed") from error
+        try:
+            return self._store.insert_note(title, slug, str(file_path), tags)
+        except Exception:
+            try:
+                file_path.unlink()
+            except OSError as cleanup_error:
+                raise RuntimeError("secretary_note_file_rollback_failed") from cleanup_error
+            raise
+
+    def update_metadata_from_scan(self, *, slug: str, title: str, tags: list[str]) -> bool:
+        meta = self._store.get_note_by_slug(slug)
+        if meta is None:
+            return False
+        return self._store.update_note_meta(meta["id"], title, tags)
+
     def get(self, slug: str) -> dict[str, Any] | None:
         if (
             not isinstance(slug, str)
@@ -216,7 +330,45 @@ class NotesService:
         content = self._read_managed_text(meta["file_path"])
         if content is None:
             return None
+        try:
+            managed = parse_managed_frontmatter(content)
+        except ManagedMarkdownError:
+            return None
+        if managed is not None:
+            content = str(managed["body"]).lstrip("\n").removesuffix("\n")
         return {**meta, "content": content, "tags": json.loads(meta.get("tags", "[]"))}
+
+    def get_managed_context_source(self, slug: str) -> dict[str, Any] | None:
+        """Return one managed note plus code-owned provenance, never its path."""
+
+        if (
+            not isinstance(slug, str)
+            or not 1 <= len(slug) <= MAX_NOTE_SLUG_CHARS
+            or "/" in slug
+            or "\\" in slug
+            or slug in {".", ".."}
+        ):
+            return None
+        meta = self._store.get_note_by_slug(slug)
+        if not meta:
+            return None
+        text = self._read_managed_text(meta["file_path"])
+        if text is None:
+            return None
+        try:
+            managed = parse_managed_frontmatter(text)
+        except ManagedMarkdownError:
+            return None
+        if managed is None:
+            return None
+        return {
+            "title": meta["title"],
+            "content": str(managed["body"]).lstrip("\n").removesuffix("\n"),
+            "tags": json.loads(meta.get("tags", "[]")),
+            "created_at": meta["created_at"],
+            "updated_at": meta["updated_at"],
+            "provenance_source": managed["source"],
+        }
 
     def update(
         self,

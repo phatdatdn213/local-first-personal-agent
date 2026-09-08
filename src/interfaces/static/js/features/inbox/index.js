@@ -1,5 +1,5 @@
-import { createInboxController } from "../../inbox.js";
-import { mountInboxView } from "../../inbox-view.js";
+import { createInboxController } from "../../inbox.js?v=20260901-ux-refresh-3";
+import { mountInboxView } from "../../inbox-view.js?v=20260901-ux-refresh-1";
 
 export function createInboxFeature({
   approvalPort,

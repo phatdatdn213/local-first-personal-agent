@@ -93,8 +93,18 @@
 }
 
 .project-inline-form {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 0.75rem;
+}
+
+.project-inline-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.project-inline-field > :is(input, select) {
+  width: 100%;
 }
 
 .project-inline-form button {
@@ -117,8 +127,7 @@
 }
 
 @media (max-width: 56.25rem) {
-  .projects-layout,
-  .project-inline-form {
+  .projects-layout {
     grid-template-columns: 1fr;
   }
 

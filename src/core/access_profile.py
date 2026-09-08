@@ -138,6 +138,7 @@ class RouteContract:
     tailnet_work_inbox_capture: bool = False
     tailnet_work_notes_read: bool = False
     tailnet_work_local_ai_status_read: bool = False
+    tailnet_work_secretary: bool = False
 
     def __post_init__(self) -> None:
         if self.method not in {"GET", "HEAD", "POST", "DELETE"}:
@@ -198,6 +199,7 @@ def _route(
     tailnet_work_inbox_capture: bool = False,
     tailnet_work_notes_read: bool = False,
     tailnet_work_local_ai_status_read: bool = False,
+    tailnet_work_secretary: bool = False,
 ) -> RouteContract:
     return RouteContract(
         method,
@@ -217,6 +219,7 @@ def _route(
         tailnet_work_inbox_capture,
         tailnet_work_notes_read,
         tailnet_work_local_ai_status_read,
+        tailnet_work_secretary,
     )
 
 
@@ -272,9 +275,27 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
         "/orchestrator/cloud/handoffs/{execution_id}/mentor-todo-proposals",
         RouteCategory.PROPOSAL,
     ),
+    _route(
+        "POST",
+        "/orchestrator/cloud/handoffs/{execution_id}/knowledge-proposal",
+        RouteCategory.PROPOSAL,
+        tailnet_work_shared=True,
+    ),
     _route("GET", "/memories", RouteCategory.DOMAIN_READ),
     _route("GET", "/profile", RouteCategory.DOMAIN_READ),
     _route("GET", "/notes", RouteCategory.DOMAIN_READ, tailnet_work_notes_read=True),
+    _route(
+        "GET",
+        "/notes/vault-health",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_notes_read=True,
+    ),
+    _route(
+        "POST",
+        "/notes/actions",
+        RouteCategory.PROPOSAL,
+        tailnet_work_shared=True,
+    ),
     _route(
         "GET",
         "/notes/{slug}",
@@ -385,6 +406,86 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
     _route("GET", "/inbox", RouteCategory.DOMAIN_READ, tailnet_work_inbox_read=True),
     _route("GET", "/inbox/{item_id}", RouteCategory.DOMAIN_READ, tailnet_work_inbox_read=True),
     _route("POST", "/inbox/actions", RouteCategory.PROPOSAL, tailnet_work_inbox_capture=True),
+    _route("GET", "/secretary/today", RouteCategory.DOMAIN_READ, tailnet_work_secretary=True),
+    _route(
+        "POST",
+        "/secretary/memory/search",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "GET",
+        "/secretary/projects/{project_id}",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route("GET", "/secretary/todos", RouteCategory.DOMAIN_READ, tailnet_work_secretary=True),
+    _route(
+        "GET",
+        "/secretary/notes/{slug}",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "GET",
+        "/secretary/work-results",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "GET",
+        "/secretary/suggestions",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "GET",
+        "/secretary/proposals",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/proposals/capture",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/proposals/todo",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/proposals/project",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/proposals/note",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/proposals/work-result",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/context-packages/preview",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/context-packages/consume",
+        RouteCategory.WRITE,
+        tailnet_work_secretary=True,
+    ),
 )
 
 
@@ -480,6 +581,7 @@ def decide_access(
                 or route.tailnet_work_inbox_capture
                 or route.tailnet_work_notes_read
                 or route.tailnet_work_local_ai_status_read
+                or route.tailnet_work_secretary
             )
         )
     )
@@ -521,6 +623,7 @@ def capability_projection(
                     or route.tailnet_work_inbox_capture
                     or route.tailnet_work_notes_read
                     or route.tailnet_work_local_ai_status_read
+                    or route.tailnet_work_secretary
                 )
             )
         )
@@ -557,6 +660,10 @@ def capability_projection(
         and any(route.tailnet_work_inbox_capture for route in allowed),
         "notes_read": profile is AccessProfile.TAILNET_WORK_WRITE
         and any(route.tailnet_work_notes_read for route in allowed),
+        "knowledge_save": profile is AccessProfile.TAILNET_WORK_WRITE
+        and any(route.path_template.endswith("/knowledge-proposal") for route in allowed),
+        "notes_metadata_review": profile is AccessProfile.TAILNET_WORK_WRITE
+        and any(route.path_template == "/notes/actions" for route in allowed),
         "activity_write": profile is AccessProfile.TAILNET_WORK_WRITE
         and any(route.tailnet_work_activity_write for route in allowed),
         "morning_briefing_read": profile is AccessProfile.TAILNET_WORK_WRITE
@@ -565,6 +672,24 @@ def capability_projection(
         and any(route.tailnet_work_scheduled_read for route in allowed),
         "local_ai_status_read": profile is AccessProfile.TAILNET_WORK_WRITE
         and any(route.tailnet_work_local_ai_status_read for route in allowed),
+        "secretary_read": profile is AccessProfile.TAILNET_WORK_WRITE
+        and any(
+            route.tailnet_work_secretary and route.category is RouteCategory.DOMAIN_READ
+            for route in allowed
+        ),
+        "secretary_proposal": profile is AccessProfile.TAILNET_WORK_WRITE
+        and any(
+            route.tailnet_work_secretary and route.category is RouteCategory.PROPOSAL
+            for route in allowed
+        ),
+        "context_exchange": profile is AccessProfile.TAILNET_WORK_WRITE
+        and all(
+            any(route.path_template == path for route in allowed)
+            for path in (
+                "/secretary/context-packages/preview",
+                "/secretary/context-packages/consume",
+            )
+        ),
     }
     return {
         "schema_version": "access_capabilities.v1",

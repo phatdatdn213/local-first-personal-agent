@@ -39,7 +39,7 @@ export function mountTodoView(mountElement) {
   notificationStatus.id = TODO_VIEW_IDS.notificationStatus;
   notificationStatus.className = "meta";
   notificationStatus.textContent =
-    "Nhắc giờ hoạt động khi dashboard đang mở; nhắc trễ sẽ hiện khi mở lại.";
+    "Nhắc giờ hoạt động khi trang này đang mở; nhắc trễ sẽ hiện khi mở lại.";
   toolbar.append(notificationButton, notificationStatus);
 
   const createForm = documentRef.createElement("form");
@@ -47,7 +47,7 @@ export function mountTodoView(mountElement) {
   createForm.className = "card todo-create-form";
   createForm.hidden = true;
   createForm.innerHTML = `
-    <h2>Tạo Todo trên máy</h2>
+    <h2>Tạo công việc</h2>
     <p class="meta">Kiểm tra bản xem trước rồi chọn “Cho phép lần này”.</p>
     <label>Tiêu đề
       <input id="${TODO_VIEW_IDS.createTitle}" maxlength="256" required />
@@ -58,7 +58,7 @@ export function mountTodoView(mountElement) {
     <label>Thời hạn
       <input id="${TODO_VIEW_IDS.createDue}" type="datetime-local" />
     </label>
-    <button class="button" type="submit">Xem trước Todo</button>
+    <button class="button" type="submit">Kiểm tra trước khi tạo</button>
     <p class="meta" id="${TODO_VIEW_IDS.createStatus}" aria-live="polite"></p>
   `;
 
@@ -98,11 +98,12 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
       ? "completed"
       : "active";
   const icon = { active: "○", completed: "✓", archived: "▣" }[status];
-  const details = [];
-  if (todo.due_at) details.push(`Hạn: ${formatLocalTime(todo.due_at)}`);
-  if (todo.remind_at) details.push(`Nhắc: ${formatLocalTime(todo.remind_at)}`);
+  const schedule = [];
+  if (todo.due_at) schedule.push(`Hạn: ${formatLocalTime(todo.due_at)}`);
+  if (todo.remind_at) schedule.push(`Nhắc: ${formatLocalTime(todo.remind_at)}`);
+  const technicalDetails = [];
   if (todo.archived_at) {
-    details.push(`Archive: ${formatLocalTime(todo.archived_at)}`);
+    technicalDetails.push(`Đã lưu trữ: ${formatLocalTime(todo.archived_at)}`);
   }
 
   let actions = "";
@@ -112,10 +113,15 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
     actions = `
       ${todoActionButton("Hoàn thành", "complete_todo", todoId)}
       ${remoteMutations ? `
-        <label>Tiêu đề<input data-todo-edit="title" maxlength="256" value="${escapeHtml(todo.title || "")}" /></label>
-        <label>Mô tả<textarea data-todo-edit="description" maxlength="2000">${escapeHtml(todo.description || "")}</textarea></label>
-        <label>Thời hạn<input data-todo-edit="due_at" type="datetime-local" value="${escapeHtml(reminderInputValue(todo.due_at))}" /></label>
-        ${todoActionButton("Xem trước sửa", "update_todo", todoId)}
+        <details class="todo-edit-details">
+          <summary>Sửa</summary>
+          <div class="todo-edit-fields">
+            <label>Tiêu đề<input data-todo-edit="title" maxlength="256" value="${escapeHtml(todo.title || "")}" /></label>
+            <label>Mô tả<textarea data-todo-edit="description" maxlength="2000">${escapeHtml(todo.description || "")}</textarea></label>
+            <label>Thời hạn<input data-todo-edit="due_at" type="datetime-local" value="${escapeHtml(reminderInputValue(todo.due_at))}" /></label>
+            ${todoActionButton("Kiểm tra thay đổi", "update_todo", todoId)}
+          </div>
+        </details>
       ` : ""}
       ${remoteMutations ? "" : `<label class="todo-reminder-field" for="todo-reminder-${todoId}">
         <span>Nhắc lúc</span>
@@ -132,7 +138,7 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
     `;
   } else if (status === "completed") {
     actions = `
-      ${todoActionButton("Archive", "archive_todo", todoId)}
+      ${todoActionButton("Lưu trữ", "archive_todo", todoId)}
       ${remoteMutations ? "" : todoActionButton("Yêu cầu xóa", "delete_todo", todoId, true)}
     `;
   } else {
@@ -145,10 +151,12 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
   return `
     <div class="card todo-card" data-todo-status="${status}">
       <h3>${icon} ${escapeHtml(todo.title)}</h3>
-      ${todo.description ? `<p>${escapeHtml(todo.description)}</p>` : ""}
-      <p class="meta">#${todoId}${
-        details.length ? ` · ${escapeHtml(details.join(" · "))}` : ""
-      }</p>
+      ${schedule.length ? `<p class="todo-schedule">${escapeHtml(schedule.join(" · "))}</p>` : ""}
+      ${(todo.description || technicalDetails.length) ? `<details class="todo-card-details">
+        <summary>Chi tiết</summary>
+        ${todo.description ? `<p>${escapeHtml(todo.description)}</p>` : ""}
+        ${technicalDetails.length ? `<p class="meta">${escapeHtml(technicalDetails.join(" · "))}</p>` : ""}
+      </details>` : ""}
       <div class="todo-actions">${actions}</div>
     </div>
   `;
@@ -166,15 +174,23 @@ export function renderTodos(
   const labels = {
     active: "Đang làm",
     completed: "Đã hoàn thành",
-    archived: "Archive",
+    archived: "Đã lưu trữ",
   };
   const sections = Object.entries(groups)
     .filter(([, group]) => group.length)
-    .map(
-      ([status, group]) =>
-        `<h2 class="todo-group-title">${labels[status]} (${group.length})</h2>` +
-        group.map((todo) => todoCard(todo, { allowMutations, remoteMutations })).join(""),
-    );
+    .map(([status, group]) => {
+      const cards = group
+        .map((todo) => todoCard(todo, { allowMutations, remoteMutations }))
+        .join("");
+      if (status === "active") {
+        return `<section class="todo-group" data-todo-group="${status}">
+          <h2 class="todo-group-title">${labels[status]} (${group.length})</h2>${cards}
+        </section>`;
+      }
+      return `<details class="todo-group todo-group-collapsible" data-todo-group="${status}">
+        <summary class="todo-group-title">${labels[status]} (${group.length})</summary>${cards}
+      </details>`;
+    });
   element("todos-list").innerHTML = sections.length
     ? sections.join("")
     : `

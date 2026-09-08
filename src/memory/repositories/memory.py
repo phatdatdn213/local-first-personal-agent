@@ -26,6 +26,21 @@ class MemoryRepository(Repository):
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def search_literal(self, query: str, *, limit: int) -> list[dict[str, Any]]:
+        """Return a bounded literal search without exposing embeddings."""
+
+        escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        with self._connect() as conn:
+            rows = conn.execute(
+                """SELECT id, content, category, created_at
+                   FROM memories
+                   WHERE content LIKE ? ESCAPE '\\'
+                   ORDER BY id DESC
+                   LIMIT ?""",
+                (f"%{escaped}%", limit),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
     def delete(self, memory_id: int) -> bool:
         with self._connect() as conn:
             cursor = conn.execute("DELETE FROM memories WHERE id = ?", (memory_id,))

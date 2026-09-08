@@ -113,9 +113,11 @@ function fixture(apiHandler) {
 }
 
 test("platform runtime owns pending reads and Action Center rendering", async () => {
-  const view = fixture(({ path }) => {
-    assert.equal(path, "/approvals");
-    return [pendingApproval()];
+  const view = fixture(({ options, path }) => {
+    if (path === "/approvals") return [pendingApproval()];
+    assert.equal(path, "/secretary/proposals");
+    assert.equal(options.omitSession, true);
+    return [];
   });
 
   assert.deepEqual(await view.runtime.loadPendingApprovals(), [pendingApproval()]);
@@ -123,6 +125,56 @@ test("platform runtime owns pending reads and Action Center rendering", async ()
   assert.deepEqual(view.runtime.getPendingIds(), ["approval-1"]);
   assert.equal(view.elements.get("actionCenter").hidden, false);
   assert.match(view.elements.get("approval-list").innerHTML, /Hành động synthetic/u);
+  view.runtime.destroy();
+});
+
+test("Secretary proposal uses its own session without replacing chat session", async () => {
+  const external = pendingApproval("secretary-action");
+  let externalPending = true;
+  const view = fixture(({ options, path }) => {
+    if (path === "/approvals") return [];
+    if (path === "/secretary/proposals" && options.method === undefined) {
+      return externalPending
+        ? [{ session_id: "remote-knowledge-session-synthetic", pending_approval: external }]
+        : [];
+    }
+    assert.equal(path, "/approvals/secretary-action/approve");
+    assert.equal(options.omitSession, true);
+    assert.deepEqual(options.headers, {
+      "X-Session-ID": "remote-knowledge-session-synthetic",
+    });
+    externalPending = false;
+    return {
+      pending_approvals: [],
+      response: "Đã lưu kết quả.",
+      session_id: "remote-knowledge-session-synthetic",
+      session_mode: "local_assistant",
+    };
+  });
+
+  assert.deepEqual(await view.runtime.loadPendingApprovals(), [external]);
+  assert.equal((await view.runtime.resolve("secretary-action", "once")).resolved, true);
+  assert.deepEqual(view.sessions, []);
+  assert.equal(view.state.sessionId, "session-1");
+  assert.equal(view.runtime.getPendingCount(), 0);
+  view.runtime.destroy();
+});
+
+test("Secretary inbox remains visible without a chat session", async () => {
+  const external = pendingApproval("secretary-only-action");
+  const view = fixture(({ options, path }) => {
+    assert.equal(path, "/secretary/proposals");
+    assert.equal(options.omitSession, true);
+    return [{
+      session_id: "remote-knowledge-session-secretary-only",
+      pending_approval: external,
+    }];
+  });
+  view.state.sessionId = "";
+
+  assert.deepEqual(await view.runtime.loadPendingApprovals(), [external]);
+  assert.deepEqual(view.requests.map((item) => item.path), ["/secretary/proposals"]);
+  assert.equal(view.runtime.getPendingCount(), 1);
   view.runtime.destroy();
 });
 

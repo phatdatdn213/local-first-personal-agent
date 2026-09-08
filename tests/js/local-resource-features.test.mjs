@@ -71,7 +71,7 @@ test("generic loading and presentation ownership stay separated", () => {
   assert.match(panelSource, /from "\.\/panel-loader\.js"/u);
   assert.match(
     panelSource,
-    /from "\.\/panel-view\.js\?v=20260829-phase23-daily-work-3"/u,
+    /from "\.\/panel-view\.js\?v=20260902-hybrid-storage-1"/u,
   );
   assert.doesNotMatch(panelSource, /export function initializePanels/u);
   assert.doesNotMatch(panelSource, /export function destroyPanels/u);
@@ -104,7 +104,7 @@ test("resource feature lifecycle binds and clears its exact mount", async () => 
     export const createProfilePanelController = (options) => controller("profile", options);
   `);
   const linked = resourceFeature.replace(
-    '"../../panels.js?v=20260829-phase23-daily-work-3"',
+    '"../../panels.js?v=20260902-hybrid-storage-1"',
     JSON.stringify(controllerModule),
   );
   const resources = await import(moduleUrl(linked));

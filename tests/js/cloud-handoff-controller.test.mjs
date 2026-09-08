@@ -66,7 +66,7 @@ const replacements = new Map([
     JSON.stringify(dataModule(operationSource)),
   ],
   [
-    '"./cloud-handoff-presentation.js"',
+    '"./cloud-handoff-presentation.js?v=20260901-ux-refresh-1"',
     JSON.stringify(dataModule(presentationSource)),
   ],
   [
@@ -318,7 +318,7 @@ const replacements = new Map([
     `),
   ],
   [
-    '"./cloud-handoff-view.js?v=20260829-phase25-local-ai-1"',
+    '"./cloud-handoff-view.js?v=20260902-hybrid-storage-1"',
     stub(`
       export const applyCloudAvailability = (value) => Object.freeze({
         apiAvailable: value.api_available === true,
@@ -423,7 +423,7 @@ const replacements = new Map([
     `),
   ],
   [
-    '"./specialist-workspace.js?v=20260831-phase26-release-1"',
+    '"./specialist-workspace.js?v=20260901-ux-refresh-1"',
     stub(`
       export const createSpecialistWorkspaceCoordinator = ({
         onAvailability,
@@ -557,6 +557,8 @@ test("locks New and duplicate submits while handoff requests are in flight", asy
     "cloudRequestPrivacyNotice",
     "prepareCloudPromptButton",
     "newCloudHandoffButton",
+    "saveSpecialistKnowledgeButton",
+    "saveSpecialistKnowledgeStatus",
     "cloudResultInput",
     "submitCloudResultButton",
     "refreshCloudStatusButton",
@@ -690,6 +692,12 @@ test("locks New and duplicate submits while handoff requests are in flight", asy
         return Promise.resolve({
           session_id: "phase11-todo-session",
           pending_approvals: [{id: "phase11-todo-approval"}],
+        });
+      }
+      if (path.endsWith("/knowledge-proposal")) {
+        return Promise.resolve({
+          session_id: "remote-knowledge-session-test",
+          pending_approval: { id: "remote-knowledge-action-test" },
         });
       }
       if (path.endsWith("/result")) return resultResponse.promise;
@@ -871,7 +879,7 @@ test("locks New and duplicate submits while handoff requests are in flight", asy
   assert.equal(elements.get("cloudPublicConfirmationRow").hidden, false);
   assert.equal(
     elements.get("prepareCloudPromptButton").textContent,
-    "Bắt đầu luyện với Cloud AI",
+    "Bắt đầu luyện với dịch vụ bên ngoài",
   );
   assert.match(
     elements.get("cloudExecutionChannelHelp").textContent,
@@ -1008,4 +1016,23 @@ test("locks New and duplicate submits while handoff requests are in flight", asy
   assert.equal(globalThis.__cloudTest.snapshots.at(-1).step_id, "s2");
   assert.equal(globalThis.__cloudTest.activeId, "b".repeat(32));
   assert.equal(globalThis.__cloudTest.expectedChannel, "manual");
+
+  elements.get("saveSpecialistKnowledgeButton").dispatch("click");
+  await tick();
+  assert.equal(
+    calls.at(-1).path,
+    `/orchestrator/cloud/handoffs/${"b".repeat(32)}/knowledge-proposal`,
+  );
+  assert.deepEqual(globalThis.__cloudTest.rememberedSession, [
+    "remote-knowledge-session-test",
+    "local_assistant",
+  ]);
+  assert.deepEqual(globalThis.__cloudTest.renderedApprovals, [
+    [{ id: "remote-knowledge-action-test" }],
+    { focus: true },
+  ]);
+  assert.match(
+    elements.get("saveSpecialistKnowledgeStatus").textContent,
+    /chưa có dữ liệu nào bị thay đổi/u,
+  );
 });

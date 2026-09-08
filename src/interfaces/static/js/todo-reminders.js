@@ -44,7 +44,7 @@ export async function setTodoReminder(todoId) {
 async function enableBrowserNotifications() {
   const status = element("notification-status");
   if (!("Notification" in window)) {
-    status.textContent = "Trình duyệt này không hỗ trợ desktop notification.";
+    status.textContent = "Trình duyệt này không hỗ trợ thông báo trên máy.";
     return;
   }
   try {
@@ -55,7 +55,7 @@ async function enableBrowserNotifications() {
         : "Thông báo desktop chưa được cấp; dashboard vẫn hiện cảnh báo trong trang.";
   } catch (_) {
     status.textContent =
-      "Không thể bật desktop notification; dashboard vẫn hiện cảnh báo trong trang.";
+      "Không thể bật thông báo trên máy; trang này vẫn hiện cảnh báo khi đang mở.";
   }
 }
 

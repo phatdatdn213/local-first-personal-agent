@@ -22,6 +22,7 @@ const requestStub = moduleUrl(`
   export const fetchCalendarEvents = () => [];
   export const fetchMemories = () => [];
   export const fetchNotes = () => [];
+  export const fetchVaultHealth = () => ({});
   export const fetchProfile = () => ({});
   export const fetchScheduledTasks = () => [];
   export const stageCalendarAction = async () => ({});
@@ -30,6 +31,7 @@ const viewStub = moduleUrl(`
   export const renderCalendarEvents = () => {};
   export const renderMemories = () => {};
   export const renderNotes = () => {};
+  export const renderVaultHealth = () => {};
   export const renderProfile = () => {};
   export const renderScheduledTasks = () => {};
 `);
@@ -41,9 +43,9 @@ const rawSource = await readFile(
   "utf8",
 );
 const source = rawSource
-  .replace('"./features/resources/requests.js?v=20260829-phase23-daily-work-2"', JSON.stringify(requestStub))
+  .replace('"./features/resources/requests.js?v=20260902-hybrid-storage-1"', JSON.stringify(requestStub))
   .replace('"./panel-loader.js"', JSON.stringify(loaderUrl))
-  .replace('"./panel-view.js?v=20260829-phase23-daily-work-3"', JSON.stringify(viewStub))
+  .replace('"./panel-view.js?v=20260902-hybrid-storage-1"', JSON.stringify(viewStub))
   .replace('"./resource-actions.js"', JSON.stringify(actionsUrl))
   .replace(
     '"./access-capabilities.js?v=20260831-phase26-release-1"',
@@ -54,7 +56,11 @@ const source = rawSource
     `)),
   )
   .replace('"./ui.js"', JSON.stringify(uiStub));
-const panels = await import(moduleUrl(source));
+const boundSource = source.replace(
+  '"./api.js?v=20260902-hybrid-storage-1"',
+  JSON.stringify(moduleUrl("export const api = async () => ({});")),
+);
+const panels = await import(moduleUrl(boundSource));
 
 class FakeElement {
   constructor() {
@@ -124,7 +130,7 @@ test("Calendar partial refresh keeps failed data and presents successful lane", 
 });
 
 test("Notes refresh deduplicates requests and resource action stays code-owned", async () => {
-  const view = fixture("notes", "notes-list", "notesLoadStatus");
+  const view = fixture("notes", "notes-vault-health", "notes-list", "notesLoadStatus");
   const commands = [];
   let calls = 0;
   let release;
@@ -133,13 +139,17 @@ test("Notes refresh deduplicates requests and resource action stays code-owned",
     elementById: view.elementById,
     onCommand: async (command) => commands.push(command),
     requests: {
+      async vault_health() { return { status: "healthy" }; },
       async notes() {
         calls += 1;
         await pending;
         return [];
       },
     },
-    presenters: { notes(target, value) { target.rendered = value; } },
+    presenters: {
+      vault_health(target, value) { target.rendered = value; },
+      notes(target, value) { target.rendered = value; },
+    },
   });
   controller.initialize();
 

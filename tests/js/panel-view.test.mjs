@@ -14,6 +14,9 @@ const actionsSource = await readFile(
   "utf8",
 );
 const actionsUrl = dataModule(actionsSource);
+const capabilitiesUrl = dataModule(
+  "export const dashboardRequestAllowed = () => true;",
+);
 const viewSource = (
   await readFile(
     new URL(
@@ -22,7 +25,12 @@ const viewSource = (
     ),
     "utf8",
   )
-).replace('"./resource-actions.js"', JSON.stringify(actionsUrl));
+)
+  .replace('"./resource-actions.js"', JSON.stringify(actionsUrl))
+  .replace(
+    '"./access-capabilities.js?v=20260902-hybrid-storage-1"',
+    JSON.stringify(capabilitiesUrl),
+  );
 const view = await import(dataModule(viewSource));
 
 class FakeElement {

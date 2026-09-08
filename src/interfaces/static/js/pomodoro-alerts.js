@@ -88,7 +88,7 @@ export function createPomodoroAlertController({
       button.disabled = true;
       button.textContent = "Trình duyệt không hỗ trợ";
       status.textContent =
-        "Trình duyệt này không hỗ trợ desktop notification.";
+        "Trình duyệt này không hỗ trợ thông báo trên máy.";
       return;
     }
 
@@ -97,7 +97,7 @@ export function createPomodoroAlertController({
       button.disabled = true;
       button.textContent = "Desktop notification đã bật";
       status.textContent =
-        "Quyền desktop notification đã được cấp cho dashboard.";
+        "Quyền thông báo đã được cấp cho trang này.";
     } else if (permission === "denied") {
       button.disabled = true;
       button.textContent = "Desktop notification bị chặn";
@@ -106,7 +106,7 @@ export function createPomodoroAlertController({
         "hoặc macOS.";
     } else {
       button.disabled = false;
-      button.textContent = "Bật desktop notification";
+      button.textContent = "Bật thông báo trên máy";
       status.textContent =
         "Desktop notification chưa được cấp; cảnh báo trong trang vẫn hoạt động.";
     }
@@ -205,9 +205,9 @@ export function createPomodoroAlertController({
       renderPermissionStatus();
     } catch (_) {
       button.disabled = false;
-      button.textContent = "Bật desktop notification";
+      button.textContent = "Bật thông báo trên máy";
       elements.pomodoroNotificationPermissionStatus.textContent =
-        "Không thể xin quyền desktop notification; " +
+        "Không thể xin quyền thông báo trên máy; " +
         "cảnh báo trong trang vẫn hoạt động.";
     }
   }

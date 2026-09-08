@@ -1,12 +1,12 @@
 import { api } from "./api.js";
 import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260831-phase26-release-1";
-import { initializeHandoffReviewCenter } from "./handoff-review-center.js?v=20260829-phase25-local-ai-1";
+import { initializeHandoffReviewCenter } from "./handoff-review-center.js?v=20260901-ux-refresh-1";
 import { emptySpecialistAvailability } from "./specialist-execution-channel.js";
 import {
   applySpecialistWorkspaceAvailability,
   setSpecialistStatusRefreshPending,
   setSpecialistWorkspaceStatus,
-} from "./specialist-workspace-view.js";
+} from "./specialist-workspace-view.js?v=20260901-ux-refresh-1";
 import { element } from "./ui.js";
 
 export function createSpecialistWorkspaceCoordinator({
@@ -60,14 +60,14 @@ export function createSpecialistWorkspaceCoordinator({
               local_available: false,
               local_workflows: [],
               manual_available: false,
-              message: "Local AI chỉ đọc; tạo yêu cầu bị khóa.",
+              message: "Trợ lý trên máy chỉ đọc; tạo yêu cầu bị khóa.",
             };
         availability = applySpecialistWorkspaceAvailability(projectedStatus);
         publishCurrentAvailability();
         return status;
       } catch (error) {
         const message =
-          error?.message || "Không thể kiểm tra Orchestrator local.";
+          "Không thể kiểm tra bộ điều phối trên máy. Dữ liệu không bị thay đổi; hãy tải lại sau.";
         availability = applySpecialistWorkspaceAvailability({
           api_available: false,
           available: false,

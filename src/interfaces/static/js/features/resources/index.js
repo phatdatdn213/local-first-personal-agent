@@ -3,7 +3,7 @@ import {
   createMemoriesPanelController,
   createNotesPanelController,
   createProfilePanelController,
-} from "../../panels.js?v=20260829-phase23-daily-work-3";
+} from "../../panels.js?v=20260902-hybrid-storage-1";
 
 function createResourceFeature({
   controllerFactory,

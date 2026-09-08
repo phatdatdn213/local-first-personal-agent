@@ -1,4 +1,4 @@
-import { isApiKeyFailure } from "./api.js";
+import { isAccessDenied, isApiKeyFailure } from "./api.js?v=20260902-hybrid-storage-1";
 import { clearApiKey, saveApiKey, state } from "./state.js";
 import { element } from "./ui.js";
 
@@ -59,9 +59,16 @@ export function handleApiFailure(error) {
     setApiKeyStatus(
       error.status === 401
         ? "Mã kết nối đang thiếu hoặc không đúng. Tự động cập nhật đã tạm dừng."
-        : "Dashboard chưa nhận mã kết nối. Tự động cập nhật đã tạm dừng.",
+        : "Trợ lý chưa nhận mã kết nối. Dữ liệu không bị thay đổi; tự động cập nhật đã tạm dừng.",
     );
     transitionConnectionState(CONNECTION_STATES.authBlocked);
+    return true;
+  }
+  if (isAccessDenied(error)) {
+    if (!state.authBlocked) {
+      setConnectionStatus("● Trực tuyến", "online");
+      transitionConnectionState(CONNECTION_STATES.ready);
+    }
     return true;
   }
   if (state.authBlocked) {
@@ -75,7 +82,7 @@ export function handleApiFailure(error) {
 
 export function markConnectionReady() {
   state.authBlocked = false;
-  setConnectionStatus("● Online", "online");
+  setConnectionStatus("● Trực tuyến", "online");
   setApiKeyStatus(
     state.apiKey
       ? "Mã kết nối hợp lệ; chỉ giữ trong tab này."

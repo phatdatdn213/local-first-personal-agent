@@ -33,7 +33,7 @@ test("Projects feature owns one explicit registry lifecycle", async () => {
   globalThis.__featureOwnership = [];
   const module = await loadFeature(
     "../../src/interfaces/static/js/features/projects/index.js",
-    '"../../projects.js"',
+    '"../../projects.js?v=20260901-ux-refresh-1"',
     "createProjectsController",
   );
   const panel = { dataset: {} };

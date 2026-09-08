@@ -164,6 +164,9 @@ class DataStore:
     def get_all_memories(self) -> list[dict[str, Any]]:
         return self._memories.list_all()
 
+    def search_memories_literal(self, query: str, *, limit: int) -> list[dict[str, Any]]:
+        return self._memories.search_literal(query, limit=limit)
+
     def delete_memory(self, memory_id: int) -> bool:
         return self._memories.delete(memory_id)
 
@@ -305,12 +308,14 @@ class DataStore:
         goal: str,
         description: str,
         due_at: str | None,
+        data_class: str = "local_only",
     ) -> int:
         return self._projects.create(
             title=title,
             goal=goal,
             description=description,
             due_at=due_at,
+            data_class=data_class,
         )
 
     def update_project(
@@ -344,6 +349,19 @@ class DataStore:
             project_id,
             from_statuses=from_statuses,
             to_status=to_status,
+            expected_updated_at=expected_updated_at,
+        )
+
+    def change_project_data_class(
+        self,
+        project_id: int,
+        *,
+        data_class: str,
+        expected_updated_at: str | None = None,
+    ) -> bool:
+        return self._projects.change_data_class(
+            project_id,
+            data_class=data_class,
             expected_updated_at=expected_updated_at,
         )
 

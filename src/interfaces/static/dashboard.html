@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trợ Lý Cá Nhân — Dashboard</title>
+  <title>Trợ Lý Cá Nhân</title>
   <script src="/static/js/appearance-bootstrap.js?v=20260817-focus-1"></script>
   <link
     rel="stylesheet"
-    href="/static/dashboard-ux.css?v=20260818-phase144-mobile-nav-1"
+    href="/static/dashboard-ux.css?v=20260908-phase31-1"
   />
 </head>
 <body>
@@ -27,7 +27,7 @@
         aria-controls="actionCenter"
         aria-expanded="false"
       >
-        Hành động
+        Cần quyết định
         <span id="actionCenterCount" class="count-badge" hidden>0</span>
       </button>
       <span
@@ -43,23 +43,23 @@
 
   <nav
     id="primaryNavigation"
-    aria-label="Điều hướng dashboard"
+    aria-label="Điều hướng chính"
   >
     <div class="nav-primary-tabs" data-dashboard-navigation>
-      <button class="active" data-panel="today" type="button">Hôm nay</button>
+      <button class="active" data-panel="today" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Hôm nay</span></button>
       <button id="inbox-nav" data-panel="inbox" type="button">
-        Hộp nhận
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 14h5l2 2h2l2-2h5"/></svg></span><span>Hộp nhận</span>
       </button>
       <button id="todos-nav" data-panel="todos" type="button">
-        Công việc
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9l2 2 5-5M8 15h8"/></svg></span><span>Công việc</span>
       </button>
       <button id="projects-nav" data-panel="projects" type="button">
-        Mục tiêu
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span>Mục tiêu</span>
       </button>
       <button id="pomodoro-nav" data-panel="pomodoro" type="button">
-        Tập trung
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8M8 21h8M5 8V5h3M19 8V5h-3M5 16v3h3M19 16v3h-3"/><circle cx="12" cy="12" r="3"/></svg></span><span>Tập trung</span>
       </button>
-      <button data-panel="chat" type="button">Trợ lý</button>
+      <button data-panel="chat" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3zM8 10h8M8 13h5"/></svg></span><span>Trợ lý</span></button>
     </div>
     <details class="nav-more" id="navMore">
       <summary>Thêm</summary>
@@ -100,10 +100,10 @@
           aria-labelledby="reviewNavigationGroup"
         >
           <strong class="nav-menu-group-label" id="reviewNavigationGroup">
-            Review
+            Xem lại
           </strong>
           <button data-panel="cloud-handoff" type="button">
-            Chuyên gia &amp; Review
+            Trợ lý chuyên môn &amp; Xem lại
           </button>
         </div>
         <div
@@ -125,7 +125,7 @@
     id="connectionRecovery"
     class="connection-recovery"
     role="region"
-    aria-label="Khôi phục kết nối dashboard"
+    aria-label="Khôi phục kết nối trang chính"
     aria-live="polite"
     aria-atomic="true"
     hidden
@@ -147,15 +147,15 @@
         <section class="card today-priority-card" aria-labelledby="todayPriorityHeading">
           <div class="card-heading-row">
             <div>
-              <span class="card-kicker">Ưu tiên do bạn chọn</span>
-              <h3 id="todayPriorityHeading">Kế hoạch ngày</h3>
+              <span class="card-kicker">Việc cần làm trước</span>
+              <h3 id="todayPriorityHeading">Ưu tiên hôm nay</h3>
             </div>
             <button
               class="text-button"
               data-open-panel="todos"
               type="button"
             >
-              Mở Công việc
+              Xem công việc
             </button>
           </div>
           <label for="todayPriorityTodo">Việc quan trọng nhất</label>
@@ -173,7 +173,7 @@
         <section class="card" aria-labelledby="todayProjectHeading">
           <div class="card-heading-row">
             <div>
-              <span class="card-kicker">Bối cảnh thực thi</span>
+              <span class="card-kicker">Tiến độ liên quan</span>
               <h3 id="todayProjectHeading">Mục tiêu và cột mốc</h3>
             </div>
             <button
@@ -181,7 +181,7 @@
               data-open-panel="projects"
               type="button"
             >
-              Mở Mục tiêu
+              Xem mục tiêu
             </button>
           </div>
           <div id="todayRelatedProjects">
@@ -205,8 +205,8 @@
         </section>
 
         <section class="card today-focus-card" aria-labelledby="todayFocusHeading">
-          <span class="card-kicker">Tập trung hiện tại</span>
-          <h3 id="todayFocusHeading">Mục tiêu &amp; phiên</h3>
+          <span class="card-kicker">Nhịp làm việc</span>
+          <h3 id="todayFocusHeading">Tập trung hôm nay</h3>
           <div class="today-focus-metrics">
             <p id="todayDailyTarget">Mục tiêu hôm nay: đang tải…</p>
             <p id="todayFocusTarget">Đang đọc kế hoạch tập trung trên máy…</p>
@@ -215,8 +215,35 @@
             <p class="meta" id="todayFocusTodo"></p>
           </div>
           <button class="button" data-open-panel="pomodoro" type="button">
-            Mở Tập trung
+            Bắt đầu tập trung
           </button>
+        </section>
+
+        <section class="card today-secretary-card" aria-labelledby="todayDecisionsHeading">
+          <span class="card-kicker">Bạn giữ quyền quyết định</span>
+          <h3 id="todayDecisionsHeading">Cần quyết định</h3>
+          <div id="todaySecretaryDecisions">
+            <p class="meta">Đang đọc các đề xuất chờ duyệt…</p>
+          </div>
+          <button class="button button-secondary" id="todayOpenActionCenter" type="button">
+            Mở Cần quyết định
+          </button>
+        </section>
+
+        <section class="card today-secretary-card" aria-labelledby="todayWorkResultsHeading">
+          <span class="card-kicker">Tóm tắt đã chuẩn hóa</span>
+          <h3 id="todayWorkResultsHeading">Kết quả công việc</h3>
+          <div id="todaySecretaryWorkResults">
+            <p class="meta">Đang đọc kết quả trên máy…</p>
+          </div>
+        </section>
+
+        <section class="card today-secretary-card" aria-labelledby="todaySuggestionsHeading">
+          <span class="card-kicker">Theo quy tắc trên máy</span>
+          <h3 id="todaySuggestionsHeading">Nhắc và đề xuất</h3>
+          <div id="todaySecretarySuggestions">
+            <p class="meta">Đang tổng hợp dữ liệu trên máy…</p>
+          </div>
         </section>
         <p class="meta today-cockpit-status" id="todayCockpitStatus" role="status">
           Tổng quan chỉ đọc dữ liệu trên máy; mọi thay đổi tiếp tục ở màn hình gốc.
@@ -248,7 +275,8 @@
       <details class="technical-details">
         <summary>Chi tiết kỹ thuật</summary>
         <p class="meta">
-          Chế độ local-only không tự chuyển sang Cloud khi xử lý trên máy gặp lỗi.
+          Chế độ Trên máy (Local) không tự chuyển sang dịch vụ bên ngoài
+          (Cloud) khi xử lý gặp lỗi.
         </p>
       </details>
       <section
@@ -295,11 +323,11 @@
     <section id="cloud-handoff" class="panel">
       <div class="panel-heading cloud-handoff-heading">
         <div>
-          <p class="eyebrow">Không gian AI chuyên gia</p>
-          <h2>Không gian AI chuyên gia</h2>
+          <p class="eyebrow">Công cụ nâng cao</p>
+          <h2>Trợ lý chuyên môn</h2>
           <p class="meta">
-            Xử lý trên máy, AI thủ công và Cloud là ba cách riêng biệt. Trợ lý
-            chỉ dùng đúng cách bạn chọn; lỗi trên máy không tự chuyển sang Cloud.
+            Mỗi yêu cầu chỉ dùng đúng cách xử lý bạn chọn. Lỗi trên máy không
+            tự gửi dữ liệu tới dịch vụ bên ngoài.
           </p>
         </div>
         <button
@@ -313,14 +341,14 @@
 
       <div
         class="cloud-status-grid"
-        aria-label="Trạng thái các cách xử lý của specialist"
+        aria-label="Trạng thái các cách xử lý"
       >
         <article
           class="card cloud-status-card"
           id="specialistLocalChannel"
           data-specialist-channel="local"
         >
-          <span class="card-kicker">Local — mô hình trên máy</span>
+          <span class="card-kicker">Trên máy</span>
           <strong id="localLlmStatus">Đang kiểm tra…</strong>
           <p class="meta">
             Dữ liệu ở lại trên máy. Chỉ công việc đã được hệ thống cho phép mới
@@ -343,10 +371,10 @@
           id="specialistCloudChannel"
           data-specialist-channel="cloud"
         >
-          <span class="card-kicker">Cloud — dịch vụ bên ngoài</span>
+          <span class="card-kicker">Dịch vụ bên ngoài</span>
           <strong id="apiCloudStatus">Đang kiểm tra…</strong>
           <p class="meta">
-            Cloud vẫn bị khóa. Chỉ mở khi có đầu nối thật và cách dùng mã truy
+            Kênh này vẫn bị khóa. Chỉ mở khi có đầu nối thật và cách dùng mã truy
             cập an toàn.
           </p>
         </article>
@@ -375,13 +403,13 @@
               hàng, mật khẩu, mã kết nối hoặc đường dẫn tệp trên máy vào đây.
             </p>
           </div>
-          <label for="cloudWorkflow">Loại công việc</label>
+          <label for="cloudWorkflow">Loại trợ lý</label>
           <select id="cloudWorkflow" required>
-            <option value="public_research">Nghiên cứu thông tin công khai</option>
+            <option value="public_research">Tra cứu nguồn công khai</option>
             <option value="learning_plan">
-              Người hướng dẫn — lập lộ trình học/nghiên cứu
+              Cố vấn — lập lộ trình học và thực hiện
             </option>
-            <option value="language_practice">Huấn luyện ngoại ngữ</option>
+            <option value="language_practice">Luyện ngoại ngữ</option>
             <option value="email_draft">Soạn bản nháp email công khai</option>
           </select>
 
@@ -394,14 +422,14 @@
             <label for="cloudExecutionChannel">Chọn nơi AI xử lý</label>
             <select id="cloudExecutionChannel">
               <option value="local" selected>
-                Local — xử lý trên máy
+                Trên máy (Local)
               </option>
               <option value="manual">Thủ công — sao chép và dán kết quả</option>
-              <option value="cloud">Cloud — gửi tới dịch vụ bên ngoài</option>
+              <option value="cloud">Dịch vụ bên ngoài (Cloud)</option>
             </select>
             <p class="meta" id="cloudExecutionChannelHelp">
               Nội dung được xử lý trên máy và không tự động gửi ra ngoài. Nếu
-              xử lý lỗi, hệ thống không tự chuyển sang Cloud.
+              xử lý lỗi, hệ thống không tự chuyển sang dịch vụ bên ngoài.
             </p>
           </fieldset>
 
@@ -416,8 +444,8 @@
             >
               <legend>Thiết kế yêu cầu nghiên cứu</legend>
               <p class="meta" id="researchFormHelp">
-                Research tìm và kiểm chứng thông tin công khai có nguồn. Nếu
-                cần chia thành lộ trình thực hiện, hãy chọn Người hướng dẫn.
+                Tra cứu tìm và kiểm chứng thông tin công khai có nguồn. Nếu
+                cần chia thành lộ trình thực hiện, hãy chọn Cố vấn.
               </p>
               <div
                 class="research-form-fields"
@@ -604,11 +632,11 @@
               class="research-form-section"
               aria-describedby="mentorPlanHelp"
             >
-              <legend>Thiết kế lộ trình cùng người hướng dẫn</legend>
+              <legend>Thiết kế lộ trình cùng cố vấn</legend>
               <p class="meta" id="mentorPlanHelp">
-                Mentor tạo một kế hoạch độc lập, có nhịp thực hiện, từng giai
-                đoạn và phiên đầu tiên. Mentor không tự nghiên cứu web, tạo
-                Todo hoặc thay đổi dữ liệu trên máy.
+                Cố vấn tạo một kế hoạch độc lập, có nhịp thực hiện, từng giai
+                đoạn và phiên đầu tiên. Cố vấn không tự tra cứu web, tạo công
+                việc hoặc thay đổi dữ liệu trên máy.
               </p>
               <div class="research-form-fields">
                 <div class="research-form-field">
@@ -911,6 +939,16 @@
               Kết quả đã được kiểm tra
             </h3>
             <div id="cloudResultContent"></div>
+            <div class="cloud-actions">
+              <button
+                class="button button-secondary"
+                id="saveSpecialistKnowledgeButton"
+                type="button"
+              >
+                Lưu kết quả này vào Kiến thức
+              </button>
+            </div>
+            <p class="meta" id="saveSpecialistKnowledgeStatus" aria-live="polite"></p>
           </article>
         </div>
       </div>
@@ -921,12 +959,12 @@
       >
         <div class="handoff-review-heading">
           <div>
-            <span class="card-kicker">Lifecycle &amp; operator outcome</span>
-            <h3 id="handoffReviewHeading">Handoff &amp; Review Center</h3>
+            <span class="card-kicker">Phiên cần bạn quyết định</span>
+            <h3 id="handoffReviewHeading">Trung tâm xem lại</h3>
             <p class="meta">
-              Theo dõi current specialist lifecycle. NEEDS_REVIEW luôn nêu rõ
-              outcome: không tự retry; đóng record và tạo yêu cầu mới nếu cần.
-              Khu vực này không hiển thị prompt, kết quả thô hoặc secret.
+              Theo dõi trạng thái của từng phiên xử lý. Mục Cần xem lại luôn
+              nêu bước tiếp theo; hệ thống không tự thử lại. Khu vực này không
+              hiển thị yêu cầu đầy đủ, kết quả thô hoặc thông tin bí mật.
             </p>
           </div>
           <div class="handoff-review-controls">
@@ -934,7 +972,7 @@
               Trạng thái
               <select id="handoffReviewState">
                 <option value="">Tất cả</option>
-                <option value="needs_review">NEEDS_REVIEW</option>
+                <option value="needs_review">Cần xem lại</option>
                 <option value="waiting_for_user">Chờ bạn</option>
                 <option value="failed">Thất bại</option>
                 <option value="completed">Hoàn tất</option>
@@ -964,7 +1002,7 @@
             <div id="handoffReviewList"></div>
             <nav
               class="handoff-review-pagination"
-              aria-label="Phân trang specialist lifecycle"
+              aria-label="Phân trang các phiên xử lý"
             >
               <button
                 class="button button-secondary"
@@ -1053,7 +1091,9 @@
         </aside>
 
         <div class="projects-workspace">
-          <form class="card project-form" id="createProjectForm">
+          <details class="card project-create-details" id="createProjectComposer">
+            <summary>Tạo mục tiêu mới</summary>
+          <form class="project-form" id="createProjectForm">
             <div class="resource-panel-heading">
               <h3>Tạo mục tiêu</h3>
               <span class="meta">Trạng thái ban đầu: Đang thực hiện</span>
@@ -1066,8 +1106,16 @@
             <textarea id="createProjectDescription" rows="3" maxlength="4000"></textarea>
             <label for="createProjectDue">Hạn (không bắt buộc)</label>
             <input id="createProjectDue" type="date" />
-            <button class="button" type="submit">Xem trước và xin duyệt</button>
+            <label for="createProjectDataClass">Phân loại dữ liệu</label>
+            <select id="createProjectDataClass">
+              <option value="local_only" selected>Chỉ trên máy</option>
+              <option value="personal">Cá nhân</option>
+              <option value="company">Công ty</option>
+              <option value="public">Công khai</option>
+            </select>
+            <button class="button" type="submit">Kiểm tra trước khi tạo</button>
           </form>
+          </details>
 
           <article class="card project-detail" id="projectDetail" hidden>
             <div class="resource-panel-heading">
@@ -1079,6 +1127,16 @@
             </div>
             <p id="projectDetailDescription"></p>
             <p class="meta" id="projectDetailDates"></p>
+            <form class="project-inline-form" id="changeProjectDataClassForm">
+              <label for="projectDataClass">Phân loại dữ liệu</label>
+              <select id="projectDataClass">
+                <option value="local_only">Chỉ trên máy</option>
+                <option value="personal">Cá nhân</option>
+                <option value="company">Công ty</option>
+                <option value="public">Công khai</option>
+              </select>
+              <button class="button button-secondary" type="submit">Xem trước thay đổi</button>
+            </form>
             <div class="project-progress" id="projectProgress"></div>
             <div class="project-status-actions" id="projectStatusActions"></div>
 
@@ -1100,27 +1158,43 @@
             <section class="project-subsection" aria-labelledby="milestoneHeading">
               <h4 id="milestoneHeading">Cột mốc</h4>
               <div id="projectMilestoneList"></div>
+              <details class="project-subsection-actions">
+              <summary>Thêm cột mốc</summary>
               <form class="project-inline-form" id="createMilestoneForm">
-                <label for="milestoneTitle">Tiêu đề cột mốc</label>
-                <input id="milestoneTitle" maxlength="180" required />
-                <label for="milestoneSequence">Thứ tự</label>
-                <input id="milestoneSequence" type="number" min="1" max="10000" required />
-                <label for="milestoneDue">Hạn</label>
-                <input id="milestoneDue" type="date" />
+                <div class="project-inline-field">
+                  <label for="milestoneTitle">Tiêu đề cột mốc</label>
+                  <input id="milestoneTitle" maxlength="180" required />
+                </div>
+                <div class="project-inline-field">
+                  <label for="milestoneSequence">Thứ tự</label>
+                  <input id="milestoneSequence" type="number" min="1" max="10000" required />
+                </div>
+                <div class="project-inline-field">
+                  <label for="milestoneDue">Hạn</label>
+                  <input id="milestoneDue" type="date" />
+                </div>
                 <button class="button button-secondary" type="submit">Đề xuất cột mốc</button>
               </form>
+              </details>
             </section>
 
             <section class="project-subsection" aria-labelledby="projectTodoHeading">
               <h4 id="projectTodoHeading">Việc liên quan</h4>
               <div id="projectTodoList"></div>
+              <details class="project-subsection-actions">
+              <summary>Gắn công việc hiện có</summary>
               <form class="project-inline-form" id="linkProjectTodoForm">
-                <label for="projectTodoSelect">Việc hiện có</label>
-                <select id="projectTodoSelect" required></select>
-                <label for="projectMilestoneSelect">Cột mốc</label>
-                <select id="projectMilestoneSelect"></select>
+                <div class="project-inline-field">
+                  <label for="projectTodoSelect">Việc hiện có</label>
+                  <select id="projectTodoSelect" required></select>
+                </div>
+                <div class="project-inline-field">
+                  <label for="projectMilestoneSelect">Cột mốc</label>
+                  <select id="projectMilestoneSelect"></select>
+                </div>
                 <button class="button button-secondary" type="submit">Đề xuất liên kết</button>
               </form>
+              </details>
             </section>
           </article>
         </div>
@@ -1301,7 +1375,7 @@
         aria-labelledby="focusCheckInHeading"
         hidden
       >
-        <h3 id="focusCheckInHeading" tabindex="-1">Check-in sau phiên</h3>
+        <h3 id="focusCheckInHeading" tabindex="-1">Ghi nhận sau phiên</h3>
         <p id="focusCheckInSummary"></p>
         <div class="daily-focus-field">
           <label for="focusCheckInNote">
@@ -1343,7 +1417,7 @@
             id="requestTodoCompletionButton"
             type="button"
           >
-            Yêu cầu hoàn thành Todo
+            Yêu cầu hoàn thành công việc
           </button>
         </div>
         <p
@@ -1462,7 +1536,7 @@
               type="button"
               aria-describedby="pomodoroNotificationPermissionStatus pomodoroAlertHelp"
             >
-              Bật desktop notification
+              Bật thông báo trên máy
             </button>
           </div>
           <p
@@ -1480,7 +1554,7 @@
             aria-atomic="true"
           ></p>
           <p class="meta pomodoro-help" id="pomodoroAlertHelp">
-            Cấu hình được lưu trong trình duyệt này. Dashboard phải đang mở để
+            Cấu hình được lưu trong trình duyệt này. Trang này phải đang mở để
             chuông và thông báo xuất hiện đúng giờ. Pomodoro độc lập không tự
             khởi động pha kế tiếp; chuỗi tập trung thì tự chạy cả tập trung
             và nghỉ. Nút thử phát đúng chuông kết thúc; âm lượng của tab và
@@ -1578,7 +1652,7 @@
               />
             </label>
             <button class="button" id="saveDailyTargetButton" type="button">
-              Xem preview mục tiêu ngày
+              Kiểm tra mục tiêu hôm nay
             </button>
             <p class="meta">
               Ngày chưa lưu mục tiêu sẽ hiển thị “chưa ghi nhận”, không
@@ -1588,8 +1662,8 @@
         </div>
 
         <p class="meta" id="activityWriteCapabilityNotice" hidden>
-          Profile hiện tại chỉ cho đọc báo cáo. Lưu Focus session và Daily
-          target vẫn bị backend khóa.
+          Quyền hiện tại chỉ cho đọc báo cáo. Lưu phiên tập trung và mục tiêu
+          hôm nay vẫn bị hệ thống khóa.
         </p>
 
         <section>
@@ -1742,7 +1816,7 @@
         <div>
           <h2>Bản tin sáng</h2>
           <p class="meta">
-            Chi tiết được lưu local; notification chỉ hiện số lượng và giờ kế tiếp.
+            Chi tiết được lưu trên máy; thông báo chỉ hiện số lượng và giờ kế tiếp.
           </p>
         </div>
         <button
@@ -1789,11 +1863,11 @@
       data-feature-mount="knowledge-workspace"
     >
       <div class="resource-panel-heading">
-        <p class="eyebrow">Local-first knowledge workspace</p>
-        <h2>Kiến thức &amp; Nghiên cứu</h2>
+        <p class="eyebrow">Khu làm việc kiến thức trên máy</p>
+        <h2>Kiến thức &amp; Tra cứu</h2>
         <p class="meta">
-          Search, Answer và Kho nghiên cứu là ba capability độc lập. Public
-          Research chỉ mở đúng channel được phép và không tự gửi dữ liệu.
+          Tìm kiếm, Hỏi đáp và Kho tra cứu là ba chức năng độc lập. Tra cứu
+          nguồn công khai chỉ dùng đúng kênh được phép và không tự gửi dữ liệu.
         </p>
       </div>
       <div
@@ -1824,18 +1898,17 @@
           data-knowledge-workspace-tab="public_research"
           aria-controls="publicResearchSurface"
           type="button"
-        >Public Research</button>
+        >Tra cứu nguồn công khai</button>
       </div>
       <section
         id="knowledgeSearchSurface"
         class="knowledge-workspace-surface"
         aria-labelledby="knowledgeSearchHeading"
       >
-      <h3 id="knowledgeSearchHeading">Tìm kiến thức local</h3>
+      <h3 id="knowledgeSearchHeading">Tìm trong kiến thức</h3>
       <p class="meta">
-        Literal không gọi model. Semantic chỉ tìm trong embedding đã có của ký
-        ức dài hạn bằng <code>nomic-embed-text</code> local; không tự index ghi
-        chú hoặc file.
+        Tìm chính xác không gọi mô hình. Tìm theo nghĩa chỉ dùng chỉ mục đã có
+        của ký ức dài hạn trên máy; không tự lập chỉ mục ghi chú hoặc tệp.
       </p>
       <form id="knowledgeSearchForm" role="search">
         <label for="knowledgeSearchQuery">Nội dung cần tìm</label>
@@ -1849,19 +1922,19 @@
         />
         <label for="knowledgeSearchMode">Chế độ</label>
         <select id="knowledgeSearchMode">
-          <option value="literal" selected>Literal — mặc định, không model</option>
-          <option value="semantic_memory">Semantic — chỉ ký ức dài hạn</option>
-          <option value="combined">Combined — chạy và báo riêng từng lane</option>
+          <option value="literal" selected>Chính xác — không dùng mô hình</option>
+          <option value="semantic_memory">Theo nghĩa — chỉ ký ức dài hạn</option>
+          <option value="combined">Kết hợp — báo riêng từng nguồn</option>
         </select>
         <button class="button button-secondary" id="knowledgeSearchButton" type="submit">
-          Tìm local
+          Tìm trên máy
         </button>
       </form>
       <p class="meta" id="knowledgeSearchStatus" role="status" aria-live="polite"></p>
       <div id="knowledgeSearchLanes" aria-label="Trạng thái từng lane"></div>
       <p class="meta">
-        Nội dung trả về là dữ liệu không đáng tin cậy để bạn đọc; hệ thống không
-        thực thi chỉ dẫn nằm trong file và không gửi dữ liệu local lên cloud.
+        Kết quả chỉ để bạn đọc. Hệ thống không thực thi chỉ dẫn trong tệp và
+        không gửi dữ liệu trên máy ra dịch vụ bên ngoài.
       </p>
       <div id="knowledgeSearchResults" class="research-list" aria-busy="false"></div>
       </section>
@@ -1871,12 +1944,12 @@
         aria-labelledby="askKnowledgeHeading"
         hidden
       >
-        <p class="eyebrow">Local specialist · draft only</p>
+        <p class="eyebrow">Trợ lý trên máy · chỉ tạo bản nháp</p>
         <h3 id="askKnowledgeHeading">Hỏi kiến thức của tôi</h3>
         <p class="meta">
-          Backend tự chạy Knowledge Search, giới hạn context rồi mới gọi
-          <code>qwen2.5:3b-instruct</code>. Citation chỉ được trỏ tới nguồn thật
-          trong context pack; không Cloud, Manual, tool hoặc side effect.
+          Hệ thống tự tìm trong kiến thức, giới hạn ngữ cảnh rồi mới tạo câu
+          trả lời. Trích dẫn chỉ trỏ tới nguồn thật; không gửi ra dịch vụ bên
+          ngoài và không tự thay đổi dữ liệu.
         </p>
         <form id="askKnowledgeForm">
           <label for="askKnowledgeQuestion">Câu hỏi</label>
@@ -1889,18 +1962,18 @@
             required
             type="text"
           />
-          <label for="askKnowledgeMode">Nguồn retrieval</label>
+          <label for="askKnowledgeMode">Cách tìm nguồn</label>
           <select id="askKnowledgeMode" disabled>
-            <option value="literal" selected>Literal — không embedding</option>
-            <option value="semantic_memory">Semantic memory — local embedding</option>
-            <option value="combined">Combined — báo riêng từng lane</option>
+            <option value="literal" selected>Chính xác — không dùng chỉ mục nghĩa</option>
+            <option value="semantic_memory">Theo nghĩa — chỉ mục trên máy</option>
+            <option value="combined">Kết hợp — báo riêng từng nguồn</option>
           </select>
           <button id="askKnowledgeButton" class="button button-secondary" disabled type="submit">
-            Hỏi local
+            Hỏi trên máy
           </button>
         </form>
         <p id="askKnowledgeStatus" class="meta" role="status" aria-live="polite">
-          Answer mode đang tắt cho tới khi live qualification thành công; Search vẫn dùng được.
+          Chế độ trả lời đang tắt; bạn vẫn có thể dùng Tìm kiếm.
         </p>
         <div id="askKnowledgeResult" class="research-list" aria-busy="false"></div>
       </section>
@@ -1912,11 +1985,11 @@
       >
       <div class="panel-heading research-library-heading">
         <div>
-          <p class="eyebrow">Obsidian local</p>
-          <h3 id="researchLibraryHeading">Kho nghiên cứu</h3>
+          <p class="eyebrow">Kho ghi chú trên máy</p>
+          <h3 id="researchLibraryHeading">Kho tra cứu</h3>
           <p class="meta">
-            Chỉ hiển thị ghi chú nghiên cứu do Agent quản lý. Dashboard không
-            quét những file khác trong vault và không tự đưa nội dung vào model.
+            Chỉ hiển thị ghi chú tra cứu do trợ lý quản lý. Trang này không
+            quét tệp khác trong kho và không tự đưa nội dung vào mô hình.
           </p>
         </div>
         <button
@@ -1944,16 +2017,16 @@
         </form>
         <div class="cloud-actions">
           <button class="button button-secondary" id="researchStartChatButton" type="button">
-            Mở Chat để nghiên cứu/lưu
+            Mở Trợ lý để tra cứu và lưu
           </button>
         </div>
       </div>
 
       <p class="meta" id="researchStatus" role="status" aria-live="polite"></p>
       <p class="meta">
-        Để lưu mới, mở Chat, tạo phiên <code>public_research</code>, yêu cầu
-        “Lưu kết quả nghiên cứu này vào Obsidian” và kiểm tra approval. Khu vực
-        AI chuyên gia hiện chỉ tạo kết quả tư vấn; chưa tự ghi vào vault.
+        Để lưu mới, mở Trợ lý, chọn phiên tra cứu nguồn công khai, yêu cầu lưu
+        kết quả rồi kiểm tra bản xem trước. Trợ lý chuyên môn hiện chỉ tạo kết
+        quả tư vấn; chưa tự ghi vào kho.
       </p>
       <div class="research-library-grid">
         <div class="research-list" id="researchList" aria-busy="false"></div>
@@ -1986,21 +2059,21 @@
         aria-labelledby="publicResearchHeading"
         hidden
       >
-        <p class="eyebrow">PUBLIC data only</p>
-        <h3 id="publicResearchHeading">Public Research</h3>
+        <p class="eyebrow">Chỉ dùng dữ liệu công khai</p>
+        <h3 id="publicResearchHeading">Tra cứu nguồn công khai</h3>
         <p class="meta">
-          Surface này chỉ mở workflow tương ứng trong Specialist Workspace.
-          Không có credential activation, external request hoặc silent fallback.
+          Khu vực này chỉ mở đúng quy trình trong Trợ lý chuyên môn. Không tự
+          kích hoạt mã truy cập, gửi yêu cầu ra ngoài hoặc chuyển kênh khi lỗi.
         </p>
         <article class="card knowledge-public-research-card">
-          <strong>Capability status</strong>
+          <strong>Trạng thái khả dụng</strong>
           <p
             class="meta"
             id="publicResearchCapabilityStatus"
             role="status"
             aria-live="polite"
           >
-            Đang đọc trạng thái Public Research…
+            Đang đọc trạng thái Tra cứu nguồn công khai…
           </p>
           <button
             class="button button-secondary"
@@ -2008,7 +2081,7 @@
             type="button"
             disabled
           >
-            Mở Public Research thủ công
+            Mở Tra cứu nguồn công khai
           </button>
         </article>
       </section>
@@ -2022,7 +2095,7 @@
       <div class="resource-panel-heading">
         <h2>Ghi chú &amp; ý tưởng</h2>
         <p class="meta">
-          Gồm ghi chú local và ý tưởng cá nhân.
+          Gồm ghi chú trên máy và ý tưởng cá nhân.
         </p>
         <p
           class="meta panel-load-status"
@@ -2030,6 +2103,7 @@
           aria-live="polite"
         ></p>
       </div>
+      <div class="card vault-health-card" id="notes-vault-health" aria-live="polite"></div>
       <div id="notes-list"></div>
     </section>
     <section
@@ -2043,18 +2117,21 @@
         <h2>Cài đặt &amp; Hồ sơ</h2>
         <p class="meta">
           Kết nối và tính năng tùy chọn chỉ được bật khi bạn yêu cầu. Nội dung
-          Hồ sơ/Ký ức vẫn Mac-only theo quyết định riêng tư.
+          Hồ sơ/Ký ức vẫn chỉ mở trên Mac theo quyết định riêng tư.
         </p>
       </div>
       <div class="settings-grid">
-        <section class="card settings-card" aria-labelledby="connectionSettingsHeading">
+        <section
+          class="card settings-card settings-security-card"
+          aria-labelledby="connectionSettingsHeading"
+        >
           <h3 id="connectionSettingsHeading">Kết nối &amp; bảo mật</h3>
           <p class="meta">
             Mã kết nối chỉ được giữ trong tab này và không xuất hiện trong nội
             dung hoặc nhật ký.
           </p>
           <div class="api-key-row">
-            <label for="apiKey">Mã kết nối dashboard</label>
+            <label for="apiKey">Mã kết nối</label>
             <input
               type="password"
               id="apiKey"
@@ -2083,7 +2160,7 @@
             <summary>Chi tiết kỹ thuật</summary>
             <p class="meta">
               Trình duyệt giữ API key trong sessionStorage của tab. Khi mã sai,
-              polling dừng; dashboard không tự gửi dữ liệu sang Cloud.
+              tự động cập nhật dừng; trang này không tự gửi dữ liệu sang Cloud.
             </p>
           </details>
         </section>
@@ -2120,6 +2197,9 @@
                   checked
                 />
                 <span class="appearance-preview-card" aria-hidden="true">
+                  <span class="appearance-preview-visual appearance-preview-visual-clean">
+                    <span></span><span></span><span></span>
+                  </span>
                   <span class="appearance-preview-kicker">Trợ lý trên máy</span>
                   <strong>Gọn gàng</strong>
                   <span>Nền tối hiện tại, tương phản rõ và không gây xao nhãng.</span>
@@ -2134,7 +2214,7 @@
                   value="cloudy"
                 />
                 <span class="appearance-preview-card" aria-hidden="true">
-                  <img
+                  <img class="appearance-preview-visual"
                     src="/static/assets/themes/cloudy-background.svg?v=20260817-cloudy-1"
                     alt=""
                     width="320"
@@ -2157,6 +2237,9 @@
                   class="appearance-preview-card appearance-preview-card-focus"
                   aria-hidden="true"
                 >
+                  <span class="appearance-preview-visual appearance-preview-visual-focus">
+                    <span></span><span></span><span></span>
+                  </span>
                   <span class="appearance-preview-kicker">Tối giản trên máy</span>
                   <strong>Tập Trung</strong>
                   <span>Nền gần đen, focus ring rõ và ít chi tiết trang trí.</span>
@@ -2177,14 +2260,14 @@
         <section class="card settings-card settings-voice-card" aria-labelledby="optionalVoiceHeading">
           <div class="settings-card-heading">
             <div>
-              <h3 id="optionalVoiceHeading">Voice &amp; Speech local</h3>
+              <h3 id="optionalVoiceHeading">Giọng nói trên máy</h3>
               <p
                 class="meta"
                 id="settingsOptionalVoiceStatus"
                 role="status"
                 aria-live="polite"
               >
-                Voice &amp; Speech đang tắt. Microphone không tự mở.
+                Tính năng giọng nói đang tắt. Micrô không tự mở.
               </p>
             </div>
             <button
@@ -2193,7 +2276,7 @@
               type="button"
               aria-pressed="false"
             >
-              Bật Voice &amp; Speech trên tab này
+              Bật giọng nói trên tab này
             </button>
           </div>
 
@@ -2236,7 +2319,7 @@
                 type="button"
                 hidden
               >
-                Dừng microphone
+                Dừng micrô
               </button>
             </div>
             <div class="voice-command-row">
@@ -2278,15 +2361,15 @@
                 <li>“Trợ lý, dừng nghe”</li>
               </ul>
               <p class="meta">
-                Thêm việc/lịch vẫn tạo đúng một approval, bind đúng hành động,
-                session và auth revision. Voice không có quyền cho phép luôn,
+                Thêm việc hoặc lịch vẫn tạo đúng một bản xem trước gắn với hành
+                động và phiên hiện tại. Giọng nói không có quyền cho phép luôn,
                 xóa hoặc gửi dữ liệu.
               </p>
             </details>
             <p class="meta speech-input-privacy">
               Chỉ bật khi trình duyệt xác nhận nhận dạng ngay trên thiết bị.
-              Không có fallback cloud, không tự mở microphone và không lưu
-              transcript. Từ kích hoạt không xác minh người đang nói.
+              Không tự chuyển sang dịch vụ bên ngoài, không tự mở micrô và
+              không lưu bản ghi. Từ kích hoạt không xác minh người đang nói.
             </p>
           </section>
 
@@ -2300,7 +2383,7 @@
                 aria-live="polite"
                 aria-atomic="true"
               >
-                Chưa khởi tạo giọng đọc local trên máy.
+                Chưa khởi tạo giọng đọc trên máy.
               </span>
             </div>
             <div class="speech-output-actions">
@@ -2344,16 +2427,16 @@
               </button>
             </div>
             <p class="meta speech-output-privacy" id="speechOutputPrivacy">
-              Chỉ dùng giọng được trình duyệt xác nhận là local. Tự động đọc mặc
-              định tắt và audio không được gửi sang dịch vụ ngoài.
+              Chỉ dùng giọng được trình duyệt xác nhận là trên máy. Tự động đọc
+              mặc định tắt và âm thanh không được gửi sang dịch vụ ngoài.
             </p>
           </div>
         </section>
 
         <section class="card settings-card" aria-labelledby="profileSettingsHeading">
-          <h3 id="profileSettingsHeading">Hồ sơ local</h3>
+          <h3 id="profileSettingsHeading">Hồ sơ trên máy</h3>
           <p class="meta">
-            Context cá nhân được lưu local và chỉ dùng trong phiên phù hợp.
+            Ngữ cảnh cá nhân được lưu trên máy và chỉ dùng trong phiên phù hợp.
           </p>
           <p
             class="meta panel-load-status"
@@ -2366,8 +2449,8 @@
         <section class="card settings-card" aria-labelledby="optionalIntegrationHeading">
           <h3 id="optionalIntegrationHeading">Tích hợp tùy chọn</h3>
           <p class="meta" id="settingsOptionalIntegrationStatus">
-            Voice/Speech chỉ khởi tạo theo yêu cầu. Các integration khác giữ
-            trạng thái riêng và không được dashboard tự kích hoạt.
+            Giọng nói chỉ khởi tạo theo yêu cầu. Các tích hợp khác giữ trạng
+            thái riêng và không được trang này tự kích hoạt.
           </p>
         </section>
       </div>
@@ -2417,7 +2500,7 @@
 
   <script
     type="module"
-    src="/static/js/app.js?v=20260831-phase26-release-1"
+    src="/static/js/app.js?v=20260908-phase31-1"
   ></script>
 </body>
 </html>

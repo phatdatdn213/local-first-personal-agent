@@ -91,8 +91,8 @@ test("auth_blocked renders exact safe copy and one Settings CTA", () => {
   assert.equal(
     renderedText(container),
     [
-      "Dashboard chưa kết nối",
-      "Nhập mã kết nối của dashboard để đọc dữ liệu trên máy này.",
+      "Trang chính chưa kết nối",
+      "Dữ liệu trên máy chưa được tải và không bị thay đổi. Hãy nhập mã kết nối trong Cài đặt.",
       "Mở cài đặt kết nối",
     ].join("\n"),
   );
@@ -131,8 +131,8 @@ test("offline copy is distinct and two clicks start at most one foreground retry
   assert.equal(retries, 1);
   await secondRetry;
   assert.equal(button.disabled, true);
-  assert.match(renderedText(container), /Không kết nối được với dashboard/u);
-  assert.match(renderedText(container), /Kiểm tra dashboard đang chạy/u);
+  assert.match(renderedText(container), /Không kết nối được với trợ lý/u);
+  assert.match(renderedText(container), /Không có dữ liệu nào bị thay đổi/u);
   assert.doesNotMatch(renderedText(container), /Nhập mã kết nối/u);
 
   releaseRetry();

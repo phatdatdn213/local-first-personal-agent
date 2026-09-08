@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 PROJECT_SCHEMA_COMPONENT = "projects_goals"
-PROJECT_SCHEMA_VERSION = 1
+PROJECT_SCHEMA_VERSION = 2
 _SNAPSHOT_ID_RE = re.compile(r"\A[0-9a-f]{32}\Z")
 _PROJECT_TABLES = frozenset({"projects", "project_milestones", "todo_project_relations"})
 
@@ -94,24 +94,26 @@ def _inspect_connection(connection: sqlite3.Connection) -> ProjectSchemaStatus:
             return ProjectSchemaStatus(0, PROJECT_SCHEMA_VERSION, False, False, "missing_version")
         return ProjectSchemaStatus(0, PROJECT_SCHEMA_VERSION, False, True)
     version = row[0]
-    if type(version) is not int or version != PROJECT_SCHEMA_VERSION:
+    if type(version) is not int or version not in {1, PROJECT_SCHEMA_VERSION}:
         return ProjectSchemaStatus(0, PROJECT_SCHEMA_VERSION, False, False, "unsupported_version")
     if project_tables != _PROJECT_TABLES:
         return ProjectSchemaStatus(version, PROJECT_SCHEMA_VERSION, False, False, "missing_tables")
 
+    project_columns = (
+        "id",
+        "title",
+        "goal",
+        "description",
+        "status",
+        "due_at",
+        "created_at",
+        "updated_at",
+        "completed_at",
+        "archived_at",
+        *(("data_class",) if version == 2 else ()),
+    )
     expected = {
-        "projects": (
-            "id",
-            "title",
-            "goal",
-            "description",
-            "status",
-            "due_at",
-            "created_at",
-            "updated_at",
-            "completed_at",
-            "archived_at",
-        ),
+        "projects": project_columns,
         "project_milestones": (
             "id",
             "project_id",
@@ -134,6 +136,12 @@ def _inspect_connection(connection: sqlite3.Connection) -> ProjectSchemaStatus:
         return ProjectSchemaStatus(
             version, PROJECT_SCHEMA_VERSION, False, False, "integrity_failed"
         )
+    if connection.execute("PRAGMA foreign_key_check").fetchall():
+        return ProjectSchemaStatus(
+            version, PROJECT_SCHEMA_VERSION, False, False, "foreign_key_failed"
+        )
+    if version == 1:
+        return ProjectSchemaStatus(version, PROJECT_SCHEMA_VERSION, False, True)
     return ProjectSchemaStatus(version, PROJECT_SCHEMA_VERSION, True, False)
 
 
@@ -153,13 +161,13 @@ def inspect_project_schema(database: Path) -> ProjectSchemaStatus:
         connection.close()
 
 
-def migrate_projects_v1(
+def migrate_projects_v2(
     database: Path,
     *,
     approved: bool,
     verified_backup_snapshot_id: str,
 ) -> ProjectMigrationResult:
-    """Apply v1 transactionally after an explicit approval and backup receipt."""
+    """Apply Project v2 transactionally after approval and a backup receipt."""
 
     if approved is not True:
         raise ProjectMigrationError("project_migration_approval_required")
@@ -185,7 +193,7 @@ def migrate_projects_v1(
                 backup_snapshot_id=verified_backup_snapshot_id,
                 applied=False,
             )
-        if not before.migration_required or before.version != 0:
+        if not before.migration_required or before.version not in {0, 1}:
             raise ProjectMigrationError(before.error_code or "project_schema_not_migratable")
 
         statements = (
@@ -205,7 +213,9 @@ def migrate_projects_v1(
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 completed_at TEXT,
-                archived_at TEXT
+                archived_at TEXT,
+                data_class TEXT NOT NULL DEFAULT 'local_only'
+                    CHECK(data_class IN ('company', 'personal', 'public', 'local_only'))
             )""",
             """CREATE TABLE project_milestones (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -235,19 +245,37 @@ def migrate_projects_v1(
             """CREATE INDEX idx_todo_project_relations_project
                 ON todo_project_relations(project_id, milestone_id)""",
         )
-        for statement in statements:
-            connection.execute(statement)
-        connection.execute(
-            """INSERT INTO schema_migrations
-               (component, version, applied_at, backup_snapshot_id)
-               VALUES (?, ?, ?, ?)""",
-            (
-                PROJECT_SCHEMA_COMPONENT,
-                PROJECT_SCHEMA_VERSION,
-                _utcnow(),
-                verified_backup_snapshot_id,
-            ),
-        )
+        if before.version == 0:
+            for statement in statements:
+                connection.execute(statement)
+            connection.execute(
+                """INSERT INTO schema_migrations
+                   (component, version, applied_at, backup_snapshot_id)
+                   VALUES (?, ?, ?, ?)""",
+                (
+                    PROJECT_SCHEMA_COMPONENT,
+                    PROJECT_SCHEMA_VERSION,
+                    _utcnow(),
+                    verified_backup_snapshot_id,
+                ),
+            )
+        else:
+            connection.execute(
+                """ALTER TABLE projects ADD COLUMN data_class TEXT NOT NULL
+                   DEFAULT 'local_only'
+                   CHECK(data_class IN ('company', 'personal', 'public', 'local_only'))"""
+            )
+            connection.execute(
+                """UPDATE schema_migrations
+                   SET version = ?, applied_at = ?, backup_snapshot_id = ?
+                   WHERE component = ? AND version = 1""",
+                (
+                    PROJECT_SCHEMA_VERSION,
+                    _utcnow(),
+                    verified_backup_snapshot_id,
+                    PROJECT_SCHEMA_COMPONENT,
+                ),
+            )
         after = _inspect_connection(connection)
         if not after.ready:
             raise ProjectMigrationError(after.error_code or "project_schema_verification_failed")
@@ -259,10 +287,25 @@ def migrate_projects_v1(
         connection.close()
 
     return ProjectMigrationResult(
-        source_version=0,
+        source_version=before.version,
         target_version=PROJECT_SCHEMA_VERSION,
         backup_snapshot_id=verified_backup_snapshot_id,
         applied=True,
+    )
+
+
+def migrate_projects_v1(
+    database: Path,
+    *,
+    approved: bool,
+    verified_backup_snapshot_id: str,
+) -> ProjectMigrationResult:
+    """Compatibility entrypoint; new callers should use migrate_projects_v2."""
+
+    return migrate_projects_v2(
+        database,
+        approved=approved,
+        verified_backup_snapshot_id=verified_backup_snapshot_id,
     )
 
 
@@ -274,4 +317,5 @@ __all__ = [
     "ProjectSchemaStatus",
     "inspect_project_schema",
     "migrate_projects_v1",
+    "migrate_projects_v2",
 ]

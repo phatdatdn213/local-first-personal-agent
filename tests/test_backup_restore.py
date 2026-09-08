@@ -145,6 +145,12 @@ def test_encrypted_round_trip_custom_roots_blocks_tasks_and_preserves_authority(
         "source",
         scheduled_statuses=("pending", "running", "completed"),
     )
+    source.note_path.write_text(
+        source.note_path.read_text(encoding="utf-8").replace(
+            "# note-content-source", "# body edited in Obsidian"
+        ),
+        encoding="utf-8",
+    )
     source_todo = source.store.list_todos(status="active")[0]
     assert source.store.set_todo_reminder(
         source_todo["id"],
@@ -211,7 +217,9 @@ def test_encrypted_round_trip_custom_roots_blocks_tasks_and_preserves_authority(
     assert len(restored_notes) == 1
     restored_note_path = Path(restored_notes[0]["file_path"])
     assert restored_note_path == (target.notes_dir / f"{source.note_slug}.md").resolve()
-    assert restored_note_path.read_text(encoding="utf-8") == "# note-content-source\n"
+    restored_text = restored_note_path.read_text(encoding="utf-8")
+    assert restored_text.startswith("---\ntype: note\nsource: manual\n")
+    assert restored_text.endswith("# body edited in Obsidian\n")
     assert not target.note_path.exists()
 
     assert target_grants.read_text(encoding="utf-8") == "CURRENT-GRANTS-MUST-SURVIVE"
@@ -354,6 +362,30 @@ def test_create_refuses_missing_database_existing_output_and_missing_confirmatio
     assert not unconfirmed.exists()
 
 
+def test_backup_stops_on_managed_markdown_metadata_drift(
+    tmp_path: Path,
+    fast_kdf: None,
+) -> None:
+    storage = _seed_storage(tmp_path / "source", "drift")
+    storage.note_path.write_text(
+        storage.note_path.read_text(encoding="utf-8").replace(
+            'title: "Ghi chú drift"', 'title: "Changed outside the app"'
+        ),
+        encoding="utf-8",
+    )
+    archive = tmp_path / "drift.tlbackup"
+
+    with pytest.raises(BackupError, match="drift"):
+        _service(storage).create(
+            archive,
+            PASSPHRASE,
+            confirmed_stopped=True,
+            snapshot_id=SNAPSHOT_ID,
+        )
+
+    assert not archive.exists()
+
+
 @pytest.mark.parametrize(
     "passphrase",
     [
@@ -415,6 +447,11 @@ def test_archive_allowlist_excludes_secret_and_authorization_files(
     ]
     for path in excluded:
         path.write_text(f"{sentinel}:{path.name}", encoding="utf-8")
+    unmanaged = storage.notes_dir / "personal-unmanaged.md"
+    unmanaged.write_text("unmanaged-note-must-not-be-backed-up", encoding="utf-8")
+    obsidian_config = storage.notes_dir / ".obsidian" / "workspace.json"
+    obsidian_config.parent.mkdir()
+    obsidian_config.write_text("obsidian-config-must-not-be-backed-up", encoding="utf-8")
 
     archive = tmp_path / "allowlist.tlbackup"
     _service(storage).create(
@@ -425,6 +462,8 @@ def test_archive_allowlist_excludes_secret_and_authorization_files(
     )
     plaintext = backup_module._decrypt(archive.read_bytes(), PASSPHRASE)
     assert sentinel.encode() not in plaintext
+    assert b"unmanaged-note-must-not-be-backed-up" not in plaintext
+    assert b"obsidian-config-must-not-be-backed-up" not in plaintext
     with zipfile.ZipFile(io.BytesIO(plaintext)) as payload:
         assert set(payload.namelist()) == {
             "manifest.json",
@@ -543,7 +582,9 @@ def test_restore_into_empty_custom_target_rewrites_note_paths(
     assert len(notes) == 1
     expected_note = (target_notes / f"{source.note_slug}.md").resolve()
     assert Path(notes[0]["file_path"]) == expected_note
-    assert expected_note.read_text(encoding="utf-8") == "# note-content-source\n"
+    restored_text = expected_note.read_text(encoding="utf-8")
+    assert restored_text.startswith("---\ntype: note\nsource: manual\n")
+    assert restored_text.endswith("# note-content-source\n")
     assert _database_rows(
         target_store.db_path,
         "SELECT status FROM scheduled_tasks",

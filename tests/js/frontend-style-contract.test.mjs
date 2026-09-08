@@ -40,7 +40,7 @@ test("dashboard loads one versioned design-system entrypoint without a legacy bu
   assert.deepEqual(stylesheetOrder, ["dashboard-ux.css"]);
   assert.match(
     dashboard,
-    /href="\/static\/dashboard-ux\.css\?v=20260818-phase144-mobile-nav-1"/u,
+    /href="\/static\/dashboard-ux\.css\?v=20260908-phase31-1"/u,
   );
 
   const importOrder = [...dashboardUx.matchAll(
@@ -53,7 +53,7 @@ test("dashboard loads one versioned design-system entrypoint without a legacy bu
     "base.css",
     "components.css",
   ]);
-  for (const stylesheet of ["tokens", "themes/cloudy", "themes/focus"]) {
+  for (const stylesheet of ["themes/cloudy", "themes/focus"]) {
     assert.match(
       dashboardUx,
       new RegExp(
@@ -64,11 +64,15 @@ test("dashboard loads one versioned design-system entrypoint without a legacy bu
   }
   assert.match(
     dashboardUx,
-    /@import url\("\.\/css\/components\.css\?v=20260818-phase143-empty-1"\);/u,
+    /@import url\("\.\/css\/tokens\.css\?v=20260901-ux-fixes-1"\);/u,
   );
   assert.match(
     dashboardUx,
-    /@import url\("\.\/css\/ux-local-capabilities\.css\?v=20260817-phase134-targets-2"\);/u,
+    /@import url\("\.\/css\/components\.css\?v=20260901-ux-refresh-1"\);/u,
+  );
+  assert.match(
+    dashboardUx,
+    /@import url\("\.\/css\/ux-local-capabilities\.css\?v=20260901-ux-fixes-2"\);/u,
   );
   assert.ok(importOrder.includes("ux-local-capabilities.css"));
 });
@@ -128,6 +132,42 @@ test("global form controls and disclosure targets keep bounded hit areas", () =>
   );
 });
 
+test("appearance previews and Project inline forms use equal stacked regions", () => {
+  const settings = sources.get("ux-settings.css");
+  const projects = sources.get("ux-projects.css");
+  assert.equal((dashboard.match(/class="appearance-preview-visual(?: [^"]+)?"/gu) || []).length, 3);
+  assert.match(settings, /\.appearance-preview-visual \{[\s\S]*height:\s*6rem;[\s\S]*width:\s*100%;/u);
+  assert.match(settings, /\.appearance-preview-card \{[\s\S]*height:\s*100%;/u);
+  assert.equal((dashboard.match(/class="project-inline-field"/gu) || []).length, 5);
+  assert.match(projects, /\.project-inline-form \{[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\);/u);
+  assert.match(projects, /\.project-inline-field \{[\s\S]*display:\s*grid;/u);
+});
+
+test("laptop workspace cards use the full available content width", () => {
+  const settings = sources.get("ux-settings.css");
+  const cloudHandoff = sources.get("ux-cloud-handoff.css");
+  const focus = sources.get("ux-focus.css");
+  const localCapabilities = sources.get("ux-local-capabilities.css");
+
+  assert.match(dashboard, /class="card settings-card settings-security-card"/u);
+  assert.match(
+    settings,
+    /\.settings-security-card \{[\s\S]*grid-column:\s*1 \/ -1;/u,
+  );
+  assert.match(
+    cloudHandoff,
+    /\.cloud-handoff-grid \{[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\);/u,
+  );
+  assert.match(
+    focus,
+    /\.focus-destination-heading \{[\s\S]*max-width:\s*none;[\s\S]*width:\s*100%;/u,
+  );
+  assert.match(
+    localCapabilities,
+    /\.pomodoro-card,[\s\S]*\.progress-report-card \{[\s\S]*max-width:\s*none;[\s\S]*width:\s*100%;/u,
+  );
+});
+
 test("mobile Pomodoro sound toggle keeps a 24px hit target", () => {
   assert.match(
     sources.get("ux-local-capabilities.css"),
@@ -155,7 +195,7 @@ test("mobile Focus controls collapse to one full-width control column", () => {
   assert.match(dashboard, /id="focusSessionStatus"[\s\S]*aria-live="polite"/u);
 });
 
-test("mobile navigation owns the only horizontal scrolling strip", () => {
+test("mobile navigation keeps all six daily destinations visible without scrolling", () => {
   const responsive = sources.get("ux-responsive.css");
   const mobile = responsive.match(
     /@media \(max-width:\s*48rem\) \{([\s\S]*)\}\s*$/u,
@@ -163,19 +203,19 @@ test("mobile navigation owns the only horizontal scrolling strip", () => {
   assert.ok(mobile);
   assert.match(
     mobile,
-    /\.nav-primary-tabs \{[\s\S]*flex:\s*1 1 auto;[\s\S]*min-width:\s*0;[\s\S]*overflow-x:\s*auto;[\s\S]*overflow-y:\s*hidden;/u,
+    /\.nav-primary-tabs \{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(6, minmax\(0, 1fr\)\);[\s\S]*overflow:\s*visible;/u,
   );
   assert.match(
     mobile,
-    /\.nav-primary-tabs > button \{[\s\S]*flex:\s*0 0 auto;[\s\S]*min-width:\s*5\.5rem;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*auto;/u,
+    /\.nav-primary-tabs > button \{[\s\S]*flex-direction:\s*column;[\s\S]*min-width:\s*0;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*100%;/u,
   );
   assert.match(
     mobile,
-    /\.nav-more \{[\s\S]*flex:\s*0 0 auto;[\s\S]*margin-left:\s*0;/u,
+    /\.nav-more \{[\s\S]*flex:\s*0 0 3rem;[\s\S]*position:\s*relative;/u,
   );
   assert.match(
     mobile,
-    /\.nav-more > summary \{[\s\S]*min-width:\s*4\.25rem;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*auto;/u,
+    /\.nav-more > summary \{[\s\S]*min-width:\s*0;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*3rem;/u,
   );
   assert.doesNotMatch(mobile, /scroll-behavior:\s*smooth/u);
 });

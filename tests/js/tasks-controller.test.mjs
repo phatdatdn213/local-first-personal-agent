@@ -23,7 +23,7 @@ const rawSource = await readFile(
 );
 const source = rawSource
   .replace(
-    '"./todo-reminders.js"',
+    '"./todo-reminders.js?v=20260901-ux-refresh-1"',
     stub(`
       export const checkTodoReminders = (items) => globalThis.__tasksTest.reminderChecks.push(items);
       export const destroyTodoReminders = () => { globalThis.__tasksTest.reminderDestroyed += 1; };
@@ -44,7 +44,7 @@ const source = rawSource
     stub("export const hasDirtyOrFocusedInput = () => globalThis.__tasksTest.dirty;"),
   )
   .replace(
-    '"./todo-view.js"',
+    '"./todo-view.js?v=20260901-ux-refresh-1"',
     stub(`
       export const TODO_VIEW_IDS = Object.freeze({
         createForm: "remoteTodoCreateForm",

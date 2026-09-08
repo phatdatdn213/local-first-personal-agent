@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.core.context_exchange import ContextDataClass
 from src.core.types import ToolCall
 from src.memory.repositories.project import ProjectSchemaUnavailableError
 from src.services.projects import (
@@ -53,6 +54,7 @@ class ProjectSummaryResponse(BaseModel):
     updated_at: str
     completed_at: str | None
     archived_at: str | None
+    data_class: ContextDataClass
     progress: ProjectProgressResponse
 
 
@@ -67,6 +69,7 @@ class ProjectListItemResponse(BaseModel):
     status: ProjectStatus
     due_at: str | None
     updated_at: str
+    data_class: ContextDataClass
     progress: ProjectProgressResponse
 
 
@@ -136,6 +139,7 @@ class CreateProjectAction(_ProjectActionBase):
     goal: str = Field(min_length=1, max_length=MAX_PROJECT_GOAL_CHARS)
     description: str = Field(default="", max_length=MAX_PROJECT_DESCRIPTION_CHARS)
     due_at: str | None = Field(default=None, max_length=64)
+    data_class: ContextDataClass = ContextDataClass.LOCAL_ONLY
 
 
 class UpdateProjectAction(_ProjectActionBase):
@@ -151,6 +155,12 @@ class ChangeProjectStatusAction(_ProjectActionBase):
     action: Literal["change_project_status"]
     project_id: int = Field(ge=1)
     target_status: ProjectStatus
+
+
+class ChangeProjectDataClassAction(_ProjectActionBase):
+    action: Literal["change_project_data_class"]
+    project_id: int = Field(ge=1)
+    data_class: ContextDataClass
 
 
 class CreateMilestoneAction(_ProjectActionBase):
@@ -179,6 +189,7 @@ ProjectActionRequest = Annotated[
     CreateProjectAction
     | UpdateProjectAction
     | ChangeProjectStatusAction
+    | ChangeProjectDataClassAction
     | CreateMilestoneAction
     | ChangeMilestoneStatusAction
     | LinkTodoAction,
@@ -210,11 +221,13 @@ def _require_mutable_project(service: ProjectService, project_id: int) -> dict[s
 def _build_tool_call(service: ProjectService, body: ProjectActionRequest) -> ToolCall:
     arguments = _arguments_without_none(body)
     if isinstance(body, CreateProjectAction):
+        data_class = arguments.pop("data_class", ContextDataClass.LOCAL_ONLY)
         arguments = {
             key: value
             for key, value in service.normalize_project_values(**arguments).items()
             if value is not None
         }
+        arguments["data_class"] = data_class.value
     elif isinstance(body, UpdateProjectAction):
         _require_mutable_project(service, body.project_id)
         values = service.normalize_project_values(
@@ -229,6 +242,10 @@ def _build_tool_call(service: ProjectService, body: ProjectActionRequest) -> Too
         }
     elif isinstance(body, ChangeProjectStatusAction):
         service.validate_transition(body.project_id, body.target_status)
+    elif isinstance(body, ChangeProjectDataClassAction):
+        project = _require_mutable_project(service, body.project_id)
+        if project.get("data_class") == body.data_class.value:
+            raise ValueError("project_data_class_unchanged")
     elif isinstance(body, CreateMilestoneAction):
         project = _require_mutable_project(service, body.project_id)
         if any(item["sequence"] == body.sequence for item in project["milestones"]):

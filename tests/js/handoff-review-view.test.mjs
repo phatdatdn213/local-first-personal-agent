@@ -102,7 +102,7 @@ function installDocument() {
   return documentRef;
 }
 
-test("renders only safe lifecycle metadata and emphasizes NEEDS_REVIEW", () => {
+test("renders only safe lifecycle metadata and emphasizes Cần xem lại", () => {
   const documentRef = installDocument();
   const attack = '<img src=x onerror="alert(1)">';
   view.renderHandoffReviewList([
@@ -121,7 +121,7 @@ test("renders only safe lifecycle metadata and emphasizes NEEDS_REVIEW", () => {
   const list = documentRef.getElementById("handoffReviewList");
   assert.equal(list.children[0].dataset.state, "needs_review");
   assert.equal(descendants(list, "img").length, 0);
-  assert.equal(descendants(list, "button")[0].textContent, "NEEDS_REVIEW");
+  assert.equal(descendants(list, "button")[0].textContent, "Cần xem lại");
   assert.equal(descendants(list, "p")[1].textContent, `Mã lỗi an toàn: ${attack}`);
   assert.equal(list.textContent.includes?.("must not render") || false, false);
 });
@@ -152,7 +152,7 @@ test("renders read-only detail without prompt or result controls", () => {
   assert.equal(descendants(detail, "button").length, 0);
 });
 
-test("NEEDS_REVIEW shows exact provider model channel and a no-retry operator outcome", () => {
+test("Cần xem lại keeps technical binding collapsed and explains the next action", () => {
   const documentRef = installDocument();
   view.renderHandoffReviewDetail({
     execution_id: "c".repeat(32),
@@ -170,11 +170,12 @@ test("NEEDS_REVIEW shows exact provider model channel and a no-retry operator ou
   });
   const detail = documentRef.getElementById("handoffReviewDetail");
   const text = descendants(detail, "p").map((node) => node.textContent).join("\n");
-  assert.match(text, /Local/u);
+  assert.match(text, /Trên máy/u);
   assert.match(text, /ollama_local_language_coach/u);
   assert.match(text, /qwen2\.5:3b-instruct/u);
-  assert.match(text, /không tự retry/u);
-  assert.match(text, /tạo một yêu cầu mới/u);
+  assert.match(text, /không tự thử lại/u);
+  assert.match(text, /tạo yêu cầu mới/u);
+  assert.equal(descendants(detail, "details").length, 1);
   assert.equal(descendants(detail, "button").length, 0);
 });
 

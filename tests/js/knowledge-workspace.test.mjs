@@ -26,7 +26,7 @@ let source = await readFile(
 );
 source = source
   .replace(
-    '"./ask-my-knowledge.js?v=20260831-phase26-release-1"',
+    '"./ask-my-knowledge.js?v=20260901-ux-refresh-1"',
     stub(`
       export function initializeAskMyKnowledge() {
         globalThis.__knowledgeWorkspace.answerInitializations += 1;
@@ -51,7 +51,7 @@ source = source
     `),
   )
   .replace(
-    '"./knowledge-workspace-view.js"',
+    '"./knowledge-workspace-view.js?v=20260901-ux-refresh-1"',
     stub(`
       export function createKnowledgeWorkspaceView() {
         return Object.freeze({

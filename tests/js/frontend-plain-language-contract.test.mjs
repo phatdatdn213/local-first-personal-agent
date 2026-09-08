@@ -48,7 +48,7 @@ test("required plain-language labels replace the Phase 13 technical copy", () =>
     "Chỉ xử lý trên máy",
     "Chọn giao diện",
     "Tổng quan hôm nay",
-    "Mã kết nối dashboard",
+    "Mã kết nối",
   ]) {
     assert.match(dashboard, new RegExp(copy, "u"), copy);
   }
@@ -70,7 +70,7 @@ test("technical auth terms remain available only inside closed details", () => {
   assert.equal(details.length, 2);
   assert.ok(details.every((item) => item.includes("<summary>Chi tiết kỹ thuật</summary>")));
   const technicalCopy = details.join("\n");
-  for (const term of ["API key", "sessionStorage", "polling", "local-only"]) {
+  for (const term of ["API key", "sessionStorage", "Local", "Cloud"]) {
     assert.match(technicalCopy, new RegExp(term, "u"), term);
   }
   const mainCopy = dashboard.replace(
@@ -115,10 +115,10 @@ test("plain Cloud copy preserves egress, no-fallback, and advisory boundaries", 
     /<section id="cloud-handoff"[\s\S]*?<section id="todos"/u,
   )?.[0];
   assert.ok(specialistPanel);
-  assert.match(specialistPanel, /Cloud vẫn bị khóa/u);
+  assert.match(specialistPanel, /Kênh này vẫn bị khóa/u);
   assert.match(specialistPanel, /Chỉ nhập dữ liệu công khai/u);
   assert.match(specialistPanel, /nội dung công khai sẽ rời khỏi máy/iu);
-  assert.match(specialistPanel, /lỗi trên máy không tự chuyển sang Cloud/iu);
+  assert.match(specialistPanel, /không tự chuyển sang dịch vụ bên ngoài/iu);
   assert.match(cloudHandoff, /Lỗi trên máy không tự chuyển sang Cloud/u);
   assert.match(cloudHandoff, /Hãy kiểm tra bản xem trước trước khi xác nhận/u);
   assert.match(

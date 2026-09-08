@@ -1,9 +1,11 @@
 .disclosure-card {
-  max-width: 720px;
+  max-width: none;
+  width: 100%;
 }
 
 .focus-destination-heading {
-  max-width: 720px;
+  max-width: none;
+  width: 100%;
 }
 
 .disclosure-card > summary {

@@ -37,7 +37,7 @@ source = source
     stub("export const api = (...args) => globalThis.__workspaceTest.api(...args);"),
   )
   .replace(
-    '"./handoff-review-center.js?v=20260829-phase25-local-ai-1"',
+    '"./handoff-review-center.js?v=20260901-ux-refresh-1"',
     stub(`
       export const initializeHandoffReviewCenter = ({onFailure}) => {
         globalThis.__workspaceTest.reviewInitializations += 1;
@@ -53,7 +53,7 @@ source = source
     JSON.stringify(dataModule(channelSource)),
   )
   .replace(
-    '"./specialist-workspace-view.js"',
+    '"./specialist-workspace-view.js?v=20260901-ux-refresh-1"',
     stub(`
       export const applySpecialistWorkspaceAvailability = (value) => {
         globalThis.__workspaceTest.rendered.push(value);
@@ -191,7 +191,7 @@ test("fails closed without fallback, restore, or a second request", async () => 
   });
   assert.deepEqual(globalThis.__workspaceTest.pending, [true, false]);
   assert.deepEqual(globalThis.__workspaceTest.status, [
-    "preflight unavailable",
+    "Không thể kiểm tra bộ điều phối trên máy. Dữ liệu không bị thay đổi; hãy tải lại sau.",
     "error",
   ]);
 });
@@ -238,6 +238,6 @@ test("remote status is readable but publishes no handoff authority", async () =>
   });
   assert.match(
     globalThis.__workspaceTest.rendered.at(-1).message,
-    /Local AI chỉ đọc/u,
+    /Trợ lý trên máy chỉ đọc/u,
   );
 });

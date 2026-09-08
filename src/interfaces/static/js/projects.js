@@ -142,7 +142,10 @@ export function createProjectsController({
         },
         {
           guidedEmpty: statusFilter === "" || statusFilter === "active",
-          onCreate: () => element("createProjectTitle").focus(),
+          onCreate: () => {
+            element("createProjectComposer").open = true;
+            element("createProjectTitle").focus();
+          },
         },
       );
       hasMore = pagination.hasMore;
@@ -179,6 +182,7 @@ export function createProjectsController({
       goal: element("createProjectGoal").value,
       description: element("createProjectDescription").value,
       due_at: optionalValue("createProjectDue"),
+      data_class: element("createProjectDataClass").value,
     });
   }
 
@@ -192,6 +196,16 @@ export function createProjectsController({
       goal: element("updateProjectGoal").value,
       description: element("updateProjectDescription").value,
       due_at: optionalValue("updateProjectDue"),
+    });
+  }
+
+  function handleChangeDataClass(event) {
+    event.preventDefault();
+    if (!selectedProjectId) return;
+    void stageAction({
+      action: "change_project_data_class",
+      project_id: selectedProjectId,
+      data_class: element("projectDataClass").value,
     });
   }
 
@@ -252,6 +266,7 @@ export function createProjectsController({
     if (initialized) return false;
     listen(element("createProjectForm"), "submit", handleCreateProject);
     listen(element("updateProjectForm"), "submit", handleUpdateProject);
+    listen(element("changeProjectDataClassForm"), "submit", handleChangeDataClass);
     listen(element("createMilestoneForm"), "submit", handleCreateMilestone);
     listen(element("linkProjectTodoForm"), "submit", handleLinkTodo);
     listen(element("projectDetail"), "click", handleDetailClick);

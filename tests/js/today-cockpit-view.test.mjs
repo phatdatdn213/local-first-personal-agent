@@ -53,6 +53,9 @@ function fixture() {
     "todayPriorityHint",
     "todayPriorityTodo",
     "todayRelatedProjects",
+    "todaySecretaryDecisions",
+    "todaySecretarySuggestions",
+    "todaySecretaryWorkResults",
   ];
   const elements = new Map(ids.map((id) => [id, new FakeNode()]));
   const documentRef = {
@@ -95,6 +98,8 @@ function snapshot() {
     selectedTodo: { dueAt: "2026-08-18", id: 7, title: "Todo <A>" },
     timezone: "Asia/Ho_Chi_Minh",
     todos: [{ dueAt: "2026-08-18", id: 7, title: "Todo <A>" }],
+    suggestions: [],
+    workResults: [],
   };
 }
 

@@ -8,7 +8,7 @@ import {
   hideInboxEmptyState,
   renderInboxPage,
   setInboxPermissions,
-} from "./inbox-view.js";
+} from "./inbox-view.js?v=20260901-ux-refresh-1";
 import {
   currentAccessCapabilities,
   dashboardRequestAllowed,
@@ -105,23 +105,23 @@ export function createInboxController({
       !currentPermissions.captureEnabled ||
       (currentPermissions.remoteInbox && !remotePayloadAllowed(payload, currentPermissions))
     ) {
-      setStatus("Profile chặn action Inbox.", "error");
+      setStatus("Quyền hiện tại không cho phép thao tác này. Dữ liệu chưa bị thay đổi.", "error");
       return false;
     }
     loading = true;
-    setStatus("Đang tạo preview; chưa ghi…");
+    setStatus("Đang chuẩn bị bản xem trước; dữ liệu chưa bị thay đổi…");
     try {
       const data = await requests.stageAction(payload);
       rememberActiveSession(data.session_id, "local_assistant");
       approvalPort.captureSource?.("inbox");
       approvalPort.render([data.pending_approval]);
       setStatus(
-        "Preview đã vào Hành động; chỉ ghi khi được phép.",
+        "Bản xem trước đã vào Hành động; chỉ lưu khi bạn cho phép.",
         "success",
       );
       return true;
     } catch (error) {
-      setStatus(`Preview Inbox lỗi: ${error.message}`, "error");
+      setStatus("Không thể chuẩn bị bản xem trước. Dữ liệu chưa bị thay đổi; hãy tải lại rồi thử lại.", "error");
       onFailure(error);
       return false;
     } finally {
@@ -143,7 +143,7 @@ export function createInboxController({
       const currentPermissions = permissions();
       if (!currentPermissions.readEnabled) {
         setInboxPermissions(currentPermissions);
-        setStatus("Profile hiện tại không cho phép đọc Local Inbox.", "warning");
+        setStatus("Quyền hiện tại không cho phép đọc Hộp nhận trên máy.", "warning");
         return false;
       }
       const schema = await requests.fetchSchema();
@@ -151,9 +151,9 @@ export function createInboxController({
         hideInboxEmptyState();
         setInboxPermissions({ ...currentPermissions, captureEnabled: false });
         element("inboxList").textContent =
-          "Local Inbox schema v1 chưa được migrate.";
+          "Hộp nhận trên máy chưa sẵn sàng.";
         setStatus(
-          "Phase 10 đang dừng tại migration gate: cần backup đã verify và approval runtime riêng.",
+          "Dữ liệu chưa bị thay đổi. Hãy hoàn tất bước chuẩn bị dữ liệu trên Mac trước khi thử lại.",
           "warning",
         );
         return false;
@@ -184,14 +184,17 @@ export function createInboxController({
           projectEnabled: currentPermissions.projectEnabled,
         },
       ).hasMore;
+      setInboxPermissions(currentPermissions);
       setStatus(
-        "Inbox đã tải; gợi ý deterministic.",
-        "success",
+        currentPermissions.captureEnabled
+          ? "Hộp nhận đã được tải. Gợi ý được tạo theo quy tắc trên máy."
+          : "Hộp nhận đã tải ở chế độ chỉ xem. Bạn có thể đọc và làm mới; tạo mới đang bị khóa.",
+        currentPermissions.captureEnabled ? "success" : "warning",
       );
       return true;
     } catch (error) {
       hideInboxEmptyState();
-      setStatus(`Không thể tải Local Inbox: ${error.message}`, "error");
+      setStatus("Không thể tải Hộp nhận. Dữ liệu chưa bị thay đổi; hãy kiểm tra kết nối rồi thử lại.", "error");
       onFailure(error);
       return false;
     }

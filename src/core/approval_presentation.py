@@ -515,6 +515,7 @@ def _create_project(arguments: Mapping[str, Any], risk: str) -> ApprovalPresenta
             _field("Kết quả mong muốn", _text(arguments, "goal", limit=1_200)),
             _field("Mô tả", _text(arguments, "description", limit=1_200)),
             _field("Hạn", _format_datetime(arguments.get("due_at"))),
+            _field("Phân loại", _text(arguments, "data_class", limit=40)),
             _field("Trạng thái ban đầu", "active"),
         ),
     )
@@ -543,6 +544,18 @@ def _change_project_status(arguments: Mapping[str, Any], risk: str) -> ApprovalP
         fields=_fields(
             _field("Project", _positive_number(arguments, "project_id")),
             _field("Trạng thái mới", _text(arguments, "target_status", limit=40)),
+        ),
+    )
+
+
+def _change_project_data_class(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
+    return _presentation(
+        title="Đổi phân loại Project",
+        description=("Thay đổi canonical classification. Package hoặc receipt cũ sẽ bị stale."),
+        risk=risk,
+        fields=_fields(
+            _field("Project", _positive_number(arguments, "project_id")),
+            _field("Phân loại mới", _text(arguments, "data_class", limit=40)),
         ),
     )
 
@@ -745,6 +758,7 @@ _BUILDERS: dict[
     "create_project": _create_project,
     "update_project": _update_project,
     "change_project_status": _change_project_status,
+    "change_project_data_class": _change_project_data_class,
     "create_project_milestone": _create_project_milestone,
     "change_project_milestone_status": _change_project_milestone_status,
     "link_todo_to_project": _link_todo_to_project,

@@ -68,6 +68,8 @@ def _approval_scope(tool_name: str, arguments: dict[str, Any]) -> str:
         return f"project:{project_id}:update"
     if tool_name == "change_project_status":
         return f"project:{project_id}:status:{arguments.get('target_status')}"
+    if tool_name == "change_project_data_class":
+        return f"project:{project_id}:data-class:{arguments.get('data_class')}"
     if tool_name == "create_project_milestone":
         return f"project:{project_id}:milestone:create"
     if tool_name == "change_project_milestone_status":
@@ -128,6 +130,12 @@ class RemoteProjectWriteService:
             raise RemoteProjectWriteError("remote_project_session_not_found", 404)
         session.last_used_at = now
         return session
+
+    def owns_session(self, session_id: str) -> bool:
+        now = monotonic()
+        with self._lock:
+            self._prune(now)
+            return session_id in self._sessions
 
     @staticmethod
     def _result(
@@ -220,6 +228,12 @@ class RemoteProjectWriteService:
             changed = self._projects.change_status(
                 project_id,
                 ProjectStatus(arguments.get("target_status")),
+                expected_updated_at=revision,
+            )
+        elif name == "change_project_data_class":
+            changed = self._projects.change_data_class(
+                project_id,
+                arguments.get("data_class"),
                 expected_updated_at=revision,
             )
         elif name == "create_project_milestone":

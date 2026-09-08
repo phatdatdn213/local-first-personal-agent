@@ -1,6 +1,10 @@
 const MAX_TODOS = 50;
 const MAX_PROJECTS = 6;
 const MAX_TEXT = 256;
+const SUGGESTION_KINDS = new Set([
+  "overdue_todo", "upcoming_todo", "project_missing_next_step",
+  "work_result_action_item", "pending_decision",
+]);
 
 function boundedText(value, fallback = "") {
   return typeof value === "string" && value.trim()
@@ -192,6 +196,45 @@ function focusSnapshot(value) {
   });
 }
 
+function normalizeSuggestions(items) {
+  return Object.freeze((Array.isArray(items) ? items : []).slice(0, 12).flatMap((item) => {
+    if (
+      typeof item?.id !== "string" || !/^[0-9a-f]{32}$/u.test(item.id) ||
+      !SUGGESTION_KINDS.has(item?.kind)
+    ) return [];
+    const title = boundedText(item.title);
+    if (!title) return [];
+    const proposal = item?.proposal?.kind === "todo" &&
+      typeof item?.proposal?.payload === "object"
+      ? item.proposal
+      : null;
+    return [Object.freeze({
+      id: item.id,
+      kind: item.kind,
+      priority: ["high", "medium", "low"].includes(item.priority) ? item.priority : "medium",
+      proposal,
+      summary: boundedText(item.summary),
+      title,
+    })];
+  }));
+}
+
+function normalizeWorkResults(items) {
+  return Object.freeze((Array.isArray(items) ? items : []).slice(0, 6).flatMap((item) => {
+    if (
+      item?.schema_version !== "assistant_work_result.v1" ||
+      !["completed", "failed", "needs_review"].includes(item?.status)
+    ) return [];
+    const title = boundedText(item.title);
+    if (!title) return [];
+    return [Object.freeze({
+      status: item.status,
+      summary: boundedText(item.summary),
+      title,
+    })];
+  }));
+}
+
 export function buildTodayCockpitSnapshot(
   {
     activity = null,
@@ -200,6 +243,8 @@ export function buildTodayCockpitSnapshot(
     projects = [],
     selectedTodoId = null,
     todos = [],
+    suggestions = [],
+    workResults = [],
   } = {},
   { now = Date.now(), timezone = browserTimezone() } = {},
 ) {
@@ -218,5 +263,7 @@ export function buildTodayCockpitSnapshot(
     selectedTodo,
     timezone,
     todos: normalizedTodos,
+    suggestions: normalizeSuggestions(suggestions),
+    workResults: normalizeWorkResults(workResults),
   });
 }

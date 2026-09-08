@@ -2,6 +2,7 @@ import {
   positiveResourceId,
   scheduledResourceAction,
 } from "./resource-actions.js";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260902-hybrid-storage-1";
 
 function documentFor(container) {
   return container.ownerDocument || document;
@@ -189,6 +190,38 @@ export function renderNotes(container, items, mutable = true) {
     },
     "Chưa có ghi chú hoặc ý tưởng nào.",
   );
+}
+
+export function renderVaultHealth(container, report) {
+  container.replaceChildren();
+  const status = String(report?.status || "error");
+  const title = status === "healthy"
+    ? "Kho ghi chú ổn định"
+    : status === "review_required"
+      ? "Kho ghi chú có thay đổi cần xem lại"
+      : "Kho ghi chú cần kiểm tra";
+  container.dataset.vaultHealth = status;
+  container.appendChild(createTextElement(container, "h3", title));
+  container.appendChild(createTextElement(
+    container,
+    "p",
+    `${Number(report?.managed_count || 0)} file managed · ${Number(report?.drift_count || 0)} metadata thay đổi · ${Number(report?.orphan_count || 0)} file managed mồ côi · ${Number(report?.error_count || 0)} lỗi`,
+    "meta",
+  ));
+  for (const item of Array.isArray(report?.items) ? report.items : []) {
+    if (
+      item?.status !== "metadata_review_required" ||
+      !dashboardRequestAllowed("/notes/actions", { method: "POST" })
+    ) continue;
+    const button = documentFor(container).createElement("button");
+    button.className = "button button-secondary";
+    button.type = "button";
+    button.dataset.resourceAction = "review_note_metadata";
+    button.dataset.resourceSlug = String(item.slug || "");
+    button.dataset.resourceFingerprint = String(item.fingerprint || "");
+    button.textContent = "Xem trước thay đổi metadata";
+    container.appendChild(button);
+  }
 }
 
 export function renderScheduledTasks(container, items, mutable = true) {

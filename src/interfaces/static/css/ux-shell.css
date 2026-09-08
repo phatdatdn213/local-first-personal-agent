@@ -182,10 +182,31 @@ main {
   min-height: 44px;
 }
 
+.nav-primary-tabs > button {
+  gap: 0.45rem;
+}
+
+.nav-icon {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+}
+
+.nav-icon svg {
+  fill: none;
+  height: 1.1rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  width: 1.1rem;
+}
+
 #primaryNavigation button,
 .nav-more > summary {
   background: var(--transparent-surface);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-medium);
   color: var(--muted);
   cursor: pointer;

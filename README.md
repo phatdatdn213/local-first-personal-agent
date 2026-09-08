@@ -134,7 +134,46 @@ Focus/check-in/đóng ngày/báo cáo tiến triển local, Morning Briefing qua
 Notification Center, specialist handoff qua Orchestrator, Telegram tùy chọn
 và scheduler.
 
-Baseline sau Phase 26 là **1.531 Python test pass** và **644 JavaScript test
+Hybrid Storage giữ structured domain trong SQLite và Knowledge content trong
+đúng một managed Markdown file. Note mới dùng frontmatter canonical; vault
+health scan chỉ đọc và báo drift/topology/encoding/permission. Kết quả Trợ lý
+chuyên môn đã validated có thể tạo preview rồi lưu approve-once vào Kiến thức;
+metadata sửa trong Obsidian chỉ reconcile qua fingerprint + preview, không có
+watcher, auto-sync, migration legacy hoặc model/Cloud trong bước lưu.
+
+Phase 27 đã offline-qualify cổng n8n Secretary local với exact `6` read tool và
+`5` proposal-only tool. n8n không có approval, SQL, filesystem/Obsidian write
+hoặc specialist-routing authority; mọi write vẫn dừng ở preview của Trợ lý và
+chỉ giao diện Trợ lý mới approve once. Workflow n8n đang inactive, không có
+credential/tunnel/ChatGPT app live. Chi tiết tại
+[`../docs/N8N_SECRETARY_BOUNDARY.md`](../docs/N8N_SECRETARY_BOUNDARY.md).
+
+Phase 28.2 đã đạt implementation/offline và terminal live gate cho staged Work
+Result. Artifact n8n riêng chỉ công bố `secretary_stage_work_result`; profile
+kích hoạt bind account/workspace/app/tunnel bằng fingerprint và fail-closed nếu runtime chưa
+running/healthy/ready hoặc tool catalog lệch. Proposal từ ChatGPT xuất hiện
+trong Action Center với đúng session riêng, không thay session hội thoại; chỉ
+approve-once trên giao diện mới ghi managed Markdown. Attempt 1 ngày 2026-09-06
+giữ nguyên là failed evidence; reproduction xác định POST workflow khai báo raw
+nhưng dùng `jsonBody`. Sau khi sửa sang JSON content, attempt 2 trên đúng
+fingerprint đã tạo một pending proposal, screen approve-once ghi đúng một file,
+còn approval replay và duplicate delivery đều bị chặn `409`. Một prompt không
+có operator retry, fallback hoặc model API call. Tunnel/app được giữ làm
+connection head, còn toàn bộ runtime và dữ liệu synthetic đã tắt/xóa.
+
+Phase 29 Governed Context Exchange đã đạt full offline safety gate. Backend resolve
+đúng một source canonical, tự quyết classification và tạo package bounded có
+revision/fingerprint, provenance, purpose, field allowlist cùng egress manifest.
+Caller label chỉ advisory; `local_only` luôn deny. Mọi class được phép vẫn phải
+hiện exact preview trong Action Center và approve-once trước khi sinh receipt;
+consume reread source, dùng receipt đúng một lần và chặn stale/replay/altered
+package/classification drift. Artifact n8n/MCP riêng chỉ có hai tool stage và
+consume, không có approval/declassification/SQL/filesystem authority. Không có
+migration runtime hoặc live activation. Project schema v2 lưu classification
+theo từng record; record v1 migrate thành `local_only`, UI tạo/đổi class đều qua
+exact approval, và thay đổi class bump revision để Context Package cũ stale.
+
+Baseline hiện tại là **1.614 Python test pass** và **654 JavaScript test
 pass** cho state, storage, lifecycle, Daily Focus,
 báo cáo tiến triển, Todo projection, approval presenter, refresh guard,
 navigation, trang Hôm nay, speech-to-text, lệnh giọng nói on-device và TTS

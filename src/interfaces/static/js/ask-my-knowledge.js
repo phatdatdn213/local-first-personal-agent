@@ -22,10 +22,10 @@ export async function refreshAskKnowledgeStatus() {
     setAskKnowledgeEnabled(enabled);
     setAskKnowledgeStatus(
       enabled
-        ? `Kênh: local · Provider: ${status.provider} · Model: ${status.model} · đã sẵn sàng.`
+        ? "Hỏi đáp trên máy đã sẵn sàng."
         : status?.enabled === true && !answerAllowed
-          ? `Kênh: local · Provider: ${status.provider} · Model: ${status.model} · iPhone chỉ đọc.`
-        : "Answer mode đang tắt cho tới khi live qualification thành công; Search vẫn dùng được.",
+          ? "Hỏi đáp đang ở chế độ chỉ đọc trên iPhone."
+        : "Chế độ trả lời đang tắt; Tìm kiếm vẫn dùng được.",
       enabled ? "success" : "warning",
     );
     return status;
@@ -33,7 +33,7 @@ export async function refreshAskKnowledgeStatus() {
     enabled = false;
     setAskKnowledgeEnabled(false);
     setAskKnowledgeStatus(
-      error?.message || "Không đọc được trạng thái Ask My Knowledge.",
+      "Không đọc được trạng thái Hỏi đáp. Dữ liệu không bị thay đổi; hãy tải lại sau.",
       "error",
     );
     failureHandler(error);
@@ -44,15 +44,15 @@ export async function refreshAskKnowledgeStatus() {
 export async function runAskMyKnowledge() {
   const question = element("askKnowledgeQuestion").value.trim();
   if (!enabled) {
-    setAskKnowledgeStatus("Answer mode chưa được bật sau qualification.", "warning");
+    setAskKnowledgeStatus("Chế độ trả lời chưa được bật.", "warning");
     return null;
   }
   if (!question) {
-    setAskKnowledgeStatus("Hãy nhập câu hỏi cần trả lời từ dữ liệu local.", "error");
+    setAskKnowledgeStatus("Hãy nhập câu hỏi cần trả lời từ dữ liệu trên máy.", "error");
     return null;
   }
   setAskKnowledgeBusy(true);
-  setAskKnowledgeStatus("Đang tìm context local rồi gọi đúng một specialist local…");
+  setAskKnowledgeStatus("Đang tìm nguồn phù hợp trên máy rồi chuẩn bị câu trả lời…");
   try {
     const value = await api("/ask-my-knowledge/answers", {
       method: "POST",
@@ -63,17 +63,17 @@ export async function runAskMyKnowledge() {
     });
     renderAskKnowledgeResult(value);
     if (value?.status === "no_context") {
-      setAskKnowledgeStatus("Không có context phù hợp; model không được gọi.", "warning");
+      setAskKnowledgeStatus("Không tìm thấy nguồn phù hợp; mô hình chưa được gọi.", "warning");
     } else {
       setAskKnowledgeStatus(
-        `${value?.claims?.length || 0} claim có dẫn nguồn local.`,
+        `${value?.claims?.length || 0} ý chính có dẫn nguồn trên máy.`,
         "success",
       );
     }
     return value;
   } catch (error) {
     setAskKnowledgeStatus(
-      error?.message || "Ask My Knowledge không hoàn tất.",
+      "Hỏi đáp không hoàn tất. Dữ liệu không bị thay đổi; hãy kiểm tra trạng thái rồi thử lại.",
       "error",
     );
     failureHandler(error);

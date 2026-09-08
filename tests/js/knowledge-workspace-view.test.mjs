@@ -94,7 +94,7 @@ test("keeps Cloud unavailable while reflecting Manual Public Research status", (
   );
   assert.match(
     nodes.get("publicResearchCapabilityStatus").textContent,
-    /Cloud API vẫn bị tắt và không thể chạy/u,
+    /Dịch vụ bên ngoài vẫn bị tắt/u,
   );
 
   view.setPublicResearchAvailability({ manualAvailable: true });

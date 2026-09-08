@@ -74,9 +74,10 @@ def test_research_service_creates_obsidian_markdown_and_registers_only_managed_f
     assert len(managed_files) == 1
     managed = managed_files[0]
     text = managed.read_text(encoding="utf-8")
-    assert text.startswith("---\ntype: research\nsource: public_research\n")
+    assert text.startswith("---\ntype: note\nsource: public_research\n")
+    assert 'title: "Tổng hợp AI công khai"' in text
     assert 'tags: ["research", "AI-Research"]' in text
-    assert 'sources: ["https://example.com/report?q=ai"]' in text
+    assert "- <https://example.com/report?q=ai>" in text
     assert "# Tổng hợp AI công khai\n\nNội dung **Markdown**.\n\n- Ý chính" in text
     assert "## Nguồn\n\n- <https://example.com/report?q=ai>" in text
     assert text.endswith("\n")
