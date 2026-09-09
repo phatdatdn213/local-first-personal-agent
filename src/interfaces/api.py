@@ -118,6 +118,7 @@ from src.services.daily_secretary_automation import (
 )
 from src.services.secretary_automation_receipts import SecretaryAutomationReceiptStore
 from src.services.secretary_proposals import SecretaryProposalService
+from src.integrations.macos_notification import load_daily_secretary_notification_sink
 from src.services.context_exchange import (
     CanonicalContextSourceResolver,
     ContextExchangeError,
@@ -490,7 +491,11 @@ def create_app(
                     _settings.data_dir / "secretary-automation-receipts.json"
                 ),
                 proposals=app.state.secretary_proposal_service,
-                notification_sink=secretary_notification_sink,
+                notification_sink=(
+                    secretary_notification_sink
+                    if secretary_notification_sink is not None
+                    else load_daily_secretary_notification_sink(_settings.data_dir)
+                ),
             )
         )
         if _settings.llm_configured:

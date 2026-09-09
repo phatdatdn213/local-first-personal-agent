@@ -10,8 +10,11 @@ import pytest
 
 from src.integrations import macos_notification as notification_module
 from src.integrations.macos_notification import (
+    DAILY_SECRETARY_ACTIVATION_FILE,
+    DailySecretaryMacOSNotificationSink,
     LocalNotificationError,
     MacOSNotifier,
+    load_daily_secretary_notification_sink,
     notification_body,
 )
 from src.services.morning_briefing import MorningBriefingNotification
@@ -122,3 +125,66 @@ def test_non_macos_platform_never_starts_a_process(
                 next_event_time=None,
             )
         )
+
+
+@pytest.mark.asyncio
+async def test_daily_secretary_sink_sends_only_bounded_aggregate_counts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run(command: list[str], **_kwargs: object) -> SimpleNamespace:
+        calls.append(command)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(notification_module.sys, "platform", "darwin")
+    monkeypatch.setattr(notification_module.subprocess, "run", fake_run)
+    sink = DailySecretaryMacOSNotificationSink()
+    await sink(
+        {
+            "due_or_overdue": 1,
+            "projects_missing_next_action": 2,
+            "new_work_results": 3,
+            "research_needs_review": 4,
+            "pending_proposals": 5,
+        }
+    )
+
+    assert len(calls) == 1
+    assert calls[0][-2] == "Trợ lý hằng ngày"
+    assert calls[0][-1] == (
+        "Việc đến hạn: 1; dự án thiếu bước tiếp theo: 2; kết quả mới: 3; "
+        "nghiên cứu cần xem: 4; đề xuất chờ duyệt: 5."
+    )
+
+
+def test_activation_receipt_enables_sink_only_when_strict_and_private(tmp_path: Path) -> None:
+    path = tmp_path / DAILY_SECRETARY_ACTIVATION_FILE
+    path.write_text(
+        '{"schema_version":"secretary_production_activation.v1",'
+        '"notification_enabled":true,'
+        '"approved_backup_snapshot_id":"' + "a" * 32 + '",'
+        '"catalog_fingerprint":"' + "b" * 64 + '"}',
+        encoding="utf-8",
+    )
+    path.chmod(0o600)
+
+    assert isinstance(
+        load_daily_secretary_notification_sink(tmp_path),
+        DailySecretaryMacOSNotificationSink,
+    )
+    path.chmod(0o644)
+    assert load_daily_secretary_notification_sink(tmp_path) is None
+
+
+def test_activation_receipt_fails_closed_on_unknown_or_duplicate_fields(tmp_path: Path) -> None:
+    path = tmp_path / DAILY_SECRETARY_ACTIVATION_FILE
+    path.write_text(
+        '{"schema_version":"secretary_production_activation.v1",'
+        '"notification_enabled":true,"notification_enabled":true,'
+        '"approved_backup_snapshot_id":"' + "a" * 32 + '",'
+        '"catalog_fingerprint":"' + "b" * 64 + '"}',
+        encoding="utf-8",
+    )
+    path.chmod(0o600)
+    assert load_daily_secretary_notification_sink(tmp_path) is None
