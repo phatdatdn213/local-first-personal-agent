@@ -89,7 +89,7 @@ def test_review_then_todo_conversion_are_separate_exact_one_time_writes(
     with TestClient(create_app(settings, inbox_service=inbox)) as client:
         assert client.app.state.agent is None
         assert client.app.state.scheduler is None
-        assert len(APPLICATION_ROUTE_MATRIX) == 72
+        assert len(APPLICATION_ROUTE_MATRIX) == 75
 
         rejected_review = _stage(client, {"action": "review_inbox_item", "item_id": item_id})
         assert inbox.get(item_id)["state"] == "new"  # type: ignore[index]

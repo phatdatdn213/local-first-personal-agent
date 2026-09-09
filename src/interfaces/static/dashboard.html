@@ -7,7 +7,7 @@
   <script src="/static/js/appearance-bootstrap.js?v=20260817-focus-1"></script>
   <link
     rel="stylesheet"
-    href="/static/dashboard-ux.css?v=20260908-phase31-1"
+    href="/static/dashboard-ux.css?v=20260908-phase33-1"
   />
 </head>
 <body>
@@ -236,6 +236,13 @@
           <div id="todaySecretaryWorkResults">
             <p class="meta">Đang đọc kết quả trên máy…</p>
           </div>
+          <h4>Nghiên cứu cần xem lại</h4>
+          <div id="todaySecretaryResearchResults">
+            <p class="meta">Đang đọc kết quả nghiên cứu…</p>
+          </div>
+          <p class="meta" id="todaySecretaryFreshness" role="status" aria-live="polite">
+            Đang kiểm tra độ mới của bản tin…
+          </p>
         </section>
 
         <section class="card today-secretary-card" aria-labelledby="todaySuggestionsHeading">
@@ -244,6 +251,17 @@
           <div id="todaySecretarySuggestions">
             <p class="meta">Đang tổng hợp dữ liệu trên máy…</p>
           </div>
+        </section>
+        <section class="card today-secretary-card" aria-labelledby="todayWorkflowHeading">
+          <span class="card-kicker">Receipt do Trợ lý quản lý</span>
+          <h3 id="todayWorkflowHeading">Tự động hóa hằng ngày</h3>
+          <div id="todaySecretaryWorkflowStatus">
+            <p class="meta">Đang đọc trạng thái workflow…</p>
+          </div>
+          <p class="meta">
+            n8n chỉ kích hoạt hoặc vận chuyển; không duyệt, không ghi thẳng dữ liệu
+            và không gọi specialist.
+          </p>
         </section>
         <p class="meta today-cockpit-status" id="todayCockpitStatus" role="status">
           Tổng quan chỉ đọc dữ liệu trên máy; mọi thay đổi tiếp tục ở màn hình gốc.
@@ -2500,7 +2518,7 @@
 
   <script
     type="module"
-    src="/static/js/app.js?v=20260908-phase31-1"
+    src="/static/js/app.js?v=20260908-phase33-1"
   ></script>
 </body>
 </html>

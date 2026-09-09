@@ -440,6 +440,24 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
     ),
     _route(
         "GET",
+        "/secretary/automation/daily-briefing",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "GET",
+        "/secretary/automation/status",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "POST",
+        "/secretary/automation/triggers",
+        RouteCategory.PROPOSAL,
+        tailnet_work_secretary=True,
+    ),
+    _route(
+        "GET",
         "/secretary/proposals",
         RouteCategory.DOMAIN_READ,
         tailnet_work_secretary=True,

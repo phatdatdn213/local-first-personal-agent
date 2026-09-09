@@ -635,9 +635,9 @@ def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
         direct_static_response.headers["permissions-policy"]
         == response.headers["permissions-policy"]
     )
-    assert 'href="/static/dashboard-ux.css?v=20260908-phase31-1"' in dashboard
+    assert 'href="/static/dashboard-ux.css?v=20260908-phase33-1"' in dashboard
     assert 'href="/static/dashboard.css' not in dashboard
-    assert 'src="/static/js/app.js?v=20260908-phase31-1"' in dashboard
+    assert 'src="/static/js/app.js?v=20260908-phase33-1"' in dashboard
     assert "<style" not in dashboard.lower()
     assert not re.search(r"<script(?![^>]*\bsrc=)", dashboard, re.IGNORECASE)
     assert not re.search(r"\son[a-z]+\s*=", dashboard, re.IGNORECASE)
@@ -698,7 +698,7 @@ def test_static_assets_have_expected_mime_types(
     with TestClient(app) as client:
         ux_css = client.get("/static/dashboard-ux.css")
         versioned_ux_css = client.get(
-            "/static/dashboard-ux.css?v=20260908-phase31-1",
+            "/static/dashboard-ux.css?v=20260908-phase33-1",
         )
         local_capabilities_css = client.get(
             "/static/css/ux-local-capabilities.css",
@@ -715,7 +715,7 @@ def test_static_assets_have_expected_mime_types(
         ux_settings_css = client.get("/static/css/ux-settings.css")
         javascript = client.get("/static/js/app.js")
         versioned_javascript = client.get(
-            "/static/js/app.js?v=20260908-phase31-1",
+            "/static/js/app.js?v=20260908-phase33-1",
         )
         malformed_version_javascript = client.get(
             "/static/js/app.js?v=not%20a%20safe%20version",

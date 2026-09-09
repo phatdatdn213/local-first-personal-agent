@@ -285,6 +285,35 @@ def test_company_work_result_stages_preview_then_approves_exactly_once(
     assert bridge.get_count == 2
 
 
+def test_saved_work_result_redelivery_after_service_restart_returns_safe_conflict(
+    tmp_path: Path,
+) -> None:
+    settings = _settings(tmp_path)
+    bridge = FakeBridge()
+    app = create_app(settings, orchestrator_cloud_bridge=bridge)  # type: ignore[arg-type]
+    body = {
+        "client_request_id": "d" * 32,
+        "data_class": "company",
+        "execution_id": "e" * 32,
+    }
+    with TestClient(app) as client:
+        staged = client.post("/secretary/proposals/work-result", headers=HEADERS, json=body)
+        assert staged.status_code == 200
+        assert _approve(client, staged.json()).status_code == 200
+
+    restarted = create_app(settings, orchestrator_cloud_bridge=bridge)  # type: ignore[arg-type]
+    with TestClient(restarted) as client:
+        duplicate = client.post(
+            "/secretary/proposals/work-result",
+            headers=HEADERS,
+            json=body,
+        )
+
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"]["error_code"] == "specialist_result_already_saved"
+    assert len(list(settings.notes_dir.glob("*.md"))) == 1
+
+
 def test_proposals_are_inactive_without_verified_backup_binding(tmp_path: Path) -> None:
     settings = _settings(tmp_path).model_copy(update={"remote_write_backup_snapshot_id": ""})
     with TestClient(create_app(settings, orchestrator_cloud_bridge=FakeBridge())) as client:  # type: ignore[arg-type]

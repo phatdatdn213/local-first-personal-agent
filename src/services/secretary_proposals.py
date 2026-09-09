@@ -222,6 +222,14 @@ class SecretaryProposalService:
             proposal = self._proposal(session_id, result.pending_approvals)
             self._bind_pending_session(request_id, session_id)
             return proposal
+        except (
+            RemoteInboxCaptureError,
+            RemoteTodoWriteError,
+            RemoteProjectWriteError,
+            RemoteKnowledgeStorageError,
+        ) as error:
+            self._release_reservation(request_id, fingerprint)
+            raise SecretaryProposalError(error.code, error.status_code) from None
         except Exception:
             # A deterministic validation/staging failure may be corrected and
             # resubmitted.  A successful stage remains permanently reserved.

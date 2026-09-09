@@ -57,6 +57,7 @@ from src.interfaces.mentor_project_execution_api import (
 from src.interfaces.projects_api import create_projects_router
 from src.interfaces.research_api import create_research_router
 from src.interfaces.secretary_api import create_secretary_router
+from src.interfaces.secretary_automation_api import create_secretary_automation_router
 from src.interfaces.secretary_proposal_api import create_secretary_proposal_router
 from src.memory.profile import ProfileStore
 from src.memory.store import DataStore
@@ -111,6 +112,11 @@ from src.services.remote_knowledge_storage import (
 )
 from src.services.todos import TodoService, TodoStatus
 from src.services.secretary_read import SecretaryReadError, SecretaryReadService
+from src.services.daily_secretary_automation import (
+    DailySecretaryAutomationService,
+    LocalNotificationSink,
+)
+from src.services.secretary_automation_receipts import SecretaryAutomationReceiptStore
 from src.services.secretary_proposals import SecretaryProposalService
 from src.services.context_exchange import (
     CanonicalContextSourceResolver,
@@ -360,6 +366,8 @@ def create_app(
     ask_my_knowledge_service: AskMyKnowledgeService | None = None,
     inbox_service: InboxService | None = None,
     context_source_resolver: ContextSourceResolver | None = None,
+    secretary_automation_service: DailySecretaryAutomationService | None = None,
+    secretary_notification_sink: LocalNotificationSink | None = None,
 ) -> FastAPI:
     _settings = settings or get_settings()
 
@@ -376,6 +384,7 @@ def create_app(
         app.state.remote_knowledge_storage_service = None
         app.state.secretary_proposal_service = None
         app.state.context_exchange_service = None
+        app.state.secretary_automation_service = None
         app.state.orchestrator_cloud_bridge = (
             orchestrator_cloud_bridge or build_default_orchestrator_cloud_bridge()
         )
@@ -472,6 +481,18 @@ def create_app(
                 project_writer=app.state.remote_project_write_service,
                 knowledge_writer=app.state.remote_knowledge_storage_service,
             )
+        app.state.secretary_automation_service = (
+            secretary_automation_service
+            or DailySecretaryAutomationService(
+                reads=app.state.secretary_read_service,
+                activity=ActivityHistoryService(store),
+                receipts=SecretaryAutomationReceiptStore(
+                    _settings.data_dir / "secretary-automation-receipts.json"
+                ),
+                proposals=app.state.secretary_proposal_service,
+                notification_sink=secretary_notification_sink,
+            )
+        )
         if _settings.llm_configured:
             if connector_registry is None:
                 agent, boot_scheduler = await bootstrap(_settings)
@@ -515,6 +536,7 @@ def create_app(
         app.state.secretary_read_service = None
         app.state.secretary_proposal_service = None
         app.state.context_exchange_service = None
+        app.state.secretary_automation_service = None
 
     app = FastAPI(
         title="Trợ Lý Cá Nhân API",
@@ -816,6 +838,15 @@ def create_app(
                 status_code=503,
                 detail="Secretary proposal chưa có verified backup binding.",
             )
+        return service
+
+    def current_secretary_automation_service() -> DailySecretaryAutomationService:
+        service = cast(
+            DailySecretaryAutomationService | None,
+            getattr(app.state, "secretary_automation_service", None),
+        )
+        if service is None:
+            raise HTTPException(status_code=503, detail="Daily Secretary chưa sẵn sàng.")
         return service
 
     def current_context_exchange_service() -> ContextExchangeService:
@@ -1856,6 +1887,13 @@ def create_app(
     app.include_router(
         create_secretary_router(
             get_service=current_secretary_read_service,
+            verify_access=verify_secretary_access,
+        )
+    )
+    app.include_router(
+        create_secretary_automation_router(
+            get_automation=current_secretary_automation_service,
+            get_reads=current_secretary_read_service,
             verify_access=verify_secretary_access,
         )
     )

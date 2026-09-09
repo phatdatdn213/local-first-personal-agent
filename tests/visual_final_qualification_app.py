@@ -13,11 +13,11 @@ STATIC_ROOT = REPOSITORY_ROOT / "src" / "interfaces" / "static"
 FIXTURE_SCRIPT = REPOSITORY_ROOT / "tests" / "fixtures" / "final-qualification-visual.mjs"
 PRODUCTION_SCRIPT = """  <script
     type="module"
-    src="/static/js/app.js?v=20260908-phase31-1"
+    src="/static/js/app.js?v=20260908-phase33-1"
   ></script>"""
 VISUAL_SCRIPT = """  <script
     type="module"
-    src="/visual/final-qualification.mjs?v=20260908-phase31-2"
+    src="/visual/final-qualification.mjs?v=20260908-phase33-1"
   ></script>"""
 
 

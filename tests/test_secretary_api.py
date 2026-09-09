@@ -53,6 +53,79 @@ class FakeBridge:
         return None
 
 
+class DailyBriefingBridge(FakeBridge):
+    async def list_executions(self, **values: Any) -> dict[str, Any]:
+        items = [
+            {
+                "execution_id": "1" * 32,
+                "state": "completed",
+                "workflow": "learning_plan",
+                "execution_channel": "local",
+                "created_at": "2026-09-08T01:00:00+00:00",
+                "updated_at": "2026-09-08T01:01:00+00:00",
+            },
+            {
+                "execution_id": "2" * 32,
+                "state": "needs_review",
+                "workflow": "public_research",
+                "execution_channel": "cloud",
+                "created_at": "2026-09-08T01:02:00+00:00",
+                "updated_at": "2026-09-08T01:03:00+00:00",
+                "error_code": "provider_timeout",
+            },
+        ]
+        state = values.get("state")
+        return {
+            "items": [item for item in items if state is None or item["state"] == state],
+            "has_more": False,
+        }
+
+    async def get_execution(self, execution_id: str) -> dict[str, Any]:
+        return {
+            "execution_id": execution_id,
+            "state": "completed",
+            "workflow": "learning_plan",
+            "result": {
+                "schema_version": "learning_plan_result.v1",
+                "summary": "Kết quả mới synthetic.",
+                "stages": [{"activities": ["Bước synthetic"]}],
+            },
+        }
+
+
+class PersonalResearchBridge(FakeBridge):
+    async def list_executions(self, **values: Any) -> dict[str, Any]:
+        item = {
+            "execution_id": "d" * 32,
+            "state": "completed",
+            "workflow": "personal_research",
+            "execution_channel": "local",
+            "created_at": "2026-09-08T02:00:00+00:00",
+            "updated_at": "2026-09-08T02:01:00+00:00",
+        }
+        return {"items": [item], "has_more": False}
+
+    async def get_execution(self, execution_id: str) -> dict[str, Any]:
+        assert execution_id == "d" * 32
+        return {
+            "execution_id": execution_id,
+            "state": "completed",
+            "workflow": "personal_research",
+            "result": {
+                "schema_version": "personal_research_result.v1",
+                "summary": "Kết quả nghiên cứu synthetic.",
+                "claims": ["Không gọi provider thật."],
+                "sources": [],
+                "provenance": {
+                    "request_id": execution_id,
+                    "specialist_id": "local_private_research",
+                    "channel": "local",
+                    "result_sha256": "e" * 64,
+                },
+            },
+        }
+
+
 def _settings(tmp_path: Path, *, profile: AccessProfile = AccessProfile.LOCAL_FULL) -> Settings:
     return Settings(
         _env_file=None,
@@ -240,3 +313,71 @@ def test_secretary_suggestions_are_deterministic_and_only_stage_proposals(
         assert len(store.list_todos()) == before
         pending = client.get(path, headers=_headers())
         assert any(item["kind"] == "pending_decision" for item in pending.json()["items"])
+
+
+def test_daily_briefing_contains_all_five_bounded_categories(tmp_path: Path) -> None:
+    configured = _settings(tmp_path).model_copy(
+        update={"remote_write_backup_snapshot_id": "f" * 32}
+    )
+    app = create_app(
+        configured,
+        orchestrator_cloud_bridge=DailyBriefingBridge(),  # type: ignore[arg-type]
+    )
+    with TestClient(app) as client:
+        store = app.state.store
+        migrate_projects_v1(
+            store.db_path,
+            approved=True,
+            verified_backup_snapshot_id="e" * 32,
+        )
+        ProjectService(store).create(title="Project thiếu bước", goal="Synthetic")
+        store.insert_todo("Todo quá hạn", due_at="2026-09-07T09:00:00+07:00")
+        staged = client.post(
+            "/secretary/proposals/todo",
+            headers=_headers(),
+            json={
+                "client_request_id": "9" * 32,
+                "data_class": "local_only",
+                "title": "Proposal synthetic",
+            },
+        )
+        assert staged.status_code == 200
+        first = client.get(
+            "/secretary/automation/daily-briefing?date=2026-09-08&timezone=Asia%2FHo_Chi_Minh",
+            headers=_headers(),
+        )
+        second = client.get(
+            "/secretary/automation/daily-briefing?date=2026-09-08&timezone=Asia%2FHo_Chi_Minh",
+            headers=_headers(),
+        )
+
+    assert first.status_code == second.status_code == 200
+    categories = first.json()["categories"]
+    assert categories["due_or_overdue"]
+    assert categories["projects_missing_next_action"]
+    assert categories["new_work_results"]
+    assert categories["research_needs_review"]
+    assert categories["pending_proposals"]
+    assert first.json()["canonical_fingerprint"] == second.json()["canonical_fingerprint"]
+
+
+def test_daily_briefing_normalizes_personal_research_result(tmp_path: Path) -> None:
+    app = create_app(
+        _settings(tmp_path),
+        orchestrator_cloud_bridge=PersonalResearchBridge(),  # type: ignore[arg-type]
+    )
+    with TestClient(app) as client:
+        response = client.get(
+            "/secretary/automation/daily-briefing?date=2026-09-08&timezone=Asia%2FHo_Chi_Minh",
+            headers=_headers(),
+        )
+
+    assert response.status_code == 200
+    [result] = response.json()["work_results"]
+    assert result["title"] == "Kết quả nghiên cứu cá nhân"
+    assert result["provenance"] == {
+        "workflow": "personal_research",
+        "execution_channel": "local",
+        "provider_id": "orchestrator_personal_research",
+        "model_id": "provider_neutral",
+    }

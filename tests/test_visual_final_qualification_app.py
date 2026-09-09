@@ -12,7 +12,7 @@ def test_final_qualification_app_uses_production_ui_without_database() -> None:
         fixture = client.get("/visual/final-qualification.mjs")
 
     assert dashboard.status_code == 200
-    assert "/visual/final-qualification.mjs?v=20260908-phase31-2" in dashboard.text
+    assert "/visual/final-qualification.mjs?v=20260908-phase33-1" in dashboard.text
     assert "/static/js/app.js?v=20260827-phase20-inbox-triage-3" not in dashboard.text
     assert fixture.status_code == 200
     assert fixture.headers["content-type"].startswith("text/javascript")

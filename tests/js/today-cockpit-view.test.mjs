@@ -54,7 +54,10 @@ function fixture() {
     "todayPriorityTodo",
     "todayRelatedProjects",
     "todaySecretaryDecisions",
+    "todaySecretaryFreshness",
+    "todaySecretaryResearchResults",
     "todaySecretarySuggestions",
+    "todaySecretaryWorkflowStatus",
     "todaySecretaryWorkResults",
   ];
   const elements = new Map(ids.map((id) => [id, new FakeNode()]));
@@ -95,6 +98,12 @@ function snapshot() {
       status: "active",
       title: "Project <A>",
     }],
+    automation: [{
+      freshness: "stale", lastFinishedAt: null,
+      outcomeCode: "", workflow: "daily_review",
+    }],
+    briefingFreshness: "stale",
+    researchResults: [],
     selectedTodo: { dueAt: "2026-08-18", id: 7, title: "Todo <A>" },
     timezone: "Asia/Ho_Chi_Minh",
     todos: [{ dueAt: "2026-08-18", id: 7, title: "Todo <A>" }],
@@ -119,7 +128,22 @@ test("Today Cockpit view renders local context text-only and keeps selection", (
   const projectList = testView.elements.get("todayRelatedProjects").children[0];
   assert.equal(projectList.children[0].children[0].textContent, "Project <A>");
   assert.match(testView.elements.get("todayFocusState").textContent, /đang chạy/u);
+  assert.match(testView.elements.get("todaySecretaryFreshness").textContent, /đã cũ/u);
+  assert.equal(
+    testView.elements.get("todaySecretaryWorkflowStatus").children[0]
+      .children[0].children[0].textContent,
+    "Báo cáo ngày",
+  );
   assert.equal(rawSource.includes("innerHTML"), false);
+});
+
+test("Today marks retained briefing offline after a failed refresh", () => {
+  const testView = fixture();
+  const view = createTodayCockpitView(testView);
+  view.render(snapshot());
+  view.setReady({ secretaryFailed: true, automationFailed: true });
+  assert.match(testView.elements.get("todaySecretaryFreshness").textContent, /offline/u);
+  assert.equal(testView.elements.get("todayCockpitStatus").dataset.kind, "warning");
 });
 
 test("Today Cockpit view preserves priority select nodes during same-data refresh", () => {

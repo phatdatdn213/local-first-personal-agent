@@ -17,12 +17,12 @@ const DEFAULT_REQUESTS = Object.freeze({
   fetchProjectDetail,
   fetchProjectPage,
   fetchProjectSchema,
-  fetchSecretarySuggestions({ localDate, timezone }) {
+  fetchDailyBriefing({ localDate, timezone }) {
     const query = new URLSearchParams({ date: localDate, timezone });
-    return api(`/secretary/suggestions?${query.toString()}`);
+    return api(`/secretary/automation/daily-briefing?${query.toString()}`);
   },
-  fetchWorkResults() {
-    return api("/secretary/work-results?limit=6&offset=0");
+  fetchAutomationStatus() {
+    return api("/secretary/automation/status?limit=50");
   },
 });
 
@@ -95,18 +95,33 @@ export async function loadTodayCockpitContext(
   { localDate, timezone },
   requests = DEFAULT_REQUESTS,
 ) {
-  const [projects, activity, suggestions, workResults] = await Promise.allSettled([
+  const [projects, activity, briefing, automationStatus] = await Promise.allSettled([
     loadProjectContext(requests),
     loadActivityContext(requests, { localDate, timezone }),
-    requests.fetchSecretarySuggestions({ localDate, timezone }),
-    requests.fetchWorkResults(),
+    requests.fetchDailyBriefing({ localDate, timezone }),
+    requests.fetchAutomationStatus(),
   ]);
+  const briefingLane = laneResult(briefing, {
+    suggestions: [], work_results: [], categories: { research_needs_review: [] },
+  });
   return Object.freeze({
     activity: laneResult(activity, { available: false, review: null }),
     projects: laneResult(projects, { available: false, projects: [] }),
     secretary: {
-      suggestions: laneResult(suggestions, { items: [] }),
-      workResults: laneResult(workResults, { items: [] }),
+      automationStatus: laneResult(automationStatus, { workflows: [] }),
+      briefing: briefingLane,
+      researchResults: {
+        failed: briefingLane.failed === true,
+        items: briefingLane.categories?.research_needs_review || [],
+      },
+      suggestions: {
+        failed: briefingLane.failed === true,
+        items: briefingLane.suggestions || [],
+      },
+      workResults: {
+        failed: briefingLane.failed === true,
+        items: briefingLane.work_results || [],
+      },
     },
   });
 }

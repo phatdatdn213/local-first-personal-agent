@@ -16,7 +16,8 @@ test("final qualification fixture exposes eight deterministic synthetic states",
   assert.match(source, /visualState === "action"/u);
   assert.match(source, /phase145-synthetic-approval/u);
   assert.match(source, /phase145-synthetic-session/u);
-  assert.match(source, /assistant_secretary_suggestions\.v1/u);
+  assert.match(source, /assistant_daily_briefing\.v1/u);
+  assert.match(source, /secretary_automation_status\.v1/u);
   assert.match(source, /assistant_work_result\.v1/u);
 });
 

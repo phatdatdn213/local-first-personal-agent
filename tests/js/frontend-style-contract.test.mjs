@@ -40,7 +40,7 @@ test("dashboard loads one versioned design-system entrypoint without a legacy bu
   assert.deepEqual(stylesheetOrder, ["dashboard-ux.css"]);
   assert.match(
     dashboard,
-    /href="\/static\/dashboard-ux\.css\?v=20260908-phase31-1"/u,
+    /href="\/static\/dashboard-ux\.css\?v=20260908-phase33-1"/u,
   );
 
   const importOrder = [...dashboardUx.matchAll(

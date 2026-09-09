@@ -179,3 +179,14 @@
 .today-cockpit-status[data-kind="success"] {
   color: var(--success);
 }
+
+#todaySecretaryFreshness[data-kind="warning"],
+.today-workflow-list li[data-freshness="failed"],
+.today-workflow-list li[data-freshness="stale"] {
+  color: var(--warning);
+}
+
+#todaySecretaryFreshness[data-kind="success"],
+.today-workflow-list li[data-freshness="fresh"] {
+  color: var(--success);
+}

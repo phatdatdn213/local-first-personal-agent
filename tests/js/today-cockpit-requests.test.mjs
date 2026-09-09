@@ -57,13 +57,17 @@ test("Today read port uses only bounded current endpoints", async () => {
         calls.push(["project-schema"]);
         return { ready: true };
       },
-      async fetchSecretarySuggestions(options) {
-        calls.push(["secretary-suggestions", options]);
-        return { items: [] };
+      async fetchDailyBriefing(options) {
+        calls.push(["daily-briefing", options]);
+        return {
+          schema_version: "assistant_daily_briefing.v1",
+          suggestions: [], work_results: [],
+          categories: { research_needs_review: [] },
+        };
       },
-      async fetchWorkResults() {
-        calls.push(["work-results"]);
-        return { items: [] };
+      async fetchAutomationStatus() {
+        calls.push(["automation-status"]);
+        return { schema_version: "secretary_automation_status.v1", workflows: [] };
       },
     },
   );
@@ -92,8 +96,8 @@ test("Today read lanes fail independently without fallback", async () => {
     {
       async fetchActivitySchema() { throw new Error("activity unavailable"); },
       async fetchProjectSchema() { return { ready: false }; },
-      async fetchSecretarySuggestions() { throw new Error("secretary unavailable"); },
-      async fetchWorkResults() { return { items: [] }; },
+      async fetchDailyBriefing() { throw new Error("secretary unavailable"); },
+      async fetchAutomationStatus() { return { workflows: [] }; },
     },
   );
   assert.deepEqual(context.projects, { available: false, projects: [] });
@@ -102,4 +106,6 @@ test("Today read lanes fail independently without fallback", async () => {
     failed: true,
     review: null,
   });
+  assert.equal(context.secretary.briefing.failed, true);
+  assert.equal(context.secretary.suggestions.failed, true);
 });

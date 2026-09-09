@@ -235,12 +235,39 @@ function normalizeWorkResults(items) {
   }));
 }
 
+function normalizeAutomation(value) {
+  if (value?.schema_version !== "secretary_automation_status.v1") {
+    return Object.freeze([]);
+  }
+  return Object.freeze((Array.isArray(value.workflows) ? value.workflows : []).flatMap((item) => {
+    if (
+      typeof item?.workflow !== "string" ||
+      !["fresh", "stale", "offline", "failed", "running"].includes(item?.freshness)
+    ) return [];
+    return [Object.freeze({
+      freshness: item.freshness,
+      lastFinishedAt: timestamp(item.last_finished_at),
+      outcomeCode: boundedText(item.outcome_code),
+      workflow: item.workflow,
+    })];
+  }));
+}
+
+function briefingFreshness(value, now) {
+  if (value?.schema_version !== "assistant_daily_briefing.v1") return "offline";
+  const freshUntil = timestamp(value.fresh_until);
+  return freshUntil !== null && freshUntil >= now ? "fresh" : "stale";
+}
+
 export function buildTodayCockpitSnapshot(
   {
     activity = null,
+    automation = null,
+    briefing = null,
     calendar = [],
     focus = null,
     projects = [],
+    researchResults = [],
     selectedTodoId = null,
     todos = [],
     suggestions = [],
@@ -255,11 +282,14 @@ export function buildTodayCockpitSnapshot(
   const normalizedProjects = normalizeProjects(projects);
   const localDate = localDateKey(now, timezone);
   return Object.freeze({
+    automation: normalizeAutomation(automation),
+    briefingFreshness: briefingFreshness(briefing, now),
     calendar: normalizeCalendar(calendar, now),
     dailyTarget: dailyTarget(activity, localDate),
     focus: focusSnapshot(focus),
     localDate,
     relatedProjects: relatedProjects(normalizedProjects, selectedTodo?.id ?? null),
+    researchResults: normalizeWorkResults(researchResults),
     selectedTodo,
     timezone,
     todos: normalizedTodos,

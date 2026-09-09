@@ -112,8 +112,10 @@ test("Today Cockpit preserves explicit priority across background refresh", asyn
   assert.deepEqual(testView.captures.ready, [{
     activityAvailable: true,
     activityFailed: false,
+    automationFailed: false,
     projectsAvailable: true,
     projectsFailed: false,
+    secretaryFailed: false,
   }]);
 
   testView.listeners.get("click")({
@@ -144,6 +146,14 @@ test("Today suggestion requires a user click and stages only its proposal", asyn
         activity: { available: false, review: null },
         projects: { available: false, projects: [] },
         secretary: {
+          automationStatus: {
+            schema_version: "secretary_automation_status.v1", workflows: [],
+          },
+          briefing: {
+            schema_version: "assistant_daily_briefing.v1",
+            fresh_until: "2099-01-01T00:00:00Z",
+          },
+          researchResults: { items: [] },
           suggestions: { items: [{
             id: "a".repeat(32), kind: "project_missing_next_step",
             priority: "medium", title: "Bước tiếp theo", summary: "Synthetic",

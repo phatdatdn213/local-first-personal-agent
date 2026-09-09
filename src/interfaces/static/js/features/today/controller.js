@@ -20,16 +20,22 @@ export function createTodayCockpitController({
   let openPanel = () => false;
   let selectedTodoId = null;
   let loadRevision = 0;
-  let context = { activity: null, projects: [], suggestions: [], workResults: [] };
+  let context = {
+    activity: null, automation: null, briefing: null, projects: [],
+    researchResults: [], suggestions: [], workResults: [],
+  };
   let values = { calendar: [], focus: null, todos: [], todosLoaded: false };
 
   function snapshot(now = Date.now()) {
     return buildTodayCockpitSnapshot(
       {
         activity: context.activity,
+        automation: context.automation,
+        briefing: context.briefing,
         calendar: values.calendar,
         focus: values.focus,
         projects: context.projects,
+        researchResults: context.researchResults,
         suggestions: context.suggestions,
         workResults: context.workResults,
         selectedTodoId,
@@ -139,17 +145,33 @@ export function createTodayCockpitController({
           ? result.secretary.workResults.items
           : [];
       }
+      if (result.secretary?.researchResults?.failed !== true) {
+        context.researchResults = Array.isArray(result.secretary?.researchResults?.items)
+          ? result.secretary.researchResults.items
+          : [];
+      }
+      if (result.secretary?.briefing?.failed !== true) {
+        context.briefing = result.secretary?.briefing ?? null;
+      }
+      if (result.secretary?.automationStatus?.failed !== true) {
+        context.automation = result.secretary?.automationStatus ?? null;
+      }
       const refreshed = render(now);
       view.setReady({
         activityAvailable: result.activity?.available === true,
         activityFailed: result.activity?.failed === true,
         projectsAvailable: result.projects?.available === true,
         projectsFailed: result.projects?.failed === true,
+        secretaryFailed: result.secretary?.briefing?.failed === true,
+        automationFailed: result.secretary?.automationStatus?.failed === true,
       });
       return refreshed;
     } catch (error) {
       if (initialized && revision === loadRevision) {
-        view.setReady({ activityFailed: true, projectsFailed: true });
+        view.setReady({
+          activityFailed: true, automationFailed: true,
+          projectsFailed: true, secretaryFailed: true,
+        });
         onFailure(error);
       }
       return null;

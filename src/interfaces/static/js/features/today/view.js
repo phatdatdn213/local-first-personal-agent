@@ -12,6 +12,22 @@ const STATUS_LABELS = Object.freeze({
   not_recorded: "chưa ghi nhận", paused: "tạm dừng", pending: "chưa xong",
 });
 
+const WORKFLOW_LABELS = Object.freeze({
+  daily_review: "Báo cáo ngày",
+  morning_briefing: "Bản tin sáng",
+  notification: "Thông báo local",
+  weekly_review: "Báo cáo tuần",
+  work_result_capture: "Tiếp nhận kết quả",
+});
+
+const FRESHNESS_LABELS = Object.freeze({
+  failed: "lỗi — cần xem lại",
+  fresh: "mới",
+  offline: "chưa có receipt",
+  running: "đang xử lý",
+  stale: "đã cũ",
+});
+
 function statusLabel(value) {
   return STATUS_LABELS[value] || "chưa xác định";
 }
@@ -231,7 +247,11 @@ export function createTodayCockpitView({
     const suggestions = elementById("todaySecretarySuggestions");
     const decisions = elementById("todaySecretaryDecisions");
     const workResults = elementById("todaySecretaryWorkResults");
-    for (const node of [suggestions, decisions, workResults]) clear(node);
+    const researchResults = elementById("todaySecretaryResearchResults");
+    const workflowStatus = elementById("todaySecretaryWorkflowStatus");
+    for (const node of [suggestions, decisions, workResults, researchResults, workflowStatus]) {
+      clear(node);
+    }
 
     const decisionItems = snapshot.suggestions.filter((item) => item.kind === "pending_decision");
     const proposalItems = snapshot.suggestions.filter((item) => item.kind !== "pending_decision");
@@ -268,6 +288,37 @@ export function createTodayCockpitView({
       snapshot.workResults,
       "Chưa có kết quả công việc gần đây.",
     );
+    renderItems(
+      researchResults,
+      snapshot.researchResults,
+      "Không có kết quả nghiên cứu nào cần xem lại.",
+    );
+    const freshness = elementById("todaySecretaryFreshness");
+    freshness.textContent = snapshot.briefingFreshness === "fresh"
+      ? "Bản tin vừa được đọc trực tiếp từ trạng thái canonical trên máy."
+      : snapshot.briefingFreshness === "stale"
+        ? "Bản tin đã cũ; hãy làm mới trước khi dựa vào nội dung."
+        : "Bản tin đang offline; dữ liệu cũ không được coi là mới.";
+    freshness.dataset.kind = snapshot.briefingFreshness === "fresh" ? "success" : "warning";
+
+    if (!snapshot.automation.length) {
+      workflowStatus.append(textNode(
+        documentRef, "p", "Chưa đọc được receipt tự động hóa.", "meta",
+      ));
+    } else {
+      const list = documentRef.createElement("ul");
+      list.className = "today-secretary-list today-workflow-list";
+      for (const item of snapshot.automation) {
+        const row = documentRef.createElement("li");
+        row.dataset.freshness = item.freshness;
+        row.append(
+          textNode(documentRef, "strong", WORKFLOW_LABELS[item.workflow] || item.workflow),
+          textNode(documentRef, "span", FRESHNESS_LABELS[item.freshness], "meta"),
+        );
+        list.append(row);
+      }
+      workflowStatus.append(list);
+    }
   }
 
   function render(snapshot, now = Date.now(), options = {}) {
@@ -296,10 +347,14 @@ export function createTodayCockpitView({
     activityFailed = false,
     projectsAvailable = true,
     projectsFailed = false,
+    secretaryFailed = false,
+    automationFailed = false,
   } = {}) {
     const failures = [
       activityFailed ? "Lịch sử hoạt động" : "",
       projectsFailed ? "Mục tiêu" : "",
+      secretaryFailed ? "Bản tin thư ký" : "",
+      automationFailed ? "Trạng thái tự động hóa" : "",
     ].filter(Boolean);
     const status = elementById("todayCockpitStatus");
     const unavailable = [
@@ -314,6 +369,11 @@ export function createTodayCockpitView({
     status.dataset.kind = failures.length || unavailable.length
       ? "warning"
       : "success";
+    if (secretaryFailed) {
+      const freshness = elementById("todaySecretaryFreshness");
+      freshness.textContent = "Bản tin đang offline; dữ liệu cũ được giữ nhưng không còn được coi là mới.";
+      freshness.dataset.kind = "warning";
+    }
   }
 
   function setRefreshIssue() {

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -32,6 +32,7 @@ _WORKFLOW_TITLES = {
     "knowledge_answer": "Câu trả lời từ kiến thức",
     "language_practice": "Kết quả luyện ngoại ngữ",
     "learning_plan": "Kế hoạch từ cố vấn",
+    "personal_research": "Kết quả nghiên cứu cá nhân",
     "public_research": "Kết quả nghiên cứu",
 }
 _ACTION_ITEM_KEYS = (
@@ -158,6 +159,10 @@ class SecretaryReadService:
                 "qwen2.5:3b-instruct",
             ),
             ("learning_plan", "local"): ("ollama_local_mentor", "qwen2.5:3b-instruct"),
+            ("personal_research", "local"): (
+                "orchestrator_personal_research",
+                "provider_neutral",
+            ),
             ("public_research", "cloud"): (
                 "openai_responses_api",
                 "gpt-5-mini-2025-08-07",
@@ -328,6 +333,86 @@ class SecretaryReadService:
             "limit": limit,
             "offset": offset,
             "has_more": bool(value.get("has_more")),
+        }
+
+    async def get_daily_briefing(
+        self,
+        *,
+        local_date: date,
+        timezone_name: str,
+        generated_at: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Build one bounded canonical briefing without writing or notifying."""
+
+        try:
+            zone = ZoneInfo(timezone_name)
+        except ZoneInfoNotFoundError:
+            raise SecretaryReadError("secretary_timezone_invalid") from None
+        current = generated_at or datetime.now(timezone.utc)
+        if current.tzinfo is None or current.utcoffset() is None:
+            raise SecretaryReadError("secretary_generated_at_invalid")
+        suggestions = await self.get_suggestions(
+            local_date=local_date,
+            timezone_name=timezone_name,
+        )
+        work_page = await self.get_recent_work_results(state=None, limit=20, offset=0)
+        suggestion_items = suggestions["items"]
+        day_start = datetime.combine(local_date, time.min, tzinfo=zone)
+        day_end = day_start + timedelta(days=1)
+
+        def is_new(item: Mapping[str, Any]) -> bool:
+            raw = item.get("updated_at") or item.get("created_at")
+            if not isinstance(raw, str):
+                return False
+            try:
+                value = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            except ValueError:
+                return False
+            if value.tzinfo is None or value.utcoffset() is None:
+                return False
+            local = value.astimezone(zone)
+            return day_start <= local < day_end
+
+        categories = {
+            "due_or_overdue": [
+                item
+                for item in suggestion_items
+                if item["kind"] in {"overdue_todo", "upcoming_todo"}
+            ][:20],
+            "projects_missing_next_action": [
+                item for item in suggestion_items if item["kind"] == "project_missing_next_step"
+            ][:20],
+            "new_work_results": [item for item in work_page["items"] if is_new(item)][:20],
+            "research_needs_review": [
+                item
+                for item in work_page["items"]
+                if item["status"] == "needs_review"
+                and item["provenance"]["workflow"] == "public_research"
+            ][:20],
+            "pending_proposals": [
+                item for item in suggestion_items if item["kind"] == "pending_decision"
+            ][:20],
+        }
+        canonical = {
+            "date": local_date.isoformat(),
+            "timezone": timezone_name,
+            "categories": categories,
+        }
+        encoded = json.dumps(
+            canonical,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return {
+            "schema_version": "assistant_daily_briefing.v1",
+            **canonical,
+            "suggestions": suggestion_items,
+            "work_results": work_page["items"],
+            "generated_at": current.astimezone(timezone.utc).isoformat(),
+            "fresh_until": (current.astimezone(timezone.utc) + timedelta(minutes=15)).isoformat(),
+            "canonical_fingerprint": hashlib.sha256(encoded).hexdigest(),
         }
 
     @staticmethod

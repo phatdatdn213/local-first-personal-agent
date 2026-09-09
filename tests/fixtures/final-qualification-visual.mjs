@@ -208,8 +208,8 @@ const syntheticAllowedRequests = Object.freeze([
   "/projects/{project_id}",
   "/activity-history/schema-status",
   "/activity-history/review",
-  "/secretary/suggestions",
-  "/secretary/work-results",
+  "/secretary/automation/daily-briefing",
+  "/secretary/automation/status",
   "/morning-briefings",
   "/ask-my-knowledge/status",
   "/orchestrator/cloud/status",
@@ -386,19 +386,35 @@ globalThis.fetch = async (input, options = {}) => {
       target_version: 1,
     });
   }
-  if (url.pathname === "/secretary/suggestions") {
+  if (url.pathname === "/secretary/automation/daily-briefing") {
     return json({
-      items: ["populated", "action"].includes(visualState)
+      schema_version: "assistant_daily_briefing.v1",
+      canonical_fingerprint: "a".repeat(64),
+      fresh_until: "2099-01-01T00:00:00+00:00",
+      suggestions: ["populated", "action"].includes(visualState)
         ? syntheticSuggestions
         : [],
-      schema_version: "assistant_secretary_suggestions.v1",
+      work_results: visualState === "populated" ? syntheticWorkResults : [],
+      categories: {
+        research_needs_review: [],
+      },
     });
   }
-  if (url.pathname === "/secretary/work-results") {
+  if (url.pathname === "/secretary/automation/status") {
     return json({
-      items: visualState === "populated" ? syntheticWorkResults : [],
-      limit: boundedInteger(url.searchParams.get("limit"), 6),
-      offset: boundedInteger(url.searchParams.get("offset"), 0),
+      schema_version: "secretary_automation_status.v1",
+      checked_at: "2026-09-08T00:00:00+00:00",
+      workflows: [
+        "morning_briefing", "daily_review", "weekly_review",
+        "work_result_capture", "notification",
+      ].map((workflow) => ({
+        workflow,
+        freshness: visualState === "offline" ? "offline" : "fresh",
+        last_state: visualState === "offline" ? null : "completed",
+        last_finished_at: "2026-09-08T00:00:00+00:00",
+        outcome_code: visualState === "offline" ? null : "automation_completed",
+        retry_allowed: false,
+      })),
     });
   }
   if (url.pathname === "/ask-my-knowledge/status") {
@@ -431,7 +447,7 @@ globalThis.fetch = async (input, options = {}) => {
 };
 
 publishEvidence();
-await import("/static/js/app.js?v=20260908-phase31-1");
+await import("/static/js/app.js?v=20260908-phase33-1");
 document.documentElement.dataset.visualReady = "true";
 document.documentElement.dataset.visualState = visualState;
 publishEvidence();

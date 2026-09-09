@@ -11,7 +11,7 @@ STATIC = ROOT / "src" / "interfaces" / "static"
 FIXTURE = ROOT / "tests" / "fixtures" / "phase25-local-ai-visual.mjs"
 PRODUCTION = """  <script
     type="module"
-    src="/static/js/app.js?v=20260908-phase31-1"
+    src="/static/js/app.js?v=20260908-phase33-1"
   ></script>"""
 VISUAL = """  <script
     type="module"
