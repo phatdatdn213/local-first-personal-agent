@@ -4,6 +4,7 @@ const MAX_TITLE_CHARS = 180;
 const MAX_DESCRIPTION_CHARS = 500;
 const MAX_FIELD_LABEL_CHARS = 80;
 const MAX_FIELD_VALUE_CHARS = 1200;
+const MAX_DIFF_CHARS = 512 * 1024;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(
@@ -51,15 +52,26 @@ function normalizedPresentation(value) {
   if (!title || !description || !impact || typeof value.can_approve !== "boolean") {
     return fallbackPresentation();
   }
+  let invalidDiff = false;
   const fields = (Array.isArray(value.fields) ? value.fields : [])
     .slice(0, MAX_PRESENTATION_FIELDS)
     .map((field) => {
       if (!field || typeof field !== "object") return null;
       const label = plainText(field.label, MAX_FIELD_LABEL_CHARS);
-      const fieldValue = plainText(field.value, MAX_FIELD_VALUE_CHARS);
-      return label && fieldValue ? Object.freeze({ label, value: fieldValue }) : null;
+      const diff = field.format === "diff";
+      if (diff && (
+        typeof field.value !== "string" || !field.value.length ||
+        field.value.length > MAX_DIFF_CHARS ||
+        /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(field.value)
+      )) {
+        invalidDiff = true;
+        return null;
+      }
+      const fieldValue = diff ? field.value : plainText(field.value, MAX_FIELD_VALUE_CHARS);
+      return label && fieldValue ? Object.freeze({ label, value: fieldValue, diff }) : null;
     })
     .filter(Boolean);
+  if (invalidDiff) return fallbackPresentation();
   return Object.freeze({
     title,
     description,
@@ -114,7 +126,7 @@ function approvalCard(action) {
     ? `<dl class="approval-fields">${action.fields
         .map(
           (field) =>
-            `<div><dt>${escapeHtml(field.label)}</dt><dd>${escapeHtml(field.value)}</dd></div>`,
+            `<div><dt>${escapeHtml(field.label)}</dt><dd>${field.diff ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>` : escapeHtml(field.value)}</dd></div>`,
         )
         .join("")}</dl>`
     : "";

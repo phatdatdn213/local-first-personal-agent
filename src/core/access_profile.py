@@ -523,8 +523,19 @@ def static_asset_route_matrix(static_dir: Path) -> tuple[RouteContract, ...]:
     )
 
 
-def build_route_matrix(static_dir: Path) -> tuple[RouteContract, ...]:
+def build_route_matrix(
+    static_dir: Path, *, personal_os_enabled: bool = False
+) -> tuple[RouteContract, ...]:
     matrix = APPLICATION_ROUTE_MATRIX + static_asset_route_matrix(static_dir)
+    if personal_os_enabled:
+        matrix += (
+            _route(
+                "POST",
+                "/secretary/personal-os/work-results",
+                RouteCategory.PROPOSAL,
+                tailnet_work_secretary=True,
+            ),
+        )
     identities = {(route.method, route.path_template) for route in matrix}
     if len(identities) != len(matrix):
         raise ValueError("access_profile_route_duplicate")

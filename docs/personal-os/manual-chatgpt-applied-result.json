@@ -1,0 +1,15 @@
+{
+  "observed_at": "2026-09-14T09:56:45.102352+00:00",
+  "request_id": "c502bdf083124e5ea0cac492a9a7e62c",
+  "receipt_state": "applied",
+  "replacement_exact": true,
+  "outside_section_unchanged": true,
+  "journal_fingerprint_exact": true,
+  "after_sha256": "735b51769aa7d8cba0681fcbbc630db8b40f18f2faf84e260af32d4b8a6b7160",
+  "pending_receipts": 0,
+  "user_reported_approval": true,
+  "agent_approve_calls": 0,
+  "agent_vault_writes": 0,
+  "business_retries": 0,
+  "status": "APPLIED_VERIFIED"
+}

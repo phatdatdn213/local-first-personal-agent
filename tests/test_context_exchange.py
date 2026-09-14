@@ -119,9 +119,9 @@ def test_classification_and_egress_policy_are_backend_owned() -> None:
         is ContextDataClass.LOCAL_ONLY
     )
     assert context_egress_decision(ContextDataClass.LOCAL_ONLY) is ContextEgressDecision.DENIED
+    assert context_egress_decision(ContextDataClass.COMPANY) is ContextEgressDecision.DENIED
     for value in (
         ContextDataClass.PERSONAL,
-        ContextDataClass.COMPANY,
         ContextDataClass.PUBLIC,
     ):
         assert context_egress_decision(value) is ContextEgressDecision.APPROVAL_REQUIRED
@@ -281,7 +281,7 @@ def test_deceptive_text_and_additional_absolute_paths_fail_before_preview(
 
 
 def test_stale_revision_classification_change_and_altered_package_fail_closed() -> None:
-    original = _snapshot("project:1", ContextDataClass.COMPANY)
+    original = _snapshot("project:1", ContextDataClass.PERSONAL)
     resolver = MutableResolver(original)
     service = ContextExchangeService(resolver)
 

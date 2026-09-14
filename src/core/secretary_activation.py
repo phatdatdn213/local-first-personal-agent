@@ -19,6 +19,7 @@ class SecretaryActivationScope(StrEnum):
     READ_ONLY = "read_only"
     STAGED_WORK_RESULT = "staged_work_result"
     CONTEXT_EXCHANGE = "context_exchange"
+    PERSONAL_OS_RESULT = "personal_os_result"
 
 
 _ACCOUNT_ALIAS = re.compile(r"^[a-z][a-z0-9-]{2,63}$")
@@ -30,6 +31,9 @@ _WORKSPACE_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 _FINGERPRINT = re.compile(r"^[0-9a-f]{64}$")
 
 _TOOLS_BY_SCOPE: Mapping[SecretaryActivationScope, frozenset[str]] = {
+    SecretaryActivationScope.PERSONAL_OS_RESULT: frozenset(
+        {"secretary_stage_personal_os_work_result"}
+    ),
     SecretaryActivationScope.READ_ONLY: frozenset(
         {
             "secretary_get_today",

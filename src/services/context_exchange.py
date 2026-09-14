@@ -487,7 +487,12 @@ class ContextExchangeService:
                 raise ContextExchangeError("context_source_not_found", 404)
             decision = context_egress_decision(source.classification)
             if decision is ContextEgressDecision.DENIED:
-                raise ContextExchangeError("context_local_only_egress_denied", 403)
+                raise ContextExchangeError(
+                    "context_company_egress_denied"
+                    if source.classification is ContextDataClass.COMPANY
+                    else "context_local_only_egress_denied",
+                    403,
+                )
             package = _build_package(
                 source,
                 purpose=normalized_purpose,

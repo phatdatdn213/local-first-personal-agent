@@ -281,3 +281,20 @@ test("requires explicit DOM and callback dependencies", () => {
     /callback onDecision/,
   );
 });
+
+test("diff preserves lines and content beyond ordinary field limit, escaping markup", () => {
+  const diff = "--- note\n+++ note\n-Old\n+<script>inert</script>\n+" + "x".repeat(1500) + "END\n";
+  const html = view.renderApprovalMarkup([{id: "diff", presentation: naturalPresentation({fields: [{label: "Exact diff", value: diff, format: "diff"}]})}]);
+  assert.ok(html.includes('<pre class="approval-diff">--- note\n+++ note\n-Old\n+&lt;script&gt;inert&lt;/script&gt;'));
+  assert.ok(html.includes("x".repeat(1500) + "END\n</pre>"));
+  assert.ok(html.includes('data-approval-decision="once"'));
+});
+
+test("unrenderable diff cannot be approved or silently truncated", () => {
+  for (const value of ["x".repeat(512 * 1024 + 1), "-old\n+bad\u202ehidden", ""]) {
+    const html = view.renderApprovalMarkup([{id: "diff", allow_always: true, presentation: naturalPresentation({fields: [{label: "Exact diff", value, format: "diff"}]})}]);
+    assert.ok(!html.includes('data-approval-decision="once"'));
+    assert.ok(!html.includes('data-approval-decision="always"'));
+    assert.ok(html.includes('data-approval-decision="reject"'));
+  }
+});

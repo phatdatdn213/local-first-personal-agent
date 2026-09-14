@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+
 ASSISTANT_CREDENTIAL_ID = "PHASE27_ASSISTANT_API_CREDENTIAL_ID"
 MCP_CREDENTIAL_ID = "PHASE27_MCP_INBOUND_CREDENTIAL_ID"
 PHASE27_MCP_WEBHOOK_ID = "00000000-0000-4000-8000-000000002700"
@@ -295,7 +296,12 @@ def _inline_workflow(tool: dict[str, Any], *, assistant_base_url: str) -> str:
                 "contentType": "json",
                 "sendQuery": False,
                 "specifyBody": "json",
-                "jsonBody": _object_expression(tool["body"]),
+                # ToolWorkflow v1 passes MCP arguments under the query envelope.
+                "jsonBody": (
+                    "={{ $json.query.payload }}"
+                    if tool["name"] == "secretary_stage_personal_os_work_result"
+                    else _object_expression(tool["body"])
+                ),
             }
         )
     elif tool.get("query"):
@@ -344,13 +350,38 @@ def build_workflow(
     read_only: bool = False,
     work_result_only: bool = False,
     context_exchange_only: bool = False,
+    personal_os_only: bool = False,
     assistant_base_url: str = ASSISTANT_BASE_URL,
 ) -> dict[str, Any]:
-    if sum((read_only, work_result_only, context_exchange_only)) > 1:
+    if sum((read_only, work_result_only, context_exchange_only, personal_os_only)) > 1:
         raise ValueError("workflow_scope_conflict")
     assistant_base_url = _validate_assistant_base_url(assistant_base_url)
+    personal_os_tool: dict[str, Any] = {}
+    if personal_os_only:
+        from src.core.context_exchange import WorkResultV1
+
+        payload_schema = WorkResultV1.model_json_schema()
+        definitions = payload_schema.pop("$defs")
+        personal_os_tool = {
+            "name": "secretary_stage_personal_os_work_result",
+            "method": "POST",
+            "kind": "proposal",
+            "path": "/secretary/personal-os/work-results",
+            "body": ["payload"],
+            "properties": {"payload": payload_schema},
+            "required": ["payload"],
+            "input_schema": {
+                "type": "object",
+                "properties": {"payload": payload_schema},
+                "required": ["payload"],
+                "additionalProperties": False,
+                "$defs": definitions,
+            },
+        }
     selected_tools = (
-        CONTEXT_TOOLS
+        (personal_os_tool,)
+        if personal_os_only
+        else CONTEXT_TOOLS
         if context_exchange_only
         else tuple(
             tool
@@ -362,7 +393,19 @@ def build_workflow(
             )
         )
     )
-    if context_exchange_only:
+    if personal_os_only:
+        workflow_id = "personal-os-work-result-mcp"
+        workflow_name = "Personal OS - Ordinary T11 (inactive)"
+        trigger_id = "personal-os-mcp-trigger"
+        trigger_name = "Personal OS T11 MCP"
+        trigger_path = "personal-os-work-result"
+        webhook_id = "00000000-0000-4000-8000-000000003600"
+        instructions = (
+            "Receive one T11 proposal; no approval, note read, specialist, retry or fallback."
+        )
+        version_id = "00000000-0000-4000-8000-000000000360"
+        phase = "personal-os-v1"
+    elif context_exchange_only:
         workflow_id = "phase29-context-exchange-mcp"
         workflow_name = "Phase 29 - Governed Context Exchange MCP (inactive)"
         trigger_id = "phase29-context-mcp-trigger"
@@ -456,12 +499,15 @@ def build_workflow(
                     "specifyInputSchema": True,
                     "schemaType": "manual",
                     "inputSchema": json.dumps(
-                        {
-                            "type": "object",
-                            "properties": tool["properties"],
-                            "required": tool["required"],
-                            "additionalProperties": False,
-                        },
+                        tool.get(
+                            "input_schema",
+                            {
+                                "type": "object",
+                                "properties": tool["properties"],
+                                "required": tool["required"],
+                                "additionalProperties": False,
+                            },
+                        ),
                         ensure_ascii=False,
                         separators=(",", ":"),
                     ),
@@ -498,7 +544,9 @@ def build_workflow(
         "meta": {
             "phase": phase,
             "tool_scope": (
-                "context_exchange"
+                "personal_os_result"
+                if personal_os_only
+                else "context_exchange"
                 if context_exchange_only
                 else "read_only"
                 if read_only
@@ -530,6 +578,7 @@ def main() -> int:
         action="store_true",
         help="Generate the inactive Phase 29 two-tool governed context workflow.",
     )
+    parser.add_argument("--personal-os-only", action="store_true")
     parser.add_argument(
         "--assistant-base-url",
         default=ASSISTANT_BASE_URL,
@@ -542,6 +591,7 @@ def main() -> int:
                 read_only=args.read_only,
                 work_result_only=args.work_result_only,
                 context_exchange_only=args.context_exchange_only,
+                personal_os_only=args.personal_os_only,
                 assistant_base_url=args.assistant_base_url,
             ),
             ensure_ascii=False,

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Literal, Sequence
 
 from mcp import ClientSession
@@ -18,6 +19,8 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import TextContent, ToolAnnotations
 from pydantic import Field
+
+from src.core.context_exchange import WorkResultV1
 
 from src.core.secretary_activation import (
     SecretaryActivationScope,
@@ -33,7 +36,7 @@ CONTEXT_EXCHANGE_N8N_URL = "http://127.0.0.1:5680/mcp/phase29-context-exchange"
 _N8N_URL = re.compile(
     r"^http://127\.0\.0\.1:(?P<port>\d{1,5})/mcp/"
     r"(?P<path>phase28-secretary-read|phase28-secretary-work-result|"
-    r"phase29-context-exchange)$"
+    r"phase29-context-exchange|personal-os-work-result)$"
 )
 _READ_ONLY = ToolAnnotations(
     readOnlyHint=True,
@@ -58,6 +61,7 @@ def _forbid_extra_arguments(server: FastMCP, tool_names: Sequence[str]) -> None:
         if tool is None:
             raise RuntimeError("secretary_mcp_tool_registration_failed")
         tool.fn_metadata.arg_model.model_config["extra"] = "forbid"
+        tool.fn_metadata.arg_model.model_config["hide_input_in_errors"] = True
         tool.fn_metadata.arg_model.model_rebuild(force=True)
         tool.parameters = tool.fn_metadata.arg_model.model_json_schema(by_alias=True)
 
@@ -393,6 +397,92 @@ def create_context_exchange_server(
     return server
 
 
+def create_personal_os_result_server(
+    endpoint: str,
+    authorization: str,
+    profile: SecretaryConnectionProfile,
+    *,
+    expected_profile_fingerprint: object,
+) -> FastMCP:
+    endpoint = _validate_endpoint(endpoint, expected_path="personal-os-work-result")
+    authorization = _validate_authorization(authorization)
+    if profile.scope is not SecretaryActivationScope.PERSONAL_OS_RESULT:
+        raise ValueError("secretary_connection_scope_invalid")
+    profile.require_fingerprint(expected_profile_fingerprint)
+
+    async def forward(payload: WorkResultV1) -> str:
+        raw = await _call_n8n(
+            endpoint,
+            authorization,
+            "secretary_stage_personal_os_work_result",
+            {"payload": payload.model_dump()},
+        )
+        # Fail closed on transport output drift; never forward raw note/error content.
+        try:
+            value = json.loads(raw)
+            if (
+                not isinstance(value, dict)
+                or set(value) != {"state", "session_id", "action_id"}
+                or value["state"] != "PREPARED"
+                or not isinstance(value["session_id"], str)
+                or not re.fullmatch(
+                    r"remote-knowledge-session-[A-Za-z0-9_-]{24}", value["session_id"]
+                )
+                or not isinstance(value["action_id"], str)
+                or not re.fullmatch(r"remote-knowledge-action-[0-9a-f]{32}", value["action_id"])
+            ):
+                raise ValueError
+        except (ValueError, TypeError):
+            raise ToolError("personal_os_transport_response_denied") from None
+        return json.dumps(value, separators=(",", ":"))
+
+    return _personal_os_result_catalog(forward, provisioning=False)
+
+
+def _personal_os_result_catalog(
+    handler: Callable[[WorkResultV1], Awaitable[str]], *, provisioning: bool
+) -> FastMCP:
+    """Share one tool contract across discovery and fully bound execution."""
+    server = FastMCP(
+        name="secretary-personal-os-result",
+        instructions=(
+            "Provisioning only. Tool discovery is available; every business call is denied."
+            if provisioning
+            else "Receive one ordinary T11 proposal. No approval, note reads, egress, retry or specialist execution."
+        ),
+    )
+
+    @server.tool(annotations=_STAGED_PROPOSAL, structured_output=False)
+    async def secretary_stage_personal_os_work_result(payload: WorkResultV1) -> str:
+        """Create a pending Personal OS T11 proposal for local user review.
+
+        Use when the user requests a proposal for an explicitly allowed note and
+        section. This writes a pending approval and receipt, not the note itself.
+        The user must review the exact diff and approve separately in the local
+        Assistant before any note change. Requires the current source identity,
+        version and read time supplied by an authorized local read; never guess
+        these fields. Returns only PREPARED, session_id and action_id. Does not
+        read or export note content, approve actions or run specialists. No retry.
+        """
+        return await handler(payload)
+
+    _forbid_extra_arguments(server, ("secretary_stage_personal_os_work_result",))
+    return server
+
+
+def create_personal_os_provisioning_server() -> FastMCP:
+    """Expose metadata without an app ID, credentials, stores or transport.
+
+    Tunnel identity/access is configured on tunnel-client. This factory cannot
+    promote itself to execution mode; restart with a fully bound profile later.
+    """
+
+    async def deny(payload: WorkResultV1) -> str:
+        raise ToolError("personal_os_provisioning_execution_denied")
+
+    return _personal_os_result_catalog(deny, provisioning=True)
+
+
 def _connection_profile_from_environment() -> SecretaryConnectionProfile:
     try:
         scope = SecretaryActivationScope(os.environ["SECRETARY_OPENAI_SCOPE"])
@@ -413,6 +503,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     if argv:
         raise ValueError("secretary_n8n_does_not_accept_arguments")
     mode = os.environ.get(MODE_ENV, SecretaryActivationScope.READ_ONLY.value)
+    if mode == "personal_os_provisioning":
+        create_personal_os_provisioning_server().run(transport="stdio")
+        return
     authorization = os.environ.get(N8N_AUTH_ENV, "")
     if mode == SecretaryActivationScope.READ_ONLY.value:
         endpoint = os.environ.get(N8N_URL_ENV, DEFAULT_N8N_URL)
@@ -423,6 +516,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         profile = _connection_profile_from_environment()
         create_staged_work_result_server(
             endpoint,
+            authorization,
+            profile,
+            expected_profile_fingerprint=os.environ.get("SECRETARY_OPENAI_PROFILE_FINGERPRINT"),
+        ).run(transport="stdio")
+        return
+    if mode == SecretaryActivationScope.PERSONAL_OS_RESULT.value:
+        profile = _connection_profile_from_environment()
+        create_personal_os_result_server(
+            os.environ.get(N8N_URL_ENV, "http://127.0.0.1:5678/mcp/personal-os-work-result"),
             authorization,
             profile,
             expected_profile_fingerprint=os.environ.get("SECRETARY_OPENAI_PROFILE_FINGERPRINT"),

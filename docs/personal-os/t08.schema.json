@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "PersonalOSSource": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Version",
+          "type": "string"
+        },
+        "read_at": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Read At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "read_at"
+      ],
+      "title": "PersonalOSSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "personal_os.t08.v1",
+      "default": "personal_os.t08.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/PersonalOSSource"
+    },
+    "source_content": {
+      "maxLength": 131072,
+      "title": "Source Content",
+      "type": "string"
+    },
+    "outcome": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Outcome",
+      "type": "string"
+    },
+    "use": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Use",
+      "type": "string"
+    },
+    "scope": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Scope",
+      "type": "string"
+    },
+    "acceptance": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Acceptance",
+      "type": "array"
+    },
+    "latest_boss_input": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Latest Boss Input",
+      "type": "string"
+    },
+    "authoritative_inputs": {
+      "items": {
+        "$ref": "#/$defs/PersonalOSSource"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Authoritative Inputs",
+      "type": "array"
+    },
+    "confirmed_baseline": {
+      "maxLength": 4000,
+      "title": "Confirmed Baseline",
+      "type": "string"
+    },
+    "expected_output": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Expected Output",
+      "type": "string"
+    },
+    "assumptions": {
+      "maxLength": 4000,
+      "title": "Assumptions",
+      "type": "string"
+    },
+    "decision_points": {
+      "maxLength": 2000,
+      "title": "Decision Points",
+      "type": "string"
+    },
+    "source_permission": {
+      "const": "LOCAL_ONLY_NO_EGRESS",
+      "default": "LOCAL_ONLY_NO_EGRESS",
+      "title": "Source Permission",
+      "type": "string"
+    },
+    "required_handoff": {
+      "const": "T11_OBSIDIAN_PROPOSAL",
+      "default": "T11_OBSIDIAN_PROPOSAL",
+      "title": "Required Handoff",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "source_content",
+    "outcome",
+    "use",
+    "scope",
+    "acceptance",
+    "latest_boss_input",
+    "authoritative_inputs",
+    "confirmed_baseline",
+    "expected_output",
+    "assumptions",
+    "decision_points"
+  ],
+  "title": "WorkContextV1",
+  "type": "object"
+}

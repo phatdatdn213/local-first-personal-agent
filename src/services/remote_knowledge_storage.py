@@ -14,6 +14,7 @@ from typing import Any, Awaitable, Callable, Mapping
 from src.core.types import AgentInteractionResult, DataClassification, SessionMode
 from src.services.managed_markdown import VaultHealthScanner
 from src.services.notes import NotesService
+from src.services.personal_os import PersonalOSService, PersonalOSError
 
 _ID = re.compile(r"^[0-9a-f]{32}$")
 _ACTION_PREFIX = "remote-knowledge-action-"
@@ -93,6 +94,7 @@ class _Pending:
             "specialist": "Kết quả Trợ lý chuyên môn",
             "manual": "Secretary",
             "metadata": "Obsidian",
+            "personal_os": "Personal OS",
         }[self.kind]
         return {
             "id": self.action_id,
@@ -104,19 +106,36 @@ class _Pending:
                     else (
                         "Lưu ghi chú vào Kiến thức"
                         if self.kind == "manual"
-                        else "Cập nhật metadata ghi chú"
+                        else (
+                            "Áp dụng đề xuất Personal OS"
+                            if self.kind == "personal_os"
+                            else "Cập nhật metadata ghi chú"
+                        )
                     )
                 ),
-                "description": "Bản xem trước chưa thay đổi file hoặc SQLite.",
+                "description": (
+                    "Bản xem trước chưa sửa note trong Personal OS."
+                    if self.kind == "personal_os"
+                    else "Bản xem trước chưa thay đổi file hoặc SQLite."
+                ),
                 "impact": (
                     "Tạo đúng một ghi chú managed."
                     if self.kind in {"specialist", "manual"}
-                    else "Chỉ cập nhật title và tag trong SQLite."
+                    else (
+                        "Sửa đúng section theo diff; giữ recovery copy và đọc lại."
+                        if self.kind == "personal_os"
+                        else "Chỉ cập nhật title và tag trong SQLite."
+                    )
                 ),
                 "fields": [
                     {"label": "Tiêu đề", "value": self.title},
                     {"label": "Nguồn", "value": source},
                     {"label": "Tag", "value": ", ".join(self.tags)},
+                    *(
+                        [{"label": "Exact diff", "value": self.content, "format": "diff"}]
+                        if self.kind == "personal_os"
+                        else []
+                    ),
                 ],
                 "can_approve": True,
             },
@@ -129,7 +148,9 @@ class RemoteKnowledgeStorageService:
         notes: NotesService,
         scanner: VaultHealthScanner,
         get_execution: Callable[[str], Awaitable[dict[str, Any]]],
+        personal_os: PersonalOSService | None = None,
     ) -> None:
+        self._personal_os = personal_os
         self._notes = notes
         self._scanner = scanner
         self._get_execution = get_execution
@@ -243,6 +264,35 @@ class RemoteKnowledgeStorageService:
             "Đã tạo preview ghi chú; chưa ghi dữ liệu.", pending=pending
         )
 
+    def list_pending_personal_os(self) -> tuple[tuple[str, dict[str, Any]], ...]:
+        """Project only live Personal OS previews into the local approval inbox."""
+        active = []
+        for session_id in tuple(self._sessions):
+            try:
+                pending = self._session(session_id)
+            except RemoteKnowledgeStorageError:
+                continue
+            if pending is not None and pending.kind == "personal_os":
+                active.append((session_id, pending.public()))
+        return tuple(active)
+
+    def stage_work_result(self, payload: Mapping[str, Any]) -> tuple[str, AgentInteractionResult]:
+        if self._personal_os is None:
+            raise RemoteKnowledgeStorageError("personal_os_disabled", 403)
+        patch = self._personal_os.preview(payload)
+        session_id = f"{_SESSION_PREFIX}{secrets.token_urlsafe(18)}"
+        pending = _Pending(
+            f"{_ACTION_PREFIX}{uuid.uuid4().hex}",
+            "personal_os",
+            patch.request_id,
+            patch.source.version,
+            patch.target,
+            patch.diff,
+            [],
+        )
+        self._sessions[session_id] = (monotonic(), pending)
+        return session_id, self._result("PREPARED; vault chưa thay đổi.", pending=pending)
+
     def stage_metadata_review(
         self, *, slug: str, fingerprint: str, session_id: str | None
     ) -> tuple[str, AgentInteractionResult]:
@@ -292,6 +342,14 @@ class RemoteKnowledgeStorageService:
         self._consumed.add(action_id)
         if pending.kind == "specialist":
             self._pending_specialist_identities.discard(pending.identity)
+        if pending.kind == "personal_os":
+            if self._personal_os is None:
+                raise RemoteKnowledgeStorageError("personal_os_disabled", 403)
+            try:
+                state = self._personal_os.apply_approved(pending.identity)
+            except PersonalOSError as error:
+                raise RemoteKnowledgeStorageError(str(error), 409) from None
+            return self._result(state)
         if pending.kind == "metadata":
             report = self._scanner.scan()
             current = next(
@@ -352,4 +410,9 @@ class RemoteKnowledgeStorageService:
         self._consumed.add(action_id)
         if pending.kind == "specialist":
             self._pending_specialist_identities.discard(pending.identity)
+        if pending.kind == "personal_os" and self._personal_os is not None:
+            try:
+                self._personal_os.reject(pending.identity)
+            except PersonalOSError as error:
+                raise RemoteKnowledgeStorageError(str(error), 409) from None
         return self._result("Đã từ chối; dữ liệu không thay đổi.")

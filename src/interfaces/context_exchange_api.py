@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.core.context_exchange import ContextDataClass, ContextDestination
 from src.services.context_exchange import ContextExchangeError, ContextExchangeService
+from src.services.remote_knowledge_storage import RemoteKnowledgeStorageService
 
 
 class ContextPreviewRequest(BaseModel):
@@ -89,3 +90,35 @@ __all__ = [
     "ContextPreviewResponse",
     "create_context_exchange_router",
 ]
+
+
+def create_personal_os_result_router(
+    *,
+    get_writer: Callable[[], "RemoteKnowledgeStorageService"],
+    verify_access: Callable[..., None],
+) -> APIRouter:
+    """Opt-in inbound-only router; deliberately not mounted in production.
+
+    Reuse the existing local /approvals UI for the exact diff. The transport
+    response contains no note, result, diff, title, filesystem path or evidence.
+    """
+    from src.services.personal_os import PersonalOSError
+    from src.services.remote_knowledge_storage import RemoteKnowledgeStorageError
+
+    router = APIRouter(prefix="/secretary/personal-os", dependencies=[Depends(verify_access)])
+
+    @router.post("/work-results")
+    def stage(body: dict[str, Any]) -> dict[str, str]:
+        from pydantic import ValidationError
+
+        try:
+            session, result = get_writer().stage_work_result(body)
+        except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError):
+            raise HTTPException(409, detail={"error_code": "personal_os_result_rejected"}) from None
+        return {
+            "state": "PREPARED",
+            "session_id": session,
+            "action_id": str(result.pending_approvals[0]["id"]),
+        }
+
+    return router

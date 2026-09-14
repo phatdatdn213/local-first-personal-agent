@@ -1,0 +1,143 @@
+{
+  "baseline": "1df4853",
+  "scope": "Nhận và áp dụng T11 cho một note Personal OS",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "40a8039adb974490015ab7515ee2af0137488db42bc9b240b3a00b88c664815f"
+    },
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "dd8fbd3bfb9640a92f069d6174a87bc3ca5f30feeeb54c6fcc9a6bd0f5bad147"
+    },
+    {
+      "path": "docs/personal-os/manual-chatgpt-applied-result.json",
+      "sha256": "699a8d95264a04b23fd5c8c000fe2f2a96bf4e810b1ac702bc3e02b99c7dbf3d"
+    },
+    {
+      "path": "docs/personal-os/n8n-qualification-result.json",
+      "sha256": "7f2c2b040b480ce7b46520e09a1a7901f5b69e4731ba8cbb8a3d9244250bb525"
+    },
+    {
+      "path": "docs/personal-os/n8n-workflow.json",
+      "sha256": "52139a18c9d7aba0d343fef9ee029fad9c6bda215a8864c6ce1f34c0d93bf6a4"
+    },
+    {
+      "path": "docs/personal-os/runtime-tools.json",
+      "sha256": "f9140f16fad33236cb73cd008477df260a20fb089672311775da8200bb9b796a"
+    },
+    {
+      "path": "docs/personal-os/t08.schema.json",
+      "sha256": "1bafacb6af59f3442d89f340b07149ba808b1fa16e728422f86ec310e8af9aaf"
+    },
+    {
+      "path": "docs/personal-os/t11.schema.json",
+      "sha256": "270f7b5cd32106859ea6d559c0135361ed174bfa48c057b8497474be502d0245"
+    },
+    {
+      "path": "scripts/personal_os_runtime.py",
+      "sha256": "a11cd63649287d215fdf386292f0fc9f3521bb5ae7850e9a2116a0b95ec17602"
+    },
+    {
+      "path": "scripts/phase27_n8n_workflow.py",
+      "sha256": "80a8466f3207f7000097294787b8463506c589b9047f4d5819674f8ec0bd0119"
+    },
+    {
+      "path": "scripts/phase34_synthetic_assistant.py",
+      "sha256": "e9c4452c331241663e9ac9fc7a708128357dc7772bbdbe4117b67cfa90deda8f"
+    },
+    {
+      "path": "src/core/access_profile.py",
+      "sha256": "3c0c5ed2d8d3d632ef68731f8393cff5903d48da46617a03b221f042fb7e2db4"
+    },
+    {
+      "path": "src/core/context_exchange.py",
+      "sha256": "acd0e10d067f5cbe096f808e6ce0b89560796ae71b964615b97ef5951901ac33"
+    },
+    {
+      "path": "src/core/secretary_activation.py",
+      "sha256": "96a3de282ae013751bbe700deeb49f09d8b08478c62235cc80118e17fad4384f"
+    },
+    {
+      "path": "src/interfaces/api.py",
+      "sha256": "0a45704eb50c5559b69dafccc21a78d26dd3fdde1608bec1ec1b3870771a96a8"
+    },
+    {
+      "path": "src/interfaces/context_exchange_api.py",
+      "sha256": "abbcd739a61f6caab544cb4f027acd51d071424515d88d9229d91c7e1825b3f8"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-action-center.css",
+      "sha256": "d13ea6d1ff43f949f6a444d7ce12e9bfb83331a8f7db32dccbaa20b695751940"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-view.js",
+      "sha256": "77e306e406198989f0fa6fd32e11f97b239d52aebf1d417d00e647e1c5513587"
+    },
+    {
+      "path": "src/mcp/servers/secretary_n8n.py",
+      "sha256": "6dd952e58f60b2116503dbf6667044de89e7ee3515f6ca6b85127e40d7fe8d3c"
+    },
+    {
+      "path": "src/memory/repositories/personal_os_receipt.py",
+      "sha256": "ef1151a5a3a7980eabbbc523ab6ef837ab88e5ace823a4fb2779a8112d2627d3"
+    },
+    {
+      "path": "src/services/context_exchange.py",
+      "sha256": "b97b292f050c6f60abcbd297087ddcfbeb5f400f0cbf697af49be1ffe19263a5"
+    },
+    {
+      "path": "src/services/personal_os.py",
+      "sha256": "f1b78908e7797f6f91f78ad4d65cc3bb5f5f4dfd067861cf435af8541a838c0a"
+    },
+    {
+      "path": "src/services/remote_knowledge_storage.py",
+      "sha256": "b3070bb6749821c3519a4da3008d201a5b9e42e275e1d6fe3e08de99c198bcf6"
+    },
+    {
+      "path": "tests/js/approval-view.test.mjs",
+      "sha256": "a65e34073a8102b223bb46a040a7a6b78c1e2403ff1eb1119ca04228b231d4d4"
+    },
+    {
+      "path": "tests/test_context_exchange.py",
+      "sha256": "42a9f95d363b7e4ebcb54ae1d98300bfbbc0ee6b886d79f96c070c78a860c2f4"
+    },
+    {
+      "path": "tests/test_context_exchange_api.py",
+      "sha256": "a1c46bd1bcaac1ecd5e66cbb4aec9353665e494ea4b35e430d59642d6b11d3ab"
+    },
+    {
+      "path": "tests/test_personal_os.py",
+      "sha256": "c3490c1616c79bcd38533f41d5e4aef36a0ac042f9a80907bb1229805e4f57c2"
+    },
+    {
+      "path": "tests/test_personal_os_runtime.py",
+      "sha256": "b7af4c2aceb83a23e236fa520bd273716e404d43f44ff280666ca3862b9c7302"
+    }
+  ],
+  "excluded_private_documents": [
+    "ACTIVATION_PREPARATION.md",
+    "CONTRACT.md",
+    "EVIDENCE.md",
+    "PRODUCTION_ACTIVATION.md",
+    "PRODUCTION_SCOPE_PROPOSAL.md",
+    "activation-manifest.json",
+    "bootstrap-result.json",
+    "catalog.json",
+    "chatgpt-qualification-result.json",
+    "connection-profile.json",
+    "manual-chatgpt-block-result.json",
+    "manual-chatgpt-stage-result.json",
+    "metadata-update-result.json",
+    "production-activation-result.json",
+    "production-preparation.json",
+    "proposed-connection-note.md",
+    "provisioning-plan.json",
+    "provisioning-tools.json",
+    "ui-qualification-result.json"
+  ],
+  "review": "Per-file source/diff, tests and artifact review; no production payload/config committed",
+  "test_python": 96,
+  "test_js": 11,
+  "live_business_calls": 0
+}

@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "PersonalOSSource": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Version",
+          "type": "string"
+        },
+        "read_at": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Read At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "read_at"
+      ],
+      "title": "PersonalOSSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "personal_os.t11.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "request_id": {
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/PersonalOSSource"
+    },
+    "deliverable": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Deliverable",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "acceptance": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Acceptance",
+      "type": "array"
+    },
+    "assumptions": {
+      "maxLength": 4000,
+      "title": "Assumptions",
+      "type": "string"
+    },
+    "latest_boss_input_applied": {
+      "maxLength": 2000,
+      "title": "Latest Boss Input Applied",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "DELIVERED",
+        "PARTIAL",
+        "BLOCKED"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "document_state": {
+      "const": "WORKING_PROPOSAL",
+      "title": "Document State",
+      "type": "string"
+    },
+    "update_state": {
+      "const": "PREPARED",
+      "title": "Update State",
+      "type": "string"
+    },
+    "target_note": {
+      "maxLength": 240,
+      "minLength": 1,
+      "title": "Target Note",
+      "type": "string"
+    },
+    "section": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Section",
+      "type": "string"
+    },
+    "replacement": {
+      "maxLength": 32000,
+      "title": "Replacement",
+      "type": "string"
+    },
+    "next_action": {
+      "maxLength": 2000,
+      "title": "Next Action",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "request_id",
+    "source",
+    "deliverable",
+    "evidence",
+    "acceptance",
+    "assumptions",
+    "latest_boss_input_applied",
+    "outcome",
+    "document_state",
+    "update_state",
+    "target_note",
+    "section",
+    "replacement",
+    "next_action"
+  ],
+  "title": "WorkResultV1",
+  "type": "object"
+}

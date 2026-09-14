@@ -31,3 +31,25 @@ venv/
 .mypy_cache/
 .pyright/
 .DS_Store
+
+# Private Personal OS installation bindings and historical working papers.
+/docs/personal-os/ACTIVATION_PREPARATION.md
+/docs/personal-os/CONTRACT.md
+/docs/personal-os/EVIDENCE.md
+/docs/personal-os/PRODUCTION_ACTIVATION.md
+/docs/personal-os/PRODUCTION_SCOPE_PROPOSAL.md
+/docs/personal-os/activation-manifest.json
+/docs/personal-os/bootstrap-result.json
+/docs/personal-os/catalog.json
+/docs/personal-os/chatgpt-qualification-result.json
+/docs/personal-os/connection-profile.json
+/docs/personal-os/manual-chatgpt-block-result.json
+/docs/personal-os/manual-chatgpt-stage-result.json
+/docs/personal-os/metadata-update-result.json
+/docs/personal-os/production-activation-result.json
+/docs/personal-os/production-preparation.json
+/docs/personal-os/proposed-connection-note.md
+/docs/personal-os/provisioning-plan.json
+/docs/personal-os/provisioning-tools.json
+/docs/personal-os/ui-qualification-result.json
+*.posbackup

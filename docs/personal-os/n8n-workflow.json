@@ -1,0 +1,76 @@
+{
+  "active": false,
+  "connections": {
+    "secretary_stage_personal_os_work_result": {
+      "ai_tool": [
+        [
+          {
+            "index": 0,
+            "node": "Personal OS T11 MCP",
+            "type": "ai_tool"
+          }
+        ]
+      ]
+    }
+  },
+  "id": "personal-os-work-result-mcp",
+  "meta": {
+    "activation_requires_separate_approval": true,
+    "credential_values_in_definition": false,
+    "phase": "personal-os-v1",
+    "tool_scope": "personal_os_result"
+  },
+  "name": "Personal OS - Ordinary T11 (inactive)",
+  "nodes": [
+    {
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PHASE27_MCP_INBOUND_CREDENTIAL_ID",
+          "name": "Phase 27 MCP Inbound Auth"
+        }
+      },
+      "id": "personal-os-mcp-trigger",
+      "name": "Personal OS T11 MCP",
+      "parameters": {
+        "authentication": "headerAuth",
+        "instructions": "Receive one T11 proposal; no approval, note read, specialist, retry or fallback.",
+        "path": "personal-os-work-result"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "webhookId": "00000000-0000-4000-8000-000000003600"
+    },
+    {
+      "id": "tool-secretary_stage_personal_os_work_result",
+      "name": "secretary_stage_personal_os_work_result",
+      "parameters": {
+        "description": "Stage one exact preview; never approve or retry automatically.",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"payload\":{\"additionalProperties\":false,\"properties\":{\"schema_version\":{\"const\":\"personal_os.t11.v1\",\"title\":\"Schema Version\",\"type\":\"string\"},\"request_id\":{\"pattern\":\"^[0-9a-f]{32}$\",\"title\":\"Request Id\",\"type\":\"string\"},\"source\":{\"$ref\":\"#/$defs/PersonalOSSource\"},\"deliverable\":{\"maxLength\":4000,\"minLength\":1,\"title\":\"Deliverable\",\"type\":\"string\"},\"evidence\":{\"items\":{\"type\":\"string\"},\"maxItems\":30,\"minItems\":1,\"title\":\"Evidence\",\"type\":\"array\"},\"acceptance\":{\"items\":{\"type\":\"string\"},\"maxItems\":30,\"minItems\":1,\"title\":\"Acceptance\",\"type\":\"array\"},\"assumptions\":{\"maxLength\":4000,\"title\":\"Assumptions\",\"type\":\"string\"},\"latest_boss_input_applied\":{\"maxLength\":2000,\"title\":\"Latest Boss Input Applied\",\"type\":\"string\"},\"outcome\":{\"enum\":[\"DELIVERED\",\"PARTIAL\",\"BLOCKED\"],\"title\":\"Outcome\",\"type\":\"string\"},\"document_state\":{\"const\":\"WORKING_PROPOSAL\",\"title\":\"Document State\",\"type\":\"string\"},\"update_state\":{\"const\":\"PREPARED\",\"title\":\"Update State\",\"type\":\"string\"},\"target_note\":{\"maxLength\":240,\"minLength\":1,\"title\":\"Target Note\",\"type\":\"string\"},\"section\":{\"maxLength\":200,\"minLength\":1,\"title\":\"Section\",\"type\":\"string\"},\"replacement\":{\"maxLength\":32000,\"title\":\"Replacement\",\"type\":\"string\"},\"next_action\":{\"maxLength\":2000,\"title\":\"Next Action\",\"type\":\"string\"}},\"required\":[\"schema_version\",\"request_id\",\"source\",\"deliverable\",\"evidence\",\"acceptance\",\"assumptions\",\"latest_boss_input_applied\",\"outcome\",\"document_state\",\"update_state\",\"target_note\",\"section\",\"replacement\",\"next_action\"],\"title\":\"WorkResultV1\",\"type\":\"object\"}},\"required\":[\"payload\"],\"additionalProperties\":false,\"$defs\":{\"PersonalOSSource\":{\"additionalProperties\":false,\"properties\":{\"source_id\":{\"maxLength\":240,\"minLength\":1,\"title\":\"Source Id\",\"type\":\"string\"},\"version\":{\"pattern\":\"^[0-9a-f]{64}$\",\"title\":\"Version\",\"type\":\"string\"},\"read_at\":{\"maxLength\":64,\"minLength\":1,\"title\":\"Read At\",\"type\":\"string\"}},\"required\":[\"source_id\",\"version\",\"read_at\"],\"title\":\"PersonalOSSource\",\"type\":\"object\"}}}",
+        "name": "secretary_stage_personal_os_work_result",
+        "schemaType": "manual",
+        "source": "parameter",
+        "specifyInputSchema": true,
+        "workflowJson": "{\"nodes\":[{\"parameters\":{\"inputSource\":\"passthrough\"},\"id\":\"trigger-secretary_stage_personal_os_work_result\",\"name\":\"Tool Input\",\"type\":\"n8n-nodes-base.executeWorkflowTrigger\",\"typeVersion\":1.1,\"position\":[0,0]},{\"parameters\":{\"url\":\"=http://127.0.0.1:8766/secretary/personal-os/work-results\",\"authentication\":\"genericCredentialType\",\"genericAuthType\":\"httpHeaderAuth\",\"options\":{\"timeout\":5000,\"redirect\":{\"redirect\":{\"followRedirects\":false}},\"response\":{\"response\":{\"neverError\":false,\"responseFormat\":\"json\"}}},\"method\":\"POST\",\"sendBody\":true,\"contentType\":\"json\",\"sendQuery\":false,\"specifyBody\":\"json\",\"jsonBody\":\"={{ $json.query.payload }}\"},\"id\":\"http-secretary_stage_personal_os_work_result\",\"name\":\"Assistant API\",\"type\":\"n8n-nodes-base.httpRequest\",\"typeVersion\":4.2,\"position\":[260,0],\"credentials\":{\"httpHeaderAuth\":{\"id\":\"PHASE27_ASSISTANT_API_CREDENTIAL_ID\",\"name\":\"Phase 27 Assistant API Key\"}}}],\"connections\":{\"Tool Input\":{\"main\":[[{\"node\":\"Assistant API\",\"type\":\"main\",\"index\":0}]]}},\"settings\":{\"executionOrder\":\"v1\"}}"
+      },
+      "position": [
+        300,
+        -500
+      ],
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.3
+    }
+  ],
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 10,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false
+  },
+  "versionId": "00000000-0000-4000-8000-000000000360"
+}

@@ -201,13 +201,6 @@ def test_classified_project_and_single_public_note_use_canonical_backend_classes
                 "caller_data_class": "personal",
             },
         )
-        project_proposal = project.json()
-        assert ProjectService(app.state.store).change_data_class(project_id, "personal")
-        stale_project_package = client.post(
-            f"/approvals/{project_proposal['pending_approval']['id']}/approve",
-            headers={**HEADERS, "X-Session-ID": project_proposal["session_id"]},
-            json={"always_allow": False},
-        )
         note = client.post(
             "/secretary/context-packages/preview",
             headers=HEADERS,
@@ -235,17 +228,8 @@ def test_classified_project_and_single_public_note_use_canonical_backend_classes
             },
         )
 
-    assert project.status_code == 200
-    project_fields = {
-        item["label"]: item["value"]
-        for item in project.json()["pending_approval"]["presentation"]["fields"]
-    }
-    assert project_fields["Phân loại backend"] == "company"
-    assert project_fields["Nhãn caller (chỉ tham khảo)"] == "personal"
-    assert stale_project_package.status_code == 409
-    assert stale_project_package.json()["detail"]["error_code"] == (
-        "context_classification_changed"
-    )
+    assert project.status_code == 403
+    assert project.json()["detail"]["error_code"] == "context_company_egress_denied"
     assert note.status_code == 200
     note_fields = {
         item["label"]: item["value"]

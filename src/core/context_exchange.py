@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Mapping
+from typing import Literal, Mapping
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ContextDataClass(StrEnum):
@@ -91,7 +93,7 @@ def canonical_context_classification(
 def context_egress_decision(classification: object) -> ContextEgressDecision:
     if not isinstance(classification, ContextDataClass):
         raise ContextContractError("context_classification_invalid")
-    if classification is ContextDataClass.LOCAL_ONLY:
+    if classification in {ContextDataClass.LOCAL_ONLY, ContextDataClass.COMPANY}:
         return ContextEgressDecision.DENIED
     return ContextEgressDecision.APPROVAL_REQUIRED
 
@@ -120,3 +122,50 @@ __all__ = [
     "parse_context_source_id",
     "validate_requested_fields",
 ]
+
+
+# Local document exchange, independent of specialist execution.
+class PersonalOSModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+
+class PersonalOSSource(PersonalOSModel):
+    source_id: str = Field(min_length=1, max_length=240)
+    version: str = Field(pattern=r"^[0-9a-f]{64}$")
+    read_at: str = Field(min_length=1, max_length=64)
+
+
+class WorkContextV1(PersonalOSModel):
+    schema_version: Literal["personal_os.t08.v1"] = "personal_os.t08.v1"
+    source: PersonalOSSource
+    source_content: str = Field(max_length=131072)
+    outcome: str = Field(min_length=1, max_length=2000)
+    use: str = Field(min_length=1, max_length=1000)
+    scope: str = Field(min_length=1, max_length=2000)
+    acceptance: list[str] = Field(min_length=1, max_length=30)
+    latest_boss_input: str = Field(min_length=1, max_length=2000)
+    authoritative_inputs: list[PersonalOSSource] = Field(min_length=1, max_length=20)
+    confirmed_baseline: str = Field(max_length=4000)
+    expected_output: str = Field(min_length=1, max_length=2000)
+    assumptions: str = Field(max_length=4000)
+    decision_points: str = Field(max_length=2000)
+    source_permission: Literal["LOCAL_ONLY_NO_EGRESS"] = "LOCAL_ONLY_NO_EGRESS"
+    required_handoff: Literal["T11_OBSIDIAN_PROPOSAL"] = "T11_OBSIDIAN_PROPOSAL"
+
+
+class WorkResultV1(PersonalOSModel):
+    schema_version: Literal["personal_os.t11.v1"]
+    request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    source: PersonalOSSource
+    deliverable: str = Field(min_length=1, max_length=4000)
+    evidence: list[str] = Field(min_length=1, max_length=30)
+    acceptance: list[str] = Field(min_length=1, max_length=30)
+    assumptions: str = Field(max_length=4000)
+    latest_boss_input_applied: str = Field(max_length=2000)
+    outcome: Literal["DELIVERED", "PARTIAL", "BLOCKED"]
+    document_state: Literal["WORKING_PROPOSAL"]
+    update_state: Literal["PREPARED"]
+    target_note: str = Field(min_length=1, max_length=240)
+    section: str = Field(min_length=1, max_length=200)
+    replacement: str = Field(max_length=32000)
+    next_action: str = Field(max_length=2000)

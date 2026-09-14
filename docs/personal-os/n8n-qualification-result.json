@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "actual_n8n_engine": true,
+  "chatgpt_included": false,
+  "tunnel_included": false,
+  "real_note_writes": 0,
+  "model_requests": 0,
+  "stage_attempts": 1,
+  "approve_attempts": 1,
+  "duplicate_stage_attempts": 1,
+  "duplicate_approve_attempts": 1,
+  "restore_verified": true,
+  "backup_sha256": "f981f135d5251305f017a1c87012d77b76565e19ae4b725181aaa578887246b2",
+  "bound_workflow_sha256": "9f658e21ec8c1157083866d22815b2d7f7087aee71aedead0c18950b6710ab81",
+  "exact_readback": true,
+  "duplicate_stage_denied": true,
+  "duplicate_approve_denied": true,
+  "before_sha256": "41f0fd21bf8b9aa8472c347dcbeb262b26c745a6c5a922ae9e0d20c04baecb4a",
+  "after_sha256": "edf198b9c3be827018ae32b7f08696afbf672143ef4bcffa7d9da812bff0130d",
+  "owned_processes_stopped": true,
+  "duplicate_stage_http409_verified": true
+}

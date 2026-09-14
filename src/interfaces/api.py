@@ -48,7 +48,11 @@ from src.integrations.orchestrator_cloud import (
 from src.interfaces.activity_history_api import create_activity_history_router
 from src.interfaces.ask_my_knowledge_api import create_ask_my_knowledge_router
 from src.interfaces.cloud_handoff_api import create_cloud_handoff_router
-from src.interfaces.context_exchange_api import create_context_exchange_router
+from src.interfaces.context_exchange_api import (
+    create_context_exchange_router,
+    create_personal_os_result_router,
+)
+from src.services.personal_os import PersonalOSService
 from src.interfaces.knowledge_search_api import create_knowledge_search_router
 from src.interfaces.inbox_api import create_inbox_router
 from src.interfaces.mentor_project_execution_api import (
@@ -117,7 +121,7 @@ from src.services.daily_secretary_automation import (
     LocalNotificationSink,
 )
 from src.services.secretary_automation_receipts import SecretaryAutomationReceiptStore
-from src.services.secretary_proposals import SecretaryProposalService
+from src.services.secretary_proposals import SecretaryProposal, SecretaryProposalService
 from src.integrations.macos_notification import load_daily_secretary_notification_sink
 from src.services.context_exchange import (
     CanonicalContextSourceResolver,
@@ -367,6 +371,7 @@ def create_app(
     ask_my_knowledge_service: AskMyKnowledgeService | None = None,
     inbox_service: InboxService | None = None,
     context_source_resolver: ContextSourceResolver | None = None,
+    personal_os_service: PersonalOSService | None = None,
     secretary_automation_service: DailySecretaryAutomationService | None = None,
     secretary_notification_sink: LocalNotificationSink | None = None,
 ) -> FastAPI:
@@ -422,6 +427,7 @@ def create_app(
             NotesService(store, _settings.notes_dir),
             VaultHealthScanner(store, _settings.notes_dir),
             get_specialist_execution,
+            personal_os=personal_os_service,
         )
         app.state.secretary_read_service = SecretaryReadService(
             store,
@@ -553,7 +559,9 @@ def create_app(
         StaticFiles(directory=STATIC_DIR, html=False, follow_symlink=False),
         name="static",
     )
-    access_route_matrix = build_route_matrix(STATIC_DIR)
+    access_route_matrix = build_route_matrix(
+        STATIC_DIR, personal_os_enabled=personal_os_service is not None
+    )
 
     @app.middleware("http")
     async def trace_http_request(request: Request, call_next):
@@ -881,8 +889,22 @@ def create_app(
             ContextExchangeService | None,
             getattr(app.state, "context_exchange_service", None),
         )
-        return (() if service is None else service.list_pending()) + (
-            () if context is None else context.list_pending()
+        knowledge = cast(
+            RemoteKnowledgeStorageService | None,
+            getattr(app.state, "remote_knowledge_storage_service", None),
+        )
+        personal_os_pending = (
+            ()
+            if knowledge is None
+            else tuple(
+                SecretaryProposal(session_id, pending)
+                for session_id, pending in knowledge.list_pending_personal_os()
+            )
+        )
+        return (
+            (() if service is None else service.list_pending())
+            + (() if context is None else context.list_pending())
+            + personal_os_pending
         )
 
     def current_remote_todo_write_service() -> RemoteTodoWriteService:
@@ -1909,6 +1931,14 @@ def create_app(
             verify_access=verify_approval_access,
         )
     )
+    if personal_os_service is not None:
+        app.include_router(
+            create_personal_os_result_router(
+                get_writer=current_remote_knowledge_storage_service,
+                verify_access=verify_secretary_access,
+            )
+        )
+
     app.include_router(
         create_context_exchange_router(
             get_service=current_context_exchange_service,
