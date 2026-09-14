@@ -1,0 +1,86 @@
+{
+  "schema_version": "personal_os.activation_request.v1",
+  "approved": false,
+  "scope": "Dedicated Personal OS runtime 8766/5686/8782 only; existing one-note rule unchanged",
+  "checkpoint_a": "d017149",
+  "code_manifest": "handover-bcd-manifest.json",
+  "stage_1": {
+    "purpose": "Load reviewed local T08 endpoints/CLI support and operational guards",
+    "preconditions": [
+      "Fresh PID/start/command ownership inspection; never use a historical PID",
+      "No pending or claimed receipt; exclusive selected-note writer window",
+      "No other deployment changes since reviewed manifest",
+      "Current workflow/app/tunnel binding unchanged"
+    ],
+    "backup": {
+      "command": "PYTHONPATH=. .venv/bin/python scripts/personal_os_runtime.py backup --approve-backup --output data/personal-os/backups/handover-preactivation.posbackup",
+      "count_max": 1,
+      "new_archive_only": true,
+      "includes": [
+        "selected note",
+        "journal-owned before/pending siblings",
+        "consistent current receipt journal",
+        "original selected-note binding",
+        "n8n workflow credential references"
+      ],
+      "keychain_accounts": [
+        "backup"
+      ],
+      "verify": "decrypt and temporary clone readback; journal union denies replay"
+    },
+    "lifecycle": {
+      "stop_max": 1,
+      "start_max": 1,
+      "stop_command": "PYTHONPATH=. .venv/bin/python scripts/personal_os_runtime.py stop --approve-lifecycle --expected-owner-stamp <fresh approved process stamp>",
+      "start_command": "PYTHONPATH=. .venv/bin/python scripts/personal_os_runtime.py start --approve-lifecycle",
+      "keychain_accounts": [
+        "backup",
+        "api",
+        "n8n-inbound",
+        "n8n-encryption"
+      ],
+      "tunnel_credential": "existing file reference consumed by existing tunnel client; never display"
+    },
+    "checks": {
+      "health_gets_max": 3,
+      "catalog_reads_max": 1,
+      "authenticated_local_gets_max": 1,
+      "business_posts": 0,
+      "note_writes": 0,
+      "model_calls": 0,
+      "chatgpt_prompts": 0
+    },
+    "rollback": "Stop only newly owned supervisor after separate operator decision; preserve current journal/note/recovery files and backup. Prepare reviewed code rollback to A in an isolated checkout; never restore older journal alone. No automatic restore/retry.",
+    "stop_conditions": [
+      "ownership/config/backup/hash mismatch",
+      "pending or claimed request",
+      "readiness failure after one start",
+      "unexpected egress",
+      "retention guard refuses",
+      "uncertain execution"
+    ]
+  },
+  "stage_2_optional": {
+    "purpose": "Login startup after reboot; separate approval, not required to use current T11",
+    "plist_path": "/private/tmp/personal-os-activation-review-20260915/com.troly.local.personal-os.plist",
+    "plist_sha256": "062a7a7a3fc29d28412fb047992b31513cd5c6f1b795a590135da10963d62f07",
+    "install_max": 1,
+    "launchctl_bootstrap_max": 1,
+    "user_login_cycle_max": 1,
+    "keep_alive": false,
+    "run_at_load": true,
+    "business_replay": false,
+    "requires": "Successful stage1, explicit system-install approval and user-controlled logout/login or reboot. Check Keychain availability and owned health; cannot claim qualified from offline plist tests."
+  },
+  "excluded": [
+    ".env access",
+    "production note or business database changes",
+    "production restore/purge/migration",
+    "app/tunnel/workflow mutation",
+    "package install",
+    "external T08 egress",
+    "Redmine/GitLab/Drive automation",
+    "push/tag"
+  ],
+  "data_decision": "Current note remains local_only. Work Local is not offline inference; T08 cannot be sent to ChatGPT Work. This package provides local-human work and synthetic acceptance only; no permission shortcut."
+}

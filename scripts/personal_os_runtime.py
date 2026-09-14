@@ -265,8 +265,15 @@ def supervise() -> None:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
-    status: dict[str, Any] = {"state": "STARTING", "supervisor_pid": os.getpid()}
+    status: dict[str, Any] = {
+        "state": "STARTING",
+        "supervisor_pid": os.getpid(),
+        "owner_stamp": process_stamp(os.getpid()),
+    }
     try:
+        (ROOT / "runtime-state.json").write_bytes(canonical_json(status))
+        if not retention_status(ROOT / "n8n/.n8n/database.sqlite")["intake_allowed"]:
+            raise RuntimeError("n8n_retention_review_required")
         for port in (8766, 5686, 5687, 8782):
             with socket.socket() as check:
                 check.bind(("127.0.0.1", port))
@@ -334,7 +341,12 @@ def supervise() -> None:
         )
         status.update(state="RUNNING", owned_pids=[p.pid for p in processes])
         (ROOT / "runtime-state.json").write_bytes(canonical_json(status))
+        next_retention_check = time.monotonic() + 30
         while not stopping:
+            if time.monotonic() >= next_retention_check:
+                if not retention_status(ROOT / "n8n/.n8n/database.sqlite")["intake_allowed"]:
+                    raise RuntimeError("n8n_retention_review_required")
+                next_retention_check = time.monotonic() + 30
             if any(p.poll() is not None for p in processes):
                 raise RuntimeError("component_exited_no_restart")
             time.sleep(0.5)
@@ -355,19 +367,172 @@ def supervise() -> None:
         (ROOT / "runtime-state.json").write_bytes(canonical_json(status))
 
 
+def process_stamp(pid: int) -> str | None:
+    """Inspect only an owned supervisor candidate; never return raw argv."""
+    if type(pid) is not int or pid <= 1:
+        return None
+    result = subprocess.run(
+        ["/bin/ps", "-p", str(pid), "-o", "lstart=", "-o", "args="],
+        capture_output=True,
+        timeout=3,
+        check=False,
+    )
+    if result.returncode:
+        return None
+    raw = result.stdout.decode().strip()
+    if not raw.endswith(str(Path(__file__).resolve()) + " supervise"):
+        return None
+    return sha256(raw.encode())
+
+
+def retention_status(database: Path) -> dict[str, Any]:
+    """Metadata only. Cap intake; never delete/rewrite n8n engine records."""
+    if not database.is_file() or database.is_symlink():
+        return {"state": "unavailable", "intake_allowed": False}
+    try:
+        with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as db:
+            count, oldest = db.execute(
+                "SELECT count(*), min(COALESCE(startedAt,createdAt)) FROM execution_entity "
+                "WHERE status IN ('new','running','waiting')"
+            ).fetchone()
+            stale = db.execute(
+                "SELECT count(*) FROM execution_entity WHERE status IN ('new','running','waiting') "
+                "AND datetime(COALESCE(startedAt,createdAt)) < datetime('now','-24 hours')"
+            ).fetchone()[0]
+        size = database.stat().st_size + sum(
+            p.stat().st_size
+            for p in (Path(str(database) + "-wal"), Path(str(database) + "-shm"))
+            if p.exists()
+        )
+        allowed = count < 100 and not stale and size < 32 * 1024 * 1024
+        return {
+            "state": "within_intake_limit" if allowed else "review_required",
+            "intake_allowed": allowed,
+            "unfinished_count": count,
+            "unfinished_older_than_24h": stale,
+            "database_bytes": size,
+            "zero_retention": False,
+        }
+    except (sqlite3.Error, OSError):
+        return {"state": "unavailable", "intake_allowed": False}
+
+
+def runtime_status() -> dict[str, Any]:
+    try:
+        state = private_json(ROOT / "runtime-state.json")
+    except (OSError, ValueError):
+        state = {}
+    stamp = process_stamp(state.get("supervisor_pid", 0))
+    health = {}
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for name, url in {
+        "assistant": "http://127.0.0.1:8766/health",
+        "n8n": "http://127.0.0.1:5686/healthz/readiness",
+        "tunnel": "http://127.0.0.1:8782/readyz",
+    }.items():
+        try:
+            with opener.open(url, timeout=2) as response:
+                health[name] = response.status == 200
+        except OSError:
+            health[name] = False
+    return {
+        "recorded_state": state.get("state", "unknown"),
+        "supervisor_present": stamp is not None,
+        "stop_identity_verified": stamp is not None and stamp == state.get("owner_stamp"),
+        "health": health,
+        "online": all(health.values()) and stamp is not None,
+        "retention": retention_status(ROOT / "n8n/.n8n/database.sqlite"),
+        "autostart_installed_by_this_command": False,
+    }
+
+
+def stop_runtime(expected_owner_stamp: str | None = None) -> None:
+    state = private_json(ROOT / "runtime-state.json")
+    pid = state.get("supervisor_pid", 0)
+    stamp = process_stamp(pid)
+    if stamp is None or stamp != (state.get("owner_stamp") or expected_owner_stamp):
+        raise ValueError("runtime_stop_identity_unverified")
+    os.kill(pid, signal.SIGTERM)
+    deadline = time.monotonic() + 30
+    while process_stamp(pid) == stamp and time.monotonic() < deadline:
+        time.sleep(0.2)
+    if process_stamp(pid) == stamp:
+        raise ValueError("runtime_stop_uncertain_no_retry")
+    print(json.dumps({"supervisor_stopped": True, "business_replay": False}))
+
+
+def backup_runtime(output: Path) -> dict[str, Any]:
+    """Explicit operator backup; Keychain use needs separate task authorization."""
+    import tempfile
+
+    configured = service(private_json(ROOT / "config.json"))
+    journal = configured.receipts.snapshot()
+    if any(
+        state in {"prepared", "claimed"} for _, state in configured.receipts.rows(journal).values()
+    ):
+        raise ValueError("backup_requires_resolved_receipts")
+    workflow = json.loads((ROOT / "workflow.json").read_text())
+    # Provisioning exports one workflow as an array.
+    if isinstance(workflow, list):
+        if len(workflow) != 1:
+            raise ValueError("backup_workflow_scope_invalid")
+        workflow = workflow[0]
+    passphrase = keychain_read("backup")
+    archive = configured.recovery_archive(workflow, passphrase)
+    private_write(output, archive)
+    with tempfile.TemporaryDirectory(prefix="personal-os-verify-") as temporary:
+        clone = configured.restore_temporary_clone(
+            output.read_bytes(), passphrase, Path(temporary).resolve() / "clone", journal
+        )
+        target = next(iter(configured.rules))
+        if clone.read(target).source.version != configured.read(target).source.version:
+            raise ValueError("backup_readback_conflict")
+    return {
+        "status": "BACKUP_VERIFIED",
+        "archive_sha256": sha256(archive),
+        "temporary_restore_verified": True,
+        "production_restore": False,
+    }
+
+
 def main() -> None:
     os.umask(0o077)
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "command", choices=["provision", "start", "supervise", "assistant", "n8n", "facade"]
+        "command",
+        choices=[
+            "provision",
+            "backup",
+            "start",
+            "stop",
+            "status",
+            "supervise",
+            "assistant",
+            "n8n",
+            "facade",
+        ],
     )
+    parser.add_argument("--approve-lifecycle", action="store_true")
+    parser.add_argument("--expected-owner-stamp")
+    parser.add_argument("--approve-backup", action="store_true")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.command == "provision":
+    if args.command in {"provision", "start", "stop"} and not args.approve_lifecycle:
+        parser.error("explicit --approve-lifecycle required")
+    if args.command == "backup":
+        if not args.approve_backup or args.output is None:
+            parser.error("backup requires --approve-backup and --output")
+        print(json.dumps(backup_runtime(args.output)))
+    elif args.command == "status":
+        print(json.dumps(runtime_status()))
+    elif args.command == "stop":
+        stop_runtime(args.expected_owner_stamp)
+    elif args.command == "provision":
         provision()
     elif args.command == "start":
         if (ROOT / "runtime-state.json").exists():
             prior = json.loads((ROOT / "runtime-state.json").read_text())
-            if prior["state"] in {"RUNNING", "STARTING"}:
+            if process_stamp(prior.get("supervisor_pid", 0)) is not None:
                 raise SystemExit("runtime_already_started")
         p = subprocess.Popen(
             [sys.executable, __file__, "supervise"],
@@ -379,7 +544,11 @@ def main() -> None:
         )
         print(json.dumps({"supervisor_started": p.pid}))
     elif args.command == "supervise":
-        supervise()
+        import fcntl
+
+        with (ROOT / "supervisor.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            supervise()
     else:
         component(args.command)
 

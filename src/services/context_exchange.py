@@ -18,6 +18,7 @@ from src.core.context_exchange import (
     REQUEST_ID,
     ContextContractError,
     ContextDataClass,
+    WorkContextV1,
     ContextDestination,
     ContextEgressDecision,
     canonical_context_classification,
@@ -31,6 +32,8 @@ from src.memory.store import DataStore
 from src.services.notes import NotesService
 from src.services.projects import ProjectService
 from src.services.todos import TodoService
+from src.services.personal_os import PersonalOSService
+from src.services.remote_knowledge_storage import RemoteKnowledgeStorageService
 
 CONTEXT_PACKAGE_SCHEMA = "assistant_context_package.v1"
 CONTEXT_RECEIPT_SCHEMA = "assistant_context_receipt.v1"
@@ -645,3 +648,93 @@ __all__ = [
     "ContextSourceResolver",
     "ContextSourceSnapshot",
 ]
+
+
+class PersonalOSContextExchange:
+    """Local-only T08 work sessions; no export or model execution authority.
+
+    Explicit composition only. Caller selects an allowed note and supplies work
+    instructions, never source/hash/classification. Restart invalidates sessions.
+    """
+
+    def __init__(
+        self, personal_os: PersonalOSService, writer: RemoteKnowledgeStorageService
+    ) -> None:
+        self._personal_os = personal_os
+        self._writer = writer
+        self._work: dict[str, tuple[float, WorkContextV1, str]] = {}
+        self._lock = RLock()
+
+    def sources(self) -> list[dict[str, str]]:
+        result = []
+        for path, rule in self._personal_os.rules.items():
+            self._personal_os._validate(path)
+            result.append(
+                {"target_note": path, "section": rule.section, "permission": "LOCAL_ONLY_NO_EGRESS"}
+            )
+        return result
+
+    def begin(self, target: str, fields: Mapping[str, Any], *, destination: str) -> dict[str, Any]:
+        if destination != "local_human":
+            raise ContextExchangeError("personal_os_egress_denied", 403)
+        with self._lock:
+            self._work = {k: v for k, v in self._work.items() if monotonic() - v[0] <= _TTL_SECONDS}
+            if len(self._work) >= MAX_CONTEXT_RECORDS:
+                raise ContextExchangeError("personal_os_context_capacity", 409)
+            if set(fields) & {
+                "source",
+                "source_content",
+                "authoritative_inputs",
+                "source_permission",
+                "required_handoff",
+            }:
+                raise ContextExchangeError("personal_os_context_authority_denied", 403)
+            source = self._personal_os.read(target).source
+            package = self._personal_os.context(
+                target, {**fields, "authoritative_inputs": [source]}
+            )
+            identity = uuid.uuid4().hex
+            self._work[identity] = (monotonic(), package, target)
+            return {
+                "work_id": identity,
+                "permission": "LOCAL_ONLY_NO_EGRESS",
+                "context": package.model_dump(),
+            }
+
+    def finish(
+        self, work_id: str, advisory: Mapping[str, Any]
+    ) -> tuple[str, AgentInteractionResult]:
+        from src.core.context_exchange import WorkResultV1
+
+        with self._lock:
+            item = self._work.get(work_id)
+            if item is None or monotonic() - item[0] > _TTL_SECONDS:
+                raise ContextExchangeError("personal_os_context_missing_or_expired", 409)
+            _, package, target = item
+            allowed = {
+                "deliverable",
+                "evidence",
+                "acceptance",
+                "assumptions",
+                "latest_boss_input_applied",
+                "outcome",
+                "replacement",
+                "next_action",
+            }
+            if set(advisory) != allowed:
+                raise ContextExchangeError("personal_os_result_authority_denied", 403)
+            payload = WorkResultV1.model_validate(
+                {
+                    **advisory,
+                    "schema_version": "personal_os.t11.v1",
+                    "request_id": work_id,
+                    "source": package.source,
+                    "target_note": target,
+                    "section": self._personal_os.rules[target].section,
+                    "document_state": "WORKING_PROPOSAL",
+                    "update_state": "PREPARED",
+                }
+            )
+            # Consume before staging: no uncertain operation is retried automatically.
+            self._work.pop(work_id)
+            return self._writer.stage_work_result(payload.model_dump())

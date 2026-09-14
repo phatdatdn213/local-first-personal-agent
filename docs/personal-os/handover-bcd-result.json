@@ -1,0 +1,77 @@
+{
+  "date": "2026-09-15",
+  "status": "OFFLINE_AND_SYNTHETIC_PASSED_ACTIVATION_PENDING",
+  "checkpoint_a": "d017149",
+  "targeted_python": 115,
+  "targeted_final_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q tests/test_personal_os_handover.py tests/test_personal_os.py tests/test_personal_os_runtime.py tests/test_context_exchange.py tests/test_context_exchange_api.py tests/test_mcp_secretary_n8n.py tests/test_phase27_n8n_workflow.py",
+  "full_python": 1726,
+  "full_seconds": 33.15,
+  "warnings": [
+    "existing Starlette/httpx deprecation"
+  ],
+  "javascript_approval": 17,
+  "installed_n8n_method_tests": 1,
+  "n8n_version": "2.37.7",
+  "n8n_probe_command": "node --test tests/js/personal-os-n8n-retention.test.cjs",
+  "n8n_probe_scope": "actual ExecutionPersistence.create with synthetic in-memory sink, no service or database",
+  "fresh_readonly_observation": {
+    "note_matches_prior_applied_terminal": true,
+    "receipt_applied": true,
+    "assistant_health": true,
+    "n8n_health": true,
+    "tunnel_ready": true,
+    "supervisor_present": true,
+    "legacy_stop_stamp_missing": true,
+    "n8n_execution_rows": 0,
+    "n8n_payload_rows": 0,
+    "n8n_database_bytes": 5688896,
+    "workflow_found": true,
+    "workflow_active": true,
+    "workflow_nodes_match_private_export": false,
+    "workflow_connections_match_private_export": true,
+    "workflow_semantic_binding_matches": true,
+    "workflow_only_drift": "MCP inbound credential display name; credential ID, node parameters and connections unchanged"
+  },
+  "synthetic_checks": [
+    "source selection and T08 source/version constructed by code",
+    "CLI without manual JSON/hash",
+    "loopback/auth/remote profile and egress denial",
+    "injection and caller authority denial",
+    "stale source and restart context invalidation",
+    "duplicate stage/approve denial",
+    "whole section exact diff and readback",
+    "partial failure needs_review",
+    "encrypted recovery including before files and workflow",
+    "old snapshot plus current journal prevents consumed replay",
+    "corrupt path and conflicting journal denied",
+    "lifecycle approval flag and stale PID denial",
+    "secret-free launch plan with KeepAlive false"
+  ],
+  "mutations": {
+    "production_note": 0,
+    "production_database": 0,
+    "production_lifecycle": 0,
+    "production_config_or_app": 0,
+    "secret_or_env_reads": 0,
+    "model_calls": 0,
+    "chatgpt_prompts": 0,
+    "external_business_sends": 0,
+    "package_installs": 0,
+    "pushes": 0,
+    "tags": 0
+  },
+  "cleanup": "Temporary pytest/restore clones automatically cleaned. Prepared review plist intentionally retained in /private/tmp. No runtime data cleanup. No live service started. Offline stdio discovery child exited normally.",
+  "open_issues": [
+    "New code not loaded into current runtime",
+    "Login/reboot not qualified",
+    "Retention threshold is a sampled intake guard, not guaranteed deletion",
+    "Real T08 ChatGPT Work forbidden by current local_only binding; local-human path only",
+    "New CLI physical production use unverified"
+  ],
+  "deviations": [
+    "Initial static scan matched an existing secret-denial regex; artifacts then checked separately",
+    "Initial Mypy annotations and unused test imports corrected",
+    "Initial read-only status probe denied by sandbox; authorized read-only retry succeeded",
+    "No repeat of Phase35 gates or new real-note tests"
+  ]
+}

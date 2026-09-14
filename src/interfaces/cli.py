@@ -1202,5 +1202,106 @@ def revoke_grant(tool_name: str, scope: str) -> None:
         console.print("[yellow]Không tìm thấy grant phù hợp.[/yellow]")
 
 
+@app.command("personal-os-work")
+def personal_os_work(port: int = 8766) -> None:
+    """Chọn nguồn T08 local, nhập kết quả và tạo T11 chờ duyệt. Không gọi model."""
+    import httpx
+
+    if not 1 <= port <= 65535:
+        raise typer.BadParameter("Cổng không hợp lệ")
+    key = typer.prompt("Mã kết nối runtime Personal OS", hide_input=True)
+    console.print("T08 chỉ dùng trên máy. Không dán nội dung nguồn vào ChatGPT/Work Local/Cloud.")
+
+    def lines(label: str) -> str:
+        console.print(label + " (kết thúc bằng một dòng chỉ có dấu .)", markup=False)
+        values: list[str] = []
+        while True:
+            line = typer.prompt("", prompt_suffix="", default="", show_default=False)
+            if line == ".":
+                return "\n".join(values)
+            values.append(line)
+            if sum(len(x) + 1 for x in values) > 32000:
+                raise ValueError("input_too_large")
+
+    try:
+        with httpx.Client(
+            base_url=f"http://127.0.0.1:{port}",
+            headers={"X-API-Key": key},
+            trust_env=False,
+            follow_redirects=False,
+            timeout=10,
+        ) as client:
+
+            def call(method: str, path: str, body: object = None) -> object:
+                response = client.request(method, path, json=body)
+                if response.status_code != 200:
+                    raise ValueError("request_rejected")
+                return response.json()
+
+            sources = cast(list[dict[str, str]], call("GET", "/personal-os/local/sources"))
+            for i, source in enumerate(sources, 1):
+                console.print(f"{i}. {source['target_note']} — {source['section']}", markup=False)
+            choice = int(typer.prompt("Chọn nguồn", type=int))
+            if not 1 <= choice <= len(sources):
+                raise ValueError("source_invalid")
+            selected = sources[choice - 1]
+            purpose = typer.prompt("Mục tiêu công việc")
+            acceptance = typer.prompt("Tiêu chí nghiệm thu")
+            latest = typer.prompt("Chỉ đạo mới nhất")
+            package = cast(
+                dict[str, object],
+                call(
+                    "POST",
+                    "/personal-os/local/work",
+                    {
+                        "target_note": selected["target_note"],
+                        "destination": "local_human",
+                        "fields": {
+                            "outcome": purpose,
+                            "use": "Người dùng thực hiện trên máy",
+                            "scope": selected["section"],
+                            "acceptance": [acceptance],
+                            "latest_boss_input": latest,
+                            "confirmed_baseline": "Nguồn vừa đọc",
+                            "expected_output": "Đề xuất T11",
+                            "assumptions": "",
+                            "decision_points": "Duyệt diff riêng trên dashboard",
+                        },
+                    },
+                ),
+            )
+            console.print(
+                json.dumps(package["context"], ensure_ascii=False, indent=2), markup=False
+            )
+            # This is human work, not an implicit call to any local/cloud model.
+            deliverable = typer.prompt("Kết quả công việc")
+            evidence = typer.prompt("Bằng chứng")
+            outcome = typer.prompt("Outcome: DELIVERED/PARTIAL/BLOCKED", default="PARTIAL")
+            replacement = lines("Nội dung thay thế toàn section")
+            if not typer.confirm("Tạo đề xuất chờ duyệt (chưa ghi note)?", default=False):
+                return
+            result = call(
+                "POST",
+                f"/personal-os/local/work/{package['work_id']}/result",
+                {
+                    "advisory": {
+                        "deliverable": deliverable,
+                        "evidence": [evidence],
+                        "acceptance": [acceptance],
+                        "assumptions": "Do người dùng cung cấp",
+                        "latest_boss_input_applied": latest,
+                        "outcome": outcome,
+                        "replacement": replacement,
+                        "next_action": "Xem diff và duyệt",
+                    }
+                },
+            )
+            console.print(json.dumps(result, ensure_ascii=False), markup=False)
+            console.print(f"Mở http://127.0.0.1:{port}/dashboard → Cần quyết định. Chưa ghi note.")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        console.print("Không thể hoàn tất: kiểm tra kết nối/nguồn/context. Không gửi lại tự động.")
+        raise typer.Exit(1) from None
+
+
 if __name__ == "__main__":
     app()

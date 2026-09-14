@@ -198,3 +198,34 @@ def write_morning_briefing_launch_agent(
         not_before=not_before,
     )
     return _write_launch_agent(output, config)
+
+
+def build_personal_os_launch_agent(
+    *, python_executable: Path, project_dir: Path
+) -> dict[str, object]:
+    """Prepare only; caller must separately approve installation and lifecycle.
+
+    Foreground supervisor is owned by launchd. KeepAlive=false prevents crash
+    restart/replay; RunAtLoad runs at login, not before the user/keychain login.
+    """
+    project = project_dir.expanduser().resolve()
+    return {
+        "Label": "com.troly.local.personal-os",
+        "ProgramArguments": [
+            str(python_executable.expanduser().absolute()),
+            str(project / "scripts/personal_os_runtime.py"),
+            "supervise",
+        ],
+        "WorkingDirectory": str(project),
+        "EnvironmentVariables": {
+            "PYTHONPATH": str(project),
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PATH": "/usr/bin:/bin",
+        },
+        "LimitLoadToSessionType": "Aqua",
+        "ProcessType": "Background",
+        "RunAtLoad": True,
+        "KeepAlive": False,
+        "ThrottleInterval": 30,
+        "Umask": 0o077,
+    }

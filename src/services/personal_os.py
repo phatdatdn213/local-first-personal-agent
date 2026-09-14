@@ -291,3 +291,153 @@ class PersonalOSService:
         except (OSError, ValueError, sqlite3.Error):
             # A claimed receipt projects needs_review, including journal completion failure.
             raise PersonalOSError("personal_os_apply_needs_review") from None
+
+    def recovery_archive(self, workflow: Mapping[str, Any], passphrase: str) -> bytes:
+        """One-note backup under an operator-provided single-writer window.
+
+        Includes recovery siblings and consistent journal, not credentials or
+        raw n8n execution history. Never restores the running service.
+        """
+        import base64
+        from src.services.backup_archive import canonical_json, encrypt
+
+        if len(self.rules) != 1:
+            raise PersonalOSError("personal_os_backup_scope_invalid")
+        target = next(iter(self.rules))
+        journal = self.receipts.snapshot()
+        rows = self.receipts.rows(journal)
+        snapshot = self.read(target)
+        files = {target: base64.b64encode(snapshot.content.encode()).decode()}
+        with self._parent(target) as (fd, _):
+            for name in os.listdir(fd):
+                match = re.fullmatch(r"\.personal-os-([0-9a-f]{32})\.(before|pending)", name)
+                if match:
+                    if match[1] not in rows:
+                        raise PersonalOSError("personal_os_recovery_orphan")
+                    path = str(PurePosixPath(target).parent / name)
+                    files[path] = base64.b64encode(self._read(fd, name)).decode()
+        if (
+            self.read(target).source.version != snapshot.source.version
+            or self.receipts.rows(self.receipts.snapshot()) != rows
+        ):
+            raise PersonalOSError("personal_os_backup_conflict")
+        rule = self.rules[target]
+        payload = {
+            "schema_version": "personal_os.recovery.v1",
+            "original_root": str(self.root),
+            "vault_id": self.vault_id,
+            "target": target,
+            "section": rule.section,
+            "classification": rule.classification,
+            "files": files,
+            "journal": base64.b64encode(journal).decode(),
+            "workflow": dict(workflow),
+        }
+        return encrypt(canonical_json(payload), passphrase)
+
+    @staticmethod
+    def restore_temporary_clone(
+        archive: bytes, passphrase: str, destination: Path, current_journal: bytes
+    ) -> "PersonalOSService":
+        """Restore only into a new OS-temporary clone, retaining consumed IDs.
+
+        No production restore API; operator recovery still needs independent
+        approval, rollback snapshot and single-writer verification.
+        """
+        import base64
+        import tempfile
+        from src.services.backup_archive import canonical_json, decrypt, strict_json
+
+        allowed_roots = (Path(tempfile.gettempdir()).resolve(), Path("/private/tmp"))
+        parent = destination.parent.resolve(strict=True)
+        if (
+            destination.exists()
+            or destination.is_symlink()
+            or destination != parent / destination.name
+            or not any(parent == r or r in parent.parents for r in allowed_roots)
+        ):
+            raise PersonalOSError("personal_os_restore_requires_new_temporary_clone")
+        payload = strict_json(decrypt(archive, passphrase))
+        if (
+            not isinstance(payload, dict)
+            or set(payload)
+            != {
+                "schema_version",
+                "original_root",
+                "vault_id",
+                "target",
+                "section",
+                "classification",
+                "files",
+                "journal",
+                "workflow",
+            }
+            or payload["schema_version"] != "personal_os.recovery.v1"
+        ):
+            raise PersonalOSError("personal_os_archive_invalid")
+        target = payload["target"]
+        target_parts = PurePosixPath(target).parts
+        if (
+            not target_parts
+            or target != "/".join(target_parts)
+            or target.startswith("/")
+            or any(x.startswith(".") for x in target_parts)
+            or not target.endswith(".md")
+        ):
+            raise PersonalOSError("personal_os_archive_invalid")
+        merged = PersonalOSReceiptRepository.recovery_image(
+            base64.b64decode(payload["journal"], validate=True), current_journal
+        )
+        rows = PersonalOSReceiptRepository.rows(merged)
+        decoded = {}
+        if target not in payload["files"] or len(payload["files"]) > 2049:
+            raise PersonalOSError("personal_os_archive_invalid")
+        for name, encoded in payload["files"].items():
+            path = PurePosixPath(name)
+            match = re.fullmatch(r"\.personal-os-([0-9a-f]{32})\.(before|pending)", path.name)
+            if name != target and not (
+                match
+                and match[1] in rows
+                and path.parent == PurePosixPath(target).parent
+                and name == str(path)
+            ):
+                raise PersonalOSError("personal_os_archive_invalid")
+            raw = base64.b64decode(encoded, validate=True)
+            if len(raw) > _LIMIT:
+                raise PersonalOSError("personal_os_archive_invalid")
+            raw.decode("utf-8")
+            decoded[name] = raw
+        destination.mkdir(mode=0o700)
+        for name, data in decoded.items():
+            p = destination / "vault" / name
+            p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with p.open("xb") as f:
+                os.chmod(p, 0o600)
+                f.write(data)
+        for name, data in {
+            "receipts.sqlite": merged,
+            "workflow.json": canonical_json(payload["workflow"]),
+            "original-binding.json": canonical_json(
+                {
+                    "vault_root": payload["original_root"],
+                    "vault_id": payload["vault_id"],
+                    "rule": {
+                        "path": target,
+                        "section": payload["section"],
+                        "classification": payload["classification"],
+                    },
+                }
+            ),
+        }.items():
+            with (destination / name).open("xb") as f:
+                os.chmod(destination / name, 0o600)
+                f.write(data)
+        clone = PersonalOSService(
+            destination / "vault",
+            payload["vault_id"],
+            {target: PersonalOSNoteRule(payload["section"], payload["classification"])},
+            PersonalOSReceiptRepository(destination / "receipts.sqlite"),
+        )
+        if clone.read(target).content.encode() != decoded[target]:
+            raise PersonalOSError("personal_os_restore_readback_failed")
+        return clone

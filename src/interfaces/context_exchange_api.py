@@ -5,11 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.core.context_exchange import ContextDataClass, ContextDestination
-from src.services.context_exchange import ContextExchangeError, ContextExchangeService
+from src.services.context_exchange import (
+    ContextExchangeError,
+    ContextExchangeService,
+    PersonalOSContextExchange,
+)
 from src.services.remote_knowledge_storage import RemoteKnowledgeStorageService
 
 
@@ -113,6 +117,90 @@ def create_personal_os_result_router(
 
         try:
             session, result = get_writer().stage_work_result(body)
+        except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError):
+            raise HTTPException(409, detail={"error_code": "personal_os_result_rejected"}) from None
+        return {
+            "state": "PREPARED",
+            "session_id": session,
+            "action_id": str(result.pending_approvals[0]["id"]),
+        }
+
+    return router
+
+
+class PersonalOSBeginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    target_note: str = Field(min_length=1, max_length=240)
+    fields: dict[str, Any]
+    destination: str = "local_human"
+
+
+class PersonalOSFinishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    advisory: dict[str, Any]
+
+
+def create_personal_os_local_router(
+    *, get_exchange: Callable[[], PersonalOSContextExchange], verify_access: Callable[..., None]
+) -> APIRouter:
+    """Local full-profile only. Never part of Secretary/MCP/tunnel catalog."""
+    from src.services.personal_os import PersonalOSError
+    from src.services.remote_knowledge_storage import RemoteKnowledgeStorageError
+    from pydantic import ValidationError
+
+    def local_connection(request: Request) -> None:
+        from urllib.parse import urlsplit
+
+        origin = request.headers.get("origin")
+        if (
+            request.client is None
+            or request.client.host not in {"127.0.0.1", "::1"}
+            or any(
+                name in request.headers
+                for name in (
+                    "forwarded",
+                    "x-forwarded-for",
+                    "x-forwarded-host",
+                    "x-forwarded-proto",
+                )
+            )
+            or (
+                origin is not None
+                and (
+                    urlsplit(origin).scheme != "http"
+                    or urlsplit(origin).hostname != "127.0.0.1"
+                    or urlsplit(origin).netloc != request.headers.get("host")
+                )
+            )
+        ):
+            raise HTTPException(403, detail={"error_code": "personal_os_local_connection_required"})
+
+    router = APIRouter(
+        prefix="/personal-os/local",
+        dependencies=[Depends(verify_access), Depends(local_connection)],
+    )
+
+    @router.get("/sources")
+    def sources() -> list[dict[str, str]]:
+        return get_exchange().sources()
+
+    @router.post("/work")
+    def begin(body: PersonalOSBeginRequest) -> dict[str, Any]:
+        try:
+            return get_exchange().begin(body.target_note, body.fields, destination=body.destination)
+        except ContextExchangeError as error:
+            raise _safe_error(error) from None
+        except (ValidationError, PersonalOSError):
+            raise HTTPException(
+                409, detail={"error_code": "personal_os_context_rejected"}
+            ) from None
+
+    @router.post("/work/{work_id}/result")
+    def finish(work_id: str, body: PersonalOSFinishRequest) -> dict[str, str]:
+        try:
+            session, result = get_exchange().finish(work_id, body.advisory)
+        except ContextExchangeError as error:
+            raise _safe_error(error) from None
         except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError):
             raise HTTPException(409, detail={"error_code": "personal_os_result_rejected"}) from None
         return {

@@ -132,7 +132,10 @@ class _Pending:
                     {"label": "Nguồn", "value": source},
                     {"label": "Tag", "value": ", ".join(self.tags)},
                     *(
-                        [{"label": "Exact diff", "value": self.content, "format": "diff"}]
+                        [
+                            {"label": "Base SHA-256", "value": self.fingerprint},
+                            {"label": "Exact diff", "value": self.content, "format": "diff"},
+                        ]
                         if self.kind == "personal_os"
                         else []
                     ),

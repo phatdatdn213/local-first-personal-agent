@@ -1,0 +1,76 @@
+{
+  "baseline_commit": "d017149",
+  "scope": "Offline local T08/human/T11 and T11 operation preparation; no activation",
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "ecdde1bcf603ebfaeb51d26f677f22fce9ab892a3de286771061052a1fffd27d"
+    },
+    {
+      "path": "docs/personal-os/RUNBOOK.md",
+      "sha256": "c94a6cb6eee828c26fc5bd34c0bb6e57677d704e84bfcc86fe1885ff89483fd3"
+    },
+    {
+      "path": "docs/personal-os/activation-request.json",
+      "sha256": "a533d1905fa85475f37dbbc42436d8f206a485196079f3cb696fe5311542e6ca"
+    },
+    {
+      "path": "docs/personal-os/handover-bcd-result.json",
+      "sha256": "ca861391ad1fb7fd0cd1af4b7184864bf1f8e6711b515bf7eac0c847dbe9df47"
+    },
+    {
+      "path": "scripts/personal_os_runtime.py",
+      "sha256": "fbcce1196feee1d183adf1bcd472648987a6171550f0f283a452aca2c57b6245"
+    },
+    {
+      "path": "src/core/access_profile.py",
+      "sha256": "967f18a265cced26d7809630b918a82f46b0e3ee3b9d051aa786d7a02ffe803d"
+    },
+    {
+      "path": "src/integrations/macos_launch_agent.py",
+      "sha256": "ac62a8caff0f863f0a43739d7e0236d6f3da53515c0bb5d4b2ac49a7ced481a1"
+    },
+    {
+      "path": "src/interfaces/api.py",
+      "sha256": "12956d11ff316c72333acb1b6ac9e06cf6f8fe72dec98e6e1047588e0b2c819f"
+    },
+    {
+      "path": "src/interfaces/cli.py",
+      "sha256": "b27c63403a441cd34d52a7d023781ef79b03edfefab198248c120f96d7202895"
+    },
+    {
+      "path": "src/interfaces/context_exchange_api.py",
+      "sha256": "4bffcc91cc000693e1270aedb09e01b9596f806262f6149e9705e27df48eb9f1"
+    },
+    {
+      "path": "src/memory/repositories/personal_os_receipt.py",
+      "sha256": "258c76b7f6642b9c2c98168901c13d8cfb29b5f23270cd29920e0792a3e31522"
+    },
+    {
+      "path": "src/services/context_exchange.py",
+      "sha256": "3782562336ad9956e79608330bf8e149472aab8b0ab8920c9fb388fb31988276"
+    },
+    {
+      "path": "src/services/personal_os.py",
+      "sha256": "c4e75a6188a91f8127878aa5ccc5538090b4b80174d5d2252d4a21b65a6c471d"
+    },
+    {
+      "path": "src/services/remote_knowledge_storage.py",
+      "sha256": "8aa482976cd3b4602eef39bdfe282a1b914c2b454cff4c3ab606430b587b48df"
+    },
+    {
+      "path": "tests/js/personal-os-n8n-retention.test.cjs",
+      "sha256": "547fb640653bf90ada16af157d677d15b90fb0b7c0869a9aacb6cc2b1415a1df"
+    },
+    {
+      "path": "tests/test_personal_os_handover.py",
+      "sha256": "7a2df3d4ed494e9a40df335bbf6ceaa031b762f2220daf170fa772c0434b826f"
+    }
+  ],
+  "root_non_git_pointer_files": [
+    "../PROJECT_STATUS.md",
+    "../docs/PERSONAL_OS_INTEGRATION.md"
+  ],
+  "excluded": "All .env/credentials, private binding documents, payloads, runtime DBs, backups, raw logs and generated installation plist",
+  "review": "Reviewed each changed source/test/doc; one writer, no Orchestrator changes; no auto egress, approval, replay or production restore added"
+}

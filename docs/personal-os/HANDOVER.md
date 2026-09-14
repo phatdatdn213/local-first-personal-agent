@@ -57,3 +57,64 @@ Task permissions: offline implementation/tests and local reviewed commits only.
 No .env/secret access, production write/lifecycle, inference, app/workflow change,
 autostart install, package install, push or tag. Prepare exact approval artifacts
 for those steps while completing independent authorized work.
+
+## B–C–D update — 2026-09-15
+
+A checkpoint: `d017149` (29 files; exact historical manifest beside this file).
+
+| Acceptance layer | Result | Limit |
+|---|---|---|
+| Offline implementation | PASS: local context service/API + interactive CLI, one-shot T11, recovery archive/clone, lifecycle and retention guards | Code not loaded into the current runtime |
+| Synthetic integration | PASS: 115 targeted / 1726 full Python; 17 approval JS; 1 installed n8n method characterization | In-process API/CLI and synthetic sinks, no new live service or inference |
+| Production activation | Pending for new B/C code and optional login startup | Separate approval required; existing T11 runtime left unchanged |
+| Real-use acceptance | T11 one-note APPLIED_VERIFIED remains valid | New CLI, reboot and ChatGPT T08 journey not accepted |
+
+FACT: current note/receipt still match historical applied evidence. Fresh safe
+health reads succeed on 8766/5686/8782 with expected supervisor present. Current
+n8n workflow active; parameters, credential IDs and connections match the private
+export. Only the inbound credential's display name differs; no credential value
+was inspected. This harmless label difference is recorded, not overwritten.
+Current n8n payload rows=0; this does not overturn the earlier retention finding.
+
+FACT: new synthetic tests cover local source selection, source/hash generation,
+T08-to-T11 identity, authority/injection denial, exact diff/readback, stale input,
+duplicate/restart denial, partial failure, encrypted backup and old-snapshot
+restore preserving consumed receipts. CLI uses hidden authentication input and
+requires no user-generated JSON/hash. No new model or provider implementation.
+Base SHA-256 is now explicit in the existing local approval presentation.
+
+B retention mitigation is a sampled intake stop/review threshold, not deletion.
+B recovery is a temporary clone with merged consumed history; no production
+restore or purge is provided. Reboot/OS install stays unqualified. C is a local
+human work journey: the current local_only T08 cannot enter ChatGPT Work Local
+or Cloud, so real ChatGPT T08 remains blocked by data policy, not a missing test
+approval. The earlier accepted inbound T11 path remains intact.
+
+Evidence: [handover-bcd-result.json](handover-bcd-result.json),
+[file manifest](handover-bcd-manifest.json), [runbook](RUNBOOK.md),
+[bounded activation request](activation-request.json).
+
+Validation commands: Python targeted command is in result JSON; full gate
+`PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q` → 1726 passed, one
+existing Starlette/httpx warning, 33.15s. `node --test tests/js/approval-view.test.mjs
+tests/js/approval-runtime*.mjs` → 17 passed. `node --test
+tests/js/personal-os-n8n-retention.test.cjs` → 1 passed against installed 2.37.7.
+Ruff check/format, Mypy source (167) and runtime script (1), git diff --check pass.
+No Phase35 live gates repeated. Initial typing/test-import issues were fixed;
+sandbox denied the first read-only status probe, then authorized read-only retry
+succeeded. Git used existing automatically inferred committer identity; no Git
+identity/global configuration was changed.
+
+AI_INFERENCE: the synthetic implementation is ready for bounded local activation
+review; it does not establish new real-use or reboot acceptance. RISK/OPEN_ISSUE:
+retention lacks a guaranteed deletion deadline; local Work product labels do not
+establish no-egress inference; pending context and approvals expire on restart;
+legacy supervisor needs fresh ownership review before stop. Existing single-note,
+single-writer scope remains. No Redmine duplicate task or Sources sync added.
+
+Counts this task: real-note writes, production DB/config/lifecycle mutations,
+secret/.env reads, model calls, business external sends, installs and push/tag=0.
+Health/SQLite metadata reads only; public official-doc retrieval only. Offline
+synthetic temporary writes and test stdio child were cleaned; prepared review
+plist is intentionally retained outside the repo. All remaining activation steps
+are described concretely in activation-request.json with approval=false.

@@ -51,6 +51,7 @@ from src.interfaces.cloud_handoff_api import create_cloud_handoff_router
 from src.interfaces.context_exchange_api import (
     create_context_exchange_router,
     create_personal_os_result_router,
+    create_personal_os_local_router,
 )
 from src.services.personal_os import PersonalOSService
 from src.interfaces.knowledge_search_api import create_knowledge_search_router
@@ -124,6 +125,7 @@ from src.services.secretary_automation_receipts import SecretaryAutomationReceip
 from src.services.secretary_proposals import SecretaryProposal, SecretaryProposalService
 from src.integrations.macos_notification import load_daily_secretary_notification_sink
 from src.services.context_exchange import (
+    PersonalOSContextExchange,
     CanonicalContextSourceResolver,
     ContextExchangeError,
     ContextExchangeService,
@@ -428,6 +430,13 @@ def create_app(
             VaultHealthScanner(store, _settings.notes_dir),
             get_specialist_execution,
             personal_os=personal_os_service,
+        )
+        app.state.personal_os_context_exchange = (
+            PersonalOSContextExchange(
+                personal_os_service, app.state.remote_knowledge_storage_service
+            )
+            if personal_os_service is not None
+            else None
         )
         app.state.secretary_read_service = SecretaryReadService(
             store,
@@ -1932,6 +1941,12 @@ def create_app(
         )
     )
     if personal_os_service is not None:
+        app.include_router(
+            create_personal_os_local_router(
+                get_exchange=lambda: app.state.personal_os_context_exchange,
+                verify_access=verify_approval_access,
+            )
+        )
         app.include_router(
             create_personal_os_result_router(
                 get_writer=current_remote_knowledge_storage_service,

@@ -529,6 +529,9 @@ def build_route_matrix(
     matrix = APPLICATION_ROUTE_MATRIX + static_asset_route_matrix(static_dir)
     if personal_os_enabled:
         matrix += (
+            _route("GET", "/personal-os/local/sources", RouteCategory.DOMAIN_READ),
+            _route("POST", "/personal-os/local/work", RouteCategory.PROPOSAL),
+            _route("POST", "/personal-os/local/work/{work_id}/result", RouteCategory.PROPOSAL),
             _route(
                 "POST",
                 "/secretary/personal-os/work-results",
