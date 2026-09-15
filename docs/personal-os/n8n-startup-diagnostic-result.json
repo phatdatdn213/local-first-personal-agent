@@ -1,0 +1,35 @@
+{
+  "status": "N8N_READY",
+  "health_checks": [
+    {
+      "elapsed_seconds": 15.1,
+      "http_status": "unreachable"
+    },
+    {
+      "elapsed_seconds": 45.2,
+      "http_status": 200
+    }
+  ],
+  "known_log_markers": [
+    "editor is now accessible",
+    "initializing n8n process",
+    "license",
+    "n8n ready on",
+    "python",
+    "task runner"
+  ],
+  "output_counts": {
+    "lines": 31,
+    "bytes": 2304
+  },
+  "overflow": false,
+  "exit_before_cleanup": null,
+  "exit_after_cleanup": 0,
+  "owned_process_stopped": true,
+  "duration_seconds": 45.8,
+  "start_count": 1,
+  "stop_count": 1,
+  "business_posts": 0,
+  "note_writes": 0,
+  "raw_output_retained": false
+}

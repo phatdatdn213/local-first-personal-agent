@@ -1,0 +1,42 @@
+{
+  "scope": "One launchd activation of reviewed n8n readiness fix, after terminal diagnostics and clean stop",
+  "start_max": 1,
+  "stop_max": 0,
+  "reboot": 0,
+  "business_posts": 0,
+  "note_writes": 0,
+  "health_gets_after_running_max": 3,
+  "keychain_accounts": [
+    "backup",
+    "api",
+    "n8n-inbound",
+    "n8n-encryption"
+  ],
+  "tunnel_credential": "Existing file reference only; never print",
+  "preconditions": [
+    "Prior job not running, no supervisor with matching command/start identity",
+    "Dedicated ports free; receipt/note hashes still equal accepted baseline",
+    "Existing verified encrypted backup hash matches stage1 result"
+  ],
+  "backup": "Retain verified handover-preactivation.posbackup, unchanged note/journal; no new backup or production restore",
+  "command": "launchctl kickstart gui/<current uid>/com.troly.local.personal-os",
+  "stop_conditions": [
+    "Any precondition mismatch",
+    "FAILED or uncertain start; no automatic retry",
+    "Unknown process ownership or unexpected mutation"
+  ],
+  "rollback": "No production data restore. Preserve failure evidence and current journal. Further lifecycle action requires separately bounded approval. Code rollback can be prepared from e934bee without restoring runtime data.",
+  "files": [
+    {
+      "path": "scripts/personal_os_runtime.py",
+      "sha256": "123d01ef6bd53ac9fdcf8cb55893c2883597758041cef61e5074d72bb635ee37"
+    },
+    {
+      "path": "tests/test_personal_os_runtime.py",
+      "sha256": "7ef20b774db243d6269213d3b531b29568e651ea52876c680afb8334835d0eb7"
+    }
+  ],
+  "limitation": "Successful kickstart is not a successful reboot qualification; original failed reboot stays CHUA_DAT until a new actual reboot succeeds.",
+  "change": "n8n startup wait 120s instead of 45s; 1s health poll; loopback probes bypass proxy; sanitized failure phases and nonzero exit",
+  "qualification": "One manual launchd activation; reboot remains unqualified pending next actual reboot. No restart loop or business retry."
+}

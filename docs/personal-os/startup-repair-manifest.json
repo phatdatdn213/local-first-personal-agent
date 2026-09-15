@@ -1,0 +1,58 @@
+{
+  "baseline_commit": "e934bee",
+  "scope": "Bounded n8n startup repair, safe diagnostics, approved live activation; actual reboot still pending",
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "bf0fc77457a87cda78b7e25c6ccc9a78aa43b45dd97d835efafd18f1bbf4dcc1"
+    },
+    {
+      "path": "docs/personal-os/RUNBOOK.md",
+      "sha256": "1ec6ddc7d2dfd9a3ae6f6b14430ed2b121c602e81e9ac9704b13485bb32af6cf"
+    },
+    {
+      "path": "docs/personal-os/n8n-startup-diagnostic-request.json",
+      "sha256": "e7fcb21ce2336e596108d882b05b9fb6c4930c4820d2fcd3ab5e8359693b9ea8"
+    },
+    {
+      "path": "docs/personal-os/n8n-startup-diagnostic-result.json",
+      "sha256": "f16d33a7d782affae3505ce55c03289b48c716eb6bbffb45ba325e86669a0d4c"
+    },
+    {
+      "path": "docs/personal-os/plan-acceptance-result.json",
+      "sha256": "4f2e54764cf71979c9e2037d4b6c9c0427269c877099a3ef726d2de12ce47fab"
+    },
+    {
+      "path": "docs/personal-os/reboot-diagnostic-request.json",
+      "sha256": "b1f4270c97d8941ea5ad22bcd6ffc09ea9fca9641d4d9f42a396e5dc029c6be0"
+    },
+    {
+      "path": "docs/personal-os/reboot-diagnostic-result.json",
+      "sha256": "6ae436b9745e2ead57345ea7475ab28314c6f51fc1aa3864d6ac0f2d5355a328"
+    },
+    {
+      "path": "docs/personal-os/reboot-fix-activation-request.json",
+      "sha256": "2c8c3507aa9e383472f485ca322715bff5621d67d117c8e8dce931473e9181eb"
+    },
+    {
+      "path": "docs/personal-os/reboot-fix-activation-result.json",
+      "sha256": "1aa855194b147e0f196128d909b727199429707d27289ca99887c045bcd0191e"
+    },
+    {
+      "path": "docs/personal-os/reboot-fix-test-result.json",
+      "sha256": "a26b9a5cf9c3837de4ab8984b56a32384ba71c04221a8cd1c75010bc0e7aab73"
+    },
+    {
+      "path": "docs/personal-os/reboot-qualification-result.json",
+      "sha256": "3cdda055d459653bf4987c6d16bd736b5b0dcd57abc56829e1242db71196ab50"
+    },
+    {
+      "path": "scripts/personal_os_runtime.py",
+      "sha256": "123d01ef6bd53ac9fdcf8cb55893c2883597758041cef61e5074d72bb635ee37"
+    },
+    {
+      "path": "tests/test_personal_os_runtime.py",
+      "sha256": "7ef20b774db243d6269213d3b531b29568e651ea52876c680afb8334835d0eb7"
+    }
+  ]
+}

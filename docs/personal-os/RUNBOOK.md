@@ -148,6 +148,9 @@ No automated production restore command is provided or authorized here.
 - `start --approve-lifecycle` starts the supervisor only if the saved PID is not
   the expected live supervisor. A supervisor file lock prevents duplicate owners.
   Startup rechecks ports, backup/config and retention; no business replay.
+  The repaired startup waits up to 45s for Assistant and 120s for n8n, polling
+  local health once per second without system proxies. Failures record the
+  phase/fixed code and exit nonzero; KeepAlive remains false.
 - `stop --approve-lifecycle` signals only a supervisor whose command/start stamp
   matches the saved stamp. Legacy runtime without a stamp requires separately
   reviewed `--expected-owner-stamp <fresh-inspection-hash>`. Stale/PID-reused or
@@ -163,8 +166,12 @@ No bootstrap, stop/start or reboot was performed during installation. See
 [installation evidence](login-install-result.json) and
 [exact installation scope](login-install-request.json).
 
+The first actual reboot failed at startup; the repaired job was then activated
+through launchd and all health checks passed. This manual activation does not
+qualify reboot. See [repair evidence](reboot-fix-activation-result.json).
+
 To finish login qualification, save open work and deliberately log out and back
-in (or reboot and log in), then reopen this conversation. Do not submit a T11
+in (or reboot and log in), allow up to three minutes, then reopen this conversation. Do not submit a T11
 while testing startup. The agent will compare the stored boot/process baseline,
 verify launchd owns the expected new supervisor, check all three dedicated
 health endpoints once, and compare note/receipt hashes. If Keychain access is

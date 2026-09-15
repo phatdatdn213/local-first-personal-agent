@@ -1,0 +1,35 @@
+{
+  "scope": "One approved launchd diagnostic kickstart after failed reboot",
+  "result": {
+    "child_exit_codes": [
+      null,
+      null
+    ],
+    "error_code": "readiness_failed",
+    "error_type": "RuntimeError",
+    "owned_processes_stopped": true,
+    "owner_stamp": "15a03251314f47142a638c1189dbb536def49c6261fa4bb28bd853ee5bfc72fe",
+    "phase": "n8n_readiness",
+    "readiness_gets": 179,
+    "state": "FAILED",
+    "supervisor_pid": 3738
+  },
+  "start_count": 1,
+  "automatic_retry": false,
+  "terminal_failure": true,
+  "keychain_probe": {
+    "account": "n8n-encryption",
+    "retrievable": true,
+    "seconds": 0.05,
+    "secret_value_recorded": false
+  },
+  "cli_probe": {
+    "n8n_version": "2.37.7",
+    "seconds": 0.25
+  },
+  "proxy_observation": {
+    "http_proxy_configured": false,
+    "https_proxy_configured": false
+  },
+  "interpretation": "n8n readiness timed out while both child wrappers were still alive. No root cause inferred from absence of detailed logs."
+}

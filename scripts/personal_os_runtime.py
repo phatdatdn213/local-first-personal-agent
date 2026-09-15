@@ -255,7 +255,25 @@ def component(name: str) -> None:
         ).run(transport="stdio")
 
 
-def supervise() -> None:
+def supervisor_failure(exc: Exception, phase: str, processes: list[Any]) -> dict[str, Any]:
+    """Fixed codes and exit status only; never serialize exception text or child output."""
+    known = {
+        "n8n_retention_review_required",
+        "readiness_failed",
+        "component_exited_no_restart",
+    }
+    return {
+        "state": "FAILED",
+        "error_type": type(exc).__name__,
+        "error_code": str(exc)
+        if type(exc) is RuntimeError and str(exc) in known
+        else "startup_error",
+        "phase": phase,
+        "child_exit_codes": [p.poll() for p in processes],
+    }
+
+
+def supervise() -> bool:
     processes: list[subprocess.Popen[bytes]] = []
     stopping = False
 
@@ -269,14 +287,19 @@ def supervise() -> None:
         "state": "STARTING",
         "supervisor_pid": os.getpid(),
         "owner_stamp": process_stamp(os.getpid()),
+        "readiness_gets": 0,
     }
+    phase = "initialization"
     try:
         (ROOT / "runtime-state.json").write_bytes(canonical_json(status))
+        phase = "retention_check"
         if not retention_status(ROOT / "n8n/.n8n/database.sqlite")["intake_allowed"]:
             raise RuntimeError("n8n_retention_review_required")
+        phase = "port_check"
         for port in (8766, 5686, 5687, 8782):
             with socket.socket() as check:
                 check.bind(("127.0.0.1", port))
+        phase = "backup_verification"
         backup = private_json(ROOT / "backup-verification.json")
         archive = (ROOT / "backups/preactivation.posbackup").read_bytes()
         assert backup["verified"] and sha256(archive) == backup["archive_sha256"]
@@ -284,6 +307,7 @@ def supervise() -> None:
         assert restored["config"] == private_json(ROOT / "config.json")
         env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(REPO), "PYTHONDONTWRITEBYTECODE": "1"}
         for name in ("assistant", "n8n"):
+            phase = "start_" + name
             processes.append(
                 subprocess.Popen(
                     [sys.executable, __file__, name],
@@ -295,17 +319,21 @@ def supervise() -> None:
                 )
             )
         for url in ("http://127.0.0.1:8766/health", "http://127.0.0.1:5686/healthz/readiness"):
-            deadline = time.monotonic() + 45
+            phase = "assistant_readiness" if ":8766/" in url else "n8n_readiness"
+            deadline = time.monotonic() + (45 if phase == "assistant_readiness" else 120)
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             while True:
                 try:
-                    with urllib.request.urlopen(url, timeout=2) as response:
+                    status["readiness_gets"] += 1
+                    with opener.open(url, timeout=2) as response:
                         if response.status == 200:
                             break
                 except OSError:
                     pass
                 if any(p.poll() is not None for p in processes) or time.monotonic() > deadline:
                     raise RuntimeError("readiness_failed")
-                time.sleep(0.2)
+                time.sleep(1)
+        phase = "start_tunnel"
         plan = json.loads((REPO / "docs/personal-os/provisioning-plan.json").read_text())
         command = f"/usr/bin/env PYTHONPATH={REPO} PYTHONDONTWRITEBYTECODE=1 {sys.executable} {Path(__file__).resolve()} facade"
         args = [
@@ -340,6 +368,7 @@ def supervise() -> None:
             )
         )
         status.update(state="RUNNING", owned_pids=[p.pid for p in processes])
+        phase = "running"
         (ROOT / "runtime-state.json").write_bytes(canonical_json(status))
         next_retention_check = time.monotonic() + 30
         while not stopping:
@@ -351,7 +380,7 @@ def supervise() -> None:
                 raise RuntimeError("component_exited_no_restart")
             time.sleep(0.5)
     except Exception as exc:
-        status.update(state="FAILED", error_type=type(exc).__name__)
+        status.update(supervisor_failure(exc, phase, processes))
     finally:
         for process in reversed(processes):
             if process.poll() is None:
@@ -365,6 +394,7 @@ def supervise() -> None:
         if status["state"] == "RUNNING":
             status["state"] = "STOPPED"
         (ROOT / "runtime-state.json").write_bytes(canonical_json(status))
+    return bool(status["state"] != "FAILED")
 
 
 def process_stamp(pid: int) -> str | None:
@@ -548,7 +578,8 @@ def main() -> None:
 
         with (ROOT / "supervisor.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            supervise()
+            if not supervise():
+                raise SystemExit(1)
     else:
         component(args.command)
 

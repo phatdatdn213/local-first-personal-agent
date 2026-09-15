@@ -1,0 +1,50 @@
+{
+  "schema_version": "personal_os.reboot_qualification.v1",
+  "checked_at": "2026-09-15T02:13:23.533153+00:00",
+  "status": "CHUA_DAT",
+  "checks": {
+    "boot_marker_changed": true,
+    "launchd_job_found": true,
+    "launchd_job_running": false,
+    "launchd_pid_matches_supervisor": false,
+    "new_supervisor_identity": true,
+    "installed_file_hash_matches": true,
+    "installed_file_mode_0600": true,
+    "note_unchanged": true,
+    "receipt_rows_unchanged": true,
+    "no_unresolved_receipts": true,
+    "online": false,
+    "fresh_owner_verified": false,
+    "retention_allows_intake": true
+  },
+  "health": {
+    "assistant": false,
+    "n8n": false,
+    "tunnel": false
+  },
+  "runtime_recorded_state": "FAILED",
+  "launchd_state": "not running",
+  "launchd_runs": "1",
+  "launchd_last_exit_code": "0",
+  "observed_boot_marker": "{ sec = 1789437889, usec = 957244 } Tue Sep 15 09:04:49 2026",
+  "supervisor_pid": 1164,
+  "owner_stamp": "41538e5e9a27a006d4e920f1ce2b13cda96bb547f9cbd902768d823eca905aa4",
+  "retention": {
+    "state": "within_intake_limit",
+    "intake_allowed": true,
+    "unfinished_count": 0,
+    "unfinished_older_than_24h": 0,
+    "database_bytes": 5688896,
+    "zero_retention": false
+  },
+  "counts": {
+    "explicit_health_gets": 3,
+    "secret_reads": 0,
+    "business_posts": 0,
+    "note_writes": 0,
+    "runtime_lifecycle_commands": 0,
+    "launchctl_mutations": 0,
+    "model_calls": 0
+  },
+  "scope": "One user-initiated reboot and login; read-only verification. Does not qualify unattended pre-login startup or all future boots."
+}

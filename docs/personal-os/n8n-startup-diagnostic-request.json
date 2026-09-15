@@ -1,0 +1,25 @@
+{
+  "scope": "One isolated-in-time diagnostic start of existing production n8n, Assistant and tunnel remain stopped",
+  "start_max": 1,
+  "stop_max": 1,
+  "duration_max_seconds": 90,
+  "health_gets_max": 3,
+  "ports": [
+    5686,
+    5687
+  ],
+  "credentials": [
+    "existing n8n-encryption Keychain account"
+  ],
+  "business_posts": 0,
+  "note_writes": 0,
+  "backup": "Retain unchanged verified handover-preactivation.posbackup and receipt journal",
+  "output": "Fixed known log categories and counts only, raw stdout/stderr discarded in memory; no payload/credential log",
+  "stop_conditions": [
+    "Port occupied or existing owned service found",
+    "Unexpected output volume",
+    "Readiness terminal result or 90 second deadline"
+  ],
+  "cleanup": "Signal only the owned process group; wait then kill that group only if bounded graceful stop fails. No retry.",
+  "rollback": "No data restore or purge. Preserve original reboot failure and diagnostic results."
+}

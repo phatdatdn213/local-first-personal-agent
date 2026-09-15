@@ -1,0 +1,44 @@
+{
+  "schema_version": "personal_os.reboot_fix_activation.v1",
+  "checked_at": "2026-09-15T03:27:53.703326+00:00",
+  "status": "MANUAL_LAUNCHD_ACTIVATION_VERIFIED",
+  "checks": {
+    "launchd_owns_runtime": true,
+    "fresh_owner_verified": true,
+    "all_health_passed": true,
+    "note_unchanged": true,
+    "journal_unchanged": true,
+    "no_unresolved_receipts": true
+  },
+  "runtime": {
+    "owned_pids": [
+      6140,
+      6141,
+      6171
+    ],
+    "owner_stamp": "407805b9ec7e8893fc64b901de71526b921a0fd94a4c02b35e1c57d009a9a8af",
+    "readiness_gets": 43,
+    "state": "RUNNING",
+    "supervisor_pid": 6131
+  },
+  "health": {
+    "assistant": true,
+    "n8n": true,
+    "tunnel": true
+  },
+  "retention": {
+    "state": "within_intake_limit",
+    "intake_allowed": true,
+    "unfinished_count": 0,
+    "unfinished_older_than_24h": 0,
+    "database_bytes": 5688896,
+    "zero_retention": false
+  },
+  "startup_observed_seconds": 62.3,
+  "explicit_health_gets": 3,
+  "automatic_startup_health_gets": 43,
+  "business_posts": 0,
+  "note_writes": 0,
+  "reboot_qualified": false,
+  "remaining": "One fresh user-controlled reboot/login with this repaired code and read-only verification. Prior cold-boot failure retained."
+}

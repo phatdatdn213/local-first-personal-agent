@@ -1,7 +1,7 @@
 {
   "schema_version": "personal_os.plan_acceptance.v1",
   "date": "2026-09-15",
-  "overall": "LOGIN_QUALIFICATION_CHUA_DAT_EXISTING_RUNTIME_ONLINE",
+  "overall": "REPAIRED_RUNTIME_ONLINE_NEW_REBOOT_QUALIFICATION_PENDING",
   "scope": "Updated user plan A/B/C/D; no whole-Personal-OS success claim",
   "checklist": {
     "A": "PASS: commits d017149, 12995b3, 1c91741 and reviewed manifests/evidence; root canonical pointers",
@@ -9,7 +9,7 @@
     "B2": "PASS: executable runbook, source/hash automation in CLI and state guidance",
     "B3": "PASS_WITH_DOCUMENTED_LIMIT: actual n8n synthetic persistence evidence; activated 30-second intake guard, not guaranteed deletion",
     "B4": "PASS: synthetic consumed-history recovery and one verified encrypted production backup with temporary restore; no production restore",
-    "B5": "INSTALLATION_VERIFIED; login check CHUA_DAT: launchd job absent, prior supervisor and console session persist; await actual new macOS session",
+    "B5": "Installed job ran on actual reboot but startup failed. Readiness/diagnostic repair passed 1731 tests and approved manual launchd activation. New actual reboot with repaired code remains pending.",
     "C1_C2": "PASS: explicit local-human execution and trusted no-egress data boundary; no Work Local privacy assumption",
     "C3_C4_C5": "PASS_SYNTHETIC: actual CLI to API to exact diff/approve/readback; source/version binding and no replay/conflict overwrite",
     "D": "PASS_AT_SYNTHETIC_LAYER: full CLI/API journey plus tested approval rendering; real inbound T11 accepted historically, no new physical CLI or post-login run"
@@ -51,6 +51,15 @@
     "handover-bcd-result.json",
     "manual-chatgpt-applied-result.json",
     "../../tests/test_personal_os_handover.py",
-    "login-qualification-result.json"
-  ]
+    "login-qualification-result.json",
+    "reboot-qualification-result.json",
+    "reboot-fix-activation-result.json",
+    "reboot-fix-test-result.json"
+  ],
+  "latest_repair_validation": {
+    "targeted": 27,
+    "full": 1731,
+    "full_seconds": 34.37,
+    "evidence": "reboot-fix-test-result.json"
+  }
 }

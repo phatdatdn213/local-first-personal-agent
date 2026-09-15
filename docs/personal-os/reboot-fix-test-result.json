@@ -1,0 +1,37 @@
+{
+  "schema_version": "personal_os.reboot_fix_tests.v1",
+  "status": "OFFLINE_PASSED",
+  "targeted_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q tests/test_personal_os_runtime.py tests/test_personal_os_handover.py",
+  "targeted_passed": 27,
+  "full_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q",
+  "full_passed": 1731,
+  "full_seconds": 34.37,
+  "warning": "Existing Starlette/httpx deprecation",
+  "static_checks": [
+    "Ruff check passed",
+    "Ruff format check passed",
+    "Mypy runtime script passed",
+    "git diff --check passed"
+  ],
+  "new_checks": [
+    "Only fixed error codes and numeric child exits, no raw exception message",
+    "Failed supervisor returns exit code 1 to launchd",
+    "Loopback readiness explicitly bypasses proxies",
+    "N8n still pending at 60 seconds can become ready under 120-second budget",
+    "Timeout fails and cleans up owned children; no restart"
+  ],
+  "diagnostic_findings": [
+    "User reboot changed boot marker and launchd ran once, but runtime failed",
+    "Approved launchd diagnostic located failure at n8n_readiness; both children alive on timeout",
+    "Existing n8n key retrieval succeeded in 0.05s; CLI version 2.37.7 succeeded in 0.25s",
+    "Separately approved n8n diagnostic unreachable at 15.1s and ready at 45.2s; owned child stopped cleanly",
+    "No configured HTTP/HTTPS proxy observed; bypass is defensive and not claimed as cause"
+  ],
+  "inference": "Observed n8n startup latency makes the prior 45-second budget too tight. Original cold-boot failure lacks enough detail to prove identical root cause; a fresh reboot is required after repair.",
+  "excluded": [
+    "No real T11 requests or approvals",
+    "No note edits",
+    "No raw startup output retained",
+    "No package install or app/tunnel/workflow change"
+  ]
+}

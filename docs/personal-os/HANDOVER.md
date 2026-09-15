@@ -5,7 +5,48 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
-## Latest login check — CHƯA ĐẠT, 2026-09-15
+## Current state — repaired runtime online; new reboot qualification pending
+
+FACT (2026-09-15): an actual reboot changed the boot marker and launchd ran the
+installed job, but startup failed. A separately approved diagnostic launch
+identified `n8n_readiness` timeout with both child processes alive. One bounded
+n8n-only diagnostic returned unreachable at 15.1s and HTTP 200 at 45.2s, then
+stopped its owned process cleanly. Existing n8n key retrieval and version probes
+passed. Raw startup output was discarded; only fixed marker categories retained.
+
+The repaired supervisor gives n8n 120 seconds (Assistant remains 45 seconds),
+polls at one-second intervals and explicitly bypasses proxies for loopback.
+There is no process restart loop or business retry. Failures now record fixed
+codes, phase, child exit codes and probe count, and exit nonzero to launchd.
+27 targeted Python and 1731 full tests passed, with one existing Starlette/httpx
+warning; Ruff, format, Mypy runtime and git diff --check passed.
+
+FACT: one approved activation of the repaired job reached RUNNING after 62.3s.
+Three health GETs passed; launchd PID matches the fresh supervisor identity.
+Note and receipt hashes are unchanged, with no prepared/claimed receipts.
+The runtime remains online. Evidence: [activation](reboot-fix-activation-result.json),
+[tests](reboot-fix-test-result.json), [original reboot failure](reboot-qualification-result.json),
+[diagnostic launch](reboot-diagnostic-result.json),
+[n8n startup diagnostic](n8n-startup-diagnostic-result.json).
+
+AI_INFERENCE: observed startup latency supports increasing the prior 45-second
+budget; the original cold-boot log is insufficient to prove its exact cause.
+No proxy was configured in the diagnostic environment, so proxy bypass is a
+preventive correction, not a proven root cause. RISK/OPEN_ISSUE: a new actual
+reboot/login with the repaired code remains required. Manual activation does
+not supersede the failed reboot acceptance. Save work, reboot and log in, allow
+up to three minutes for startup, then request read-only verification.
+
+Counts during this reboot investigation: 2 individually approved launchd
+kickstarts, 1 separate n8n start/stop, 8 explicit health GETs (3 initial, 2 n8n,
+3 final), 0 business POSTs/note writes. Startup supervisor probes are separate:
+179 in the diagnostic failure, 43 in the repaired activation; the original
+pre-instrumentation reboot probe count is unknown. Existing Keychain reads were
+explicitly authorized; .env was not accessed. No raw log/credential retained,
+no package/app/workflow changes, no production restore/purge, no push/tag.
+Synthetic test stores cleaned; verified backup and repaired runtime retained.
+
+## Earlier login check — CHƯA ĐẠT, 2026-09-15
 
 FACT: after the user reported login, all three health GETs passed and the note
 and receipt hashes remained unchanged, with zero prepared/claimed receipts.

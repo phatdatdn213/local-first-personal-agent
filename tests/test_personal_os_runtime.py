@@ -49,3 +49,102 @@ def test_private_files_fail_on_existing_symlink_and_public_permissions(tmp_path:
     path.chmod(0o644)
     with pytest.raises(ValueError):
         private_json(path)
+
+
+def test_supervisor_diagnostics_never_record_raw_error_or_credentials():
+    from unittest.mock import Mock
+    from scripts.personal_os_runtime import supervisor_failure
+
+    child = Mock()
+    child.poll.return_value = 1
+    result = supervisor_failure(RuntimeError("readiness_failed"), "n8n_readiness", [child])
+    assert result["error_code"] == "readiness_failed"
+    assert result["phase"] == "n8n_readiness"
+    assert result["child_exit_codes"] == [1]
+    for exc in [RuntimeError("synthetic-secret"), ValueError("synthetic-secret")]:
+        result = supervisor_failure(exc, "backup_verification", [])
+        assert result["error_code"] == "startup_error"
+        assert "synthetic-secret" not in json.dumps(result)
+
+
+def test_launchd_receives_failure_exit_status(monkeypatch, tmp_path):
+    from scripts import personal_os_runtime as runtime
+
+    monkeypatch.setattr(runtime, "ROOT", tmp_path)
+    monkeypatch.setattr(runtime, "supervise", lambda: False)
+    monkeypatch.setattr(runtime.sys, "argv", ["runtime", "supervise"])
+    with pytest.raises(SystemExit) as result:
+        runtime.main()
+    assert result.value.code == 1
+
+
+@pytest.mark.parametrize("late_ready", [False, True])
+def test_readiness_bypasses_proxy_and_records_n8n_timeout(monkeypatch, tmp_path, late_ready):
+    from unittest.mock import Mock, MagicMock
+    from itertools import count, chain, repeat
+    from scripts import personal_os_runtime as r
+
+    (tmp_path / "backups").mkdir()
+    (tmp_path / "backups/preactivation.posbackup").write_bytes(b"synthetic")
+    monkeypatch.setattr(r, "ROOT", tmp_path)
+    monkeypatch.setattr(r, "process_stamp", lambda _: "synthetic-stamp")
+    monkeypatch.setattr(r.signal, "signal", Mock())
+    monkeypatch.setattr(r.os, "killpg", Mock())
+    monkeypatch.setattr(r.socket, "socket", MagicMock())
+    monkeypatch.setattr(r, "retention_status", lambda _: {"intake_allowed": True})
+    config = {"synthetic": True}
+    monkeypatch.setattr(
+        r,
+        "private_json",
+        lambda path: (
+            {"verified": True, "archive_sha256": r.sha256(b"synthetic")}
+            if path.name == "backup-verification.json"
+            else config
+        ),
+    )
+    monkeypatch.setattr(r, "keychain_read", lambda _: "synthetic-key")
+    monkeypatch.setattr(r, "decrypt", lambda *_: json.dumps({"config": config}))
+    child = Mock(pid=1234)
+    child.poll.return_value = None
+    if late_ready:
+        child.poll.side_effect = chain([None, None], repeat(1))
+    monkeypatch.setattr(r.subprocess, "Popen", Mock(return_value=child))
+    ticks = iter([0, 0, 60, 60, 60]) if late_ready else count(0, 200)
+    monkeypatch.setattr(r.time, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(r.time, "sleep", Mock())
+    healthy = MagicMock()
+    healthy.__enter__.return_value.status = 200
+    opener = Mock()
+    opener.open.side_effect = [healthy, OSError("synthetic-private-message")]
+    if late_ready:
+        opener.open.side_effect = [healthy, OSError("synthetic-private-message"), healthy]
+        original_read_text = Path.read_text
+
+        def read_plan(path, *args, **kwargs):
+            if path.name == "provisioning-plan.json":
+                return json.dumps(
+                    {
+                        "credential_reference": "synthetic",
+                        "organization_id": "synthetic",
+                        "tunnel_id": "synthetic",
+                    }
+                )
+            return original_read_text(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "read_text", read_plan)
+
+    def build(handler):
+        assert isinstance(handler, r.urllib.request.ProxyHandler)
+        assert handler.proxies == {}
+        return opener
+
+    monkeypatch.setattr(r.urllib.request, "build_opener", build)
+    assert r.supervise() is False
+    state = json.loads((tmp_path / "runtime-state.json").read_text())
+    assert state["phase"] == ("running" if late_ready else "n8n_readiness")
+    assert state["error_code"] == (
+        "component_exited_no_restart" if late_ready else "readiness_failed"
+    )
+    assert state["readiness_gets"] == (3 if late_ready else 2)
+    assert state["owned_processes_stopped"] is True
+    assert "synthetic-private-message" not in json.dumps(state)
