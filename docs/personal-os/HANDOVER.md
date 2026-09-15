@@ -5,7 +5,42 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
-## Current state — repaired runtime online; new reboot qualification pending
+## Current acceptance — authorized A/B/C/D delivered; reboot/login verified
+
+FACT (2026-09-15): a new actual reboot with repaired code `82119b3` passed
+qualification. The boot marker changed since the failed reboot; launchd ran the
+job once, owns the new supervisor, and the process identity is verified. All
+three health GETs passed (Assistant 8766, n8n 5686, tunnel 8782). Installed plist
+and reviewed code hashes match. Note and receipt rows are unchanged; no
+prepared/claimed receipts; retention guard allows intake. The agent issued no
+start/restart, business POST, note write, secret read or model call in this check.
+Evidence: [successful reboot](reboot-repaired-qualification-result.json).
+The prior failed attempts remain historical and are superseded only for this
+successful reboot/login qualification.
+
+| Acceptance layer | Accepted scope |
+|---|---|
+| Offline implementation | Reviewed local context/CLI, approval, recovery and runtime code; latest 27 targeted / 1731 full Python checks passed |
+| Synthetic integration | Source selection → T08 → T11 → full diff → approve-once → canonical readback; negative and rendering tests |
+| Production operation | Dedicated runtime activation, encrypted backup verified through temporary restore, retention guard and one real reboot/login |
+| Real-use acceptance | Historical ChatGPT inbound T11 applied to the one allowed note; no new business write during reboot checks |
+
+AI_INFERENCE: these results satisfy the updated plan's authorized acceptance
+layers. They do not establish a real ChatGPT T08 journey or unattended pre-login
+service. RISK: KeepAlive=false intentionally requires operator review after a
+failure; retention is a sampled intake guard, not a guaranteed deletion deadline.
+OPEN_ISSUE outside this accepted scope: current local_only T08 cannot leave the
+machine, physical production CLI business use is untested, and production
+restore remains separately authorized. No additional user action is required
+to close this plan's authorized acceptance scope.
+
+This final continuation changed documentation/evidence only. Three explicit
+health GETs; 103 internal startup probes recorded by the automatically started
+supervisor. No tests rerun because implementation is unchanged; JSON/hash and
+`git diff --check` validation passed. Current checklist:
+[plan acceptance](plan-acceptance-result.json). Historical checkpoints follow.
+
+## Earlier repair activation — reboot qualification was pending
 
 FACT (2026-09-15): an actual reboot changed the boot marker and launchd ran the
 installed job, but startup failed. A separately approved diagnostic launch

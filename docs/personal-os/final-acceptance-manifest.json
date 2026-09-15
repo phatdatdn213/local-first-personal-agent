@@ -1,0 +1,22 @@
+{
+  "baseline_commit": "82119b3",
+  "scope": "Final read-only reboot acceptance and authorized plan closure",
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "a669d3c8aa3382bd381e0c707cfcc7b0519b8168cc251641685fc49fc8d1b1a3"
+    },
+    {
+      "path": "docs/personal-os/RUNBOOK.md",
+      "sha256": "abd522d85678b8f04ec97ed289f9c6b1b8806e9c37a92d796d2ac0d5871afa81"
+    },
+    {
+      "path": "docs/personal-os/plan-acceptance-result.json",
+      "sha256": "db7cb60e2d9a505423f4d80bc655091d297e8022acbdd6c5cc07bfef9d1b4c20"
+    },
+    {
+      "path": "docs/personal-os/reboot-repaired-qualification-result.json",
+      "sha256": "a6ea915270119bab1184427fab710904db919f228b4b810eb4e33d893b4c4994"
+    }
+  ]
+}

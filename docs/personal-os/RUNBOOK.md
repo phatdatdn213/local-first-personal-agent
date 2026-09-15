@@ -142,7 +142,7 @@ exact before/after diff; apply under exclusive access; verify canonical readback
 and merged no-replay journal. Keep both rollback and failed-clone evidence.
 No automated production restore command is provided or authorized here.
 
-## After reboot / lifecycle (installed; login qualification pending)
+## After reboot / lifecycle (reboot/login verified 2026-09-15)
 
 - `status` is read-only and does not read `.env` or Keychain.
 - `start --approve-lifecycle` starts the supervisor only if the saved PID is not
@@ -161,23 +161,21 @@ No automated production restore command is provided or authorized here.
   is login startup, not unattended pre-login startup.
 
 The reviewed user LaunchAgent was installed on 2026-09-15 with mode 0600;
-readback matches the approved hash. It will be loaded at the next user login.
+readback matches the approved hash. It loaded automatically on the qualified reboot/login.
 No bootstrap, stop/start or reboot was performed during installation. See
 [installation evidence](login-install-result.json) and
 [exact installation scope](login-install-request.json).
 
-The first actual reboot failed at startup; the repaired job was then activated
-through launchd and all health checks passed. This manual activation does not
-qualify reboot. See [repair evidence](reboot-fix-activation-result.json).
+The initial reboot failed; the repaired job subsequently passed a new actual
+reboot/login. Launchd ran once and owns the new supervisor, all three health
+checks passed, and note/receipt hashes were unchanged. See
+[reboot acceptance](reboot-repaired-qualification-result.json).
 
-To finish login qualification, save open work and deliberately log out and back
-in (or reboot and log in), allow up to three minutes, then reopen this conversation. Do not submit a T11
-while testing startup. The agent will compare the stored boot/process baseline,
-verify launchd owns the expected new supervisor, check all three dedicated
-health endpoints once, and compare note/receipt hashes. If Keychain access is
-unavailable or startup fails, report that failure and preserve state; do not
-retry startup or replay business automatically. A file installation or today's
-online status alone is not evidence of login/reboot success.
+For daily use, log into macOS and allow up to three minutes for startup. Use
+`status` to check availability; if startup fails, inspect the fixed failure
+phase/code and preserve state. Do not retry startup or replay business
+automatically. This is a user-login service, not unattended pre-login startup.
+No further reboot is required for the current acceptance.
 
 For a subsequent authorized backup use a NEW archive filename. The
 `handover-preactivation.posbackup` command above already ran successfully and

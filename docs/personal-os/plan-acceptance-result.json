@@ -1,18 +1,18 @@
 {
   "schema_version": "personal_os.plan_acceptance.v1",
   "date": "2026-09-15",
-  "overall": "REPAIRED_RUNTIME_ONLINE_NEW_REBOOT_QUALIFICATION_PENDING",
-  "scope": "Updated user plan A/B/C/D; no whole-Personal-OS success claim",
+  "overall": "AUTHORIZED_PLAN_ACCEPTANCE_COMPLETE",
+  "scope": "Updated A/B/C/D acceptance: synthetic T08 local-human journey, historical real inbound T11, production operation and one verified reboot/login; not real ChatGPT T08 egress",
   "checklist": {
     "A": "PASS: commits d017149, 12995b3, 1c91741 and reviewed manifests/evidence; root canonical pointers",
-    "B1": "PASS: stage 1 fresh ownership and 3 health checks",
+    "B1": "PASS: repaired code manifest, fresh launchd ownership and three health checks after actual reboot",
     "B2": "PASS: executable runbook, source/hash automation in CLI and state guidance",
     "B3": "PASS_WITH_DOCUMENTED_LIMIT: actual n8n synthetic persistence evidence; activated 30-second intake guard, not guaranteed deletion",
     "B4": "PASS: synthetic consumed-history recovery and one verified encrypted production backup with temporary restore; no production restore",
-    "B5": "Installed job ran on actual reboot but startup failed. Readiness/diagnostic repair passed 1731 tests and approved manual launchd activation. New actual reboot with repaired code remains pending.",
+    "B5": "PASS: one actual reboot/login with repaired code, launchd runs=1, new verified supervisor, all health checks passed; failed history retained",
     "C1_C2": "PASS: explicit local-human execution and trusted no-egress data boundary; no Work Local privacy assumption",
     "C3_C4_C5": "PASS_SYNTHETIC: actual CLI to API to exact diff/approve/readback; source/version binding and no replay/conflict overwrite",
-    "D": "PASS_AT_SYNTHETIC_LAYER: full CLI/API journey plus tested approval rendering; real inbound T11 accepted historically, no new physical CLI or post-login run"
+    "D": "PASS within required layers: integrated synthetic CLI/API and approval rendering; historical real inbound T11; production startup verified after reboot; no new real CLI business write"
   },
   "new_validation": {
     "python_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q tests/test_personal_os_handover.py",
@@ -44,7 +44,7 @@
     "Deferred bootstrap to next user login instead of interrupting currently verified runtime. Installation alone is not qualification.",
     "Live ChatGPT T08 and real CLI business use are not acceptance substitutes for the explicitly required synthetic C journey, and were not executed."
   ],
-  "remaining_required_user_action": "Save work; one deliberate logout/login or reboot/login; return to this conversation for fresh startup verification. Do not claim startup qualified until terminal checks pass.",
+  "remaining_required_user_action": null,
   "evidence": [
     "activation-stage1-result.json",
     "login-install-result.json",
@@ -54,12 +54,29 @@
     "login-qualification-result.json",
     "reboot-qualification-result.json",
     "reboot-fix-activation-result.json",
-    "reboot-fix-test-result.json"
+    "reboot-fix-test-result.json",
+    "reboot-repaired-qualification-result.json"
   ],
   "latest_repair_validation": {
     "targeted": 27,
     "full": 1731,
     "full_seconds": 34.37,
     "evidence": "reboot-fix-test-result.json"
-  }
+  },
+  "final_readonly_check": {
+    "health_gets": 3,
+    "startup_internal_probes": 103,
+    "business_posts": 0,
+    "note_writes": 0,
+    "secret_reads": 0,
+    "agent_lifecycle_commands": 0,
+    "reboot_status": "REBOOT_LOGIN_STARTUP_VERIFIED"
+  },
+  "acceptance_limits": [
+    "T08 remains local_only: real ChatGPT Work egress not authorized",
+    "Production CLI business use not exercised; required synthetic journey passed",
+    "Retention is an intake guard, not a deletion guarantee",
+    "One successful reboot/login does not guarantee all future boots or pre-login startup"
+  ],
+  "historical_counts_note": "counts_this_continuation and new_validation refer to the earlier CLI/login-install checkpoint; later repair and final check have separate evidence."
 }

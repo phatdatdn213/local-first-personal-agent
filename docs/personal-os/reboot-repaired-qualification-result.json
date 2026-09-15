@@ -1,0 +1,60 @@
+{
+  "schema_version": "personal_os.repaired_reboot_qualification.v1",
+  "checked_at": "2026-09-15T06:10:40.337014+00:00",
+  "status": "REBOOT_LOGIN_STARTUP_VERIFIED",
+  "code_commit": "82119b3",
+  "checks": {
+    "repaired_code_matches": true,
+    "boot_changed_since_failed_reboot": true,
+    "launchd_job_found": true,
+    "launchd_job_running": true,
+    "launchd_pid_matches_supervisor": true,
+    "new_supervisor_since_manual_activation": true,
+    "installed_file_hash_matches": true,
+    "installed_file_mode_0600": true,
+    "note_unchanged": true,
+    "receipt_rows_unchanged": true,
+    "no_unresolved_receipts": true,
+    "online": true,
+    "fresh_owner_verified": true,
+    "retention_allows_intake": true
+  },
+  "health": {
+    "assistant": true,
+    "n8n": true,
+    "tunnel": true
+  },
+  "runtime": {
+    "owned_pids": [
+      2371,
+      2372,
+      2565
+    ],
+    "owner_stamp": "aff80b902f7602298f2f45803f9546eb26f46f101448718bc9801a9a5e522f4e",
+    "readiness_gets": 103,
+    "state": "RUNNING",
+    "supervisor_pid": 1412
+  },
+  "launchd_state": "running",
+  "launchd_runs": "1",
+  "launchd_last_exit_code": "(never exited)",
+  "observed_boot_marker": "{ sec = 1789443762, usec = 188069 } Tue Sep 15 10:42:42 2026",
+  "retention": {
+    "state": "within_intake_limit",
+    "intake_allowed": true,
+    "unfinished_count": 0,
+    "unfinished_older_than_24h": 0,
+    "database_bytes": 5688896,
+    "zero_retention": false
+  },
+  "counts": {
+    "explicit_health_gets": 3,
+    "secret_reads": 0,
+    "business_posts": 0,
+    "note_writes": 0,
+    "runtime_lifecycle_commands": 0,
+    "launchctl_mutations": 0,
+    "model_calls": 0
+  },
+  "scope": "One actual reboot followed by user login with repaired code. Fresh launchd ownership, health, unchanged note and receipt verification; no claim of unattended pre-login availability or all future boots."
+}
