@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-09-15T06:45:06.765007+00:00",
+  "health": {
+    "main": 200,
+    "personal_os": 200
+  },
+  "main_launchd_state": "running",
+  "agent_business_posts": 0,
+  "agent_note_writes": 0,
+  "reboot_qualified": false
+}

@@ -347,6 +347,32 @@ def test_private_runtime_exact_order_and_signal_cleanup_no_replay(
     assert "retry" not in calls and "restore" not in calls and "replay" not in calls
 
 
+@pytest.mark.parametrize("cleanup_complete", [True, False])
+def test_private_runtime_preserves_failure_after_cleanup(tmp_path, monkeypatch, cleanup_complete):
+    from unittest.mock import Mock
+    from src.services.remote_runtime_session import RemoteRuntimeHostError
+
+    host = Mock()
+    host.port_available.return_value = True
+    host.start_backend.side_effect = RemoteRuntimeHostError("remote_runtime_backend_start_failed")
+    host.cleanup.return_value = RuntimeCleanup(
+        cleanup_complete, cleanup_complete, cleanup_complete, cleanup_complete
+    )
+    monkeypatch.setattr(runtime, "LocalTailnetRuntimeHost", lambda: host)
+    state = tmp_path / "state.json"
+    with pytest.raises(runtime.AlwaysReadyRuntimeError, match="backend_start_failed"):
+        runtime.run_private_runtime(port=8000, state_path=state)
+    result = json.loads(state.read_text())
+    assert result["failure_code"] == "remote_runtime_backend_start_failed"
+    assert result["failure_phase"] == "backend_start"
+    assert result["backend"] == "offline"
+    assert result["cleanup"] == ("clean" if cleanup_complete else "unknown")
+    host.start_backend.assert_called_once()
+    host.cleanup.assert_called_once()
+    host.start_private_serve.assert_not_called()
+    assert CANARY not in state.read_text()
+
+
 def test_private_dashboard_host_csp_headers_and_no_store_are_exact(tmp_path: Path) -> None:
     settings = Settings(
         _env_file=None,

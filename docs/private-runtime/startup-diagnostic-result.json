@@ -1,0 +1,22 @@
+{
+  "start_count": 1,
+  "elapsed_seconds": 10.1,
+  "state": {
+    "active_profile": "tailnet_work_write",
+    "backend": "online",
+    "cleanup": "none",
+    "funnel": "offline",
+    "incident": "none",
+    "serve": "online"
+  },
+  "launchd": {
+    "loaded": true,
+    "state": "running",
+    "pid": "7801",
+    "last_exit": "1",
+    "runs": "2"
+  },
+  "terminal": true,
+  "business_posts": 0,
+  "manual_activation_not_reboot_test": true
+}

@@ -1,0 +1,33 @@
+{
+  "scope": "Main Assistant startup investigation and error preservation; manual activation verified, boot cause unresolved",
+  "files": [
+    {
+      "path": "docs/private-runtime/STARTUP_INVESTIGATION.md",
+      "sha256": "e1cbc858659d6b0defb631776208b731d07bff629340dc98e8a8c20af0de4465"
+    },
+    {
+      "path": "docs/private-runtime/startup-diagnostic-request.json",
+      "sha256": "4d201f5ecbec27e4a409cc69345a803f2c80058694f833eccfc13a0886b63ac4"
+    },
+    {
+      "path": "docs/private-runtime/startup-diagnostic-result.json",
+      "sha256": "568ee0ea6f44dd47a398260f9aeb3e41d33feed8e295f4d109c9064a4afa2037"
+    },
+    {
+      "path": "docs/private-runtime/startup-investigation.json",
+      "sha256": "4fdc002120905652ea09c5fb01d877532fddada869c9b8bb9ea4c1f4d83c1fe9"
+    },
+    {
+      "path": "docs/private-runtime/startup-postcheck.json",
+      "sha256": "34dfe2781f7c52413be60ace07701e71f8f6c3bb3722afed55a5511e99318aa8"
+    },
+    {
+      "path": "src/integrations/always_ready_runtime.py",
+      "sha256": "15cde1ff6ebe9e944634dd950b8ebb511727a1999d5c453c671ccb9a4fa659e4"
+    },
+    {
+      "path": "tests/test_phase24_always_ready_runtime.py",
+      "sha256": "3e05eb8b6f05a1fd151160471307e66d1280bafbfc00c0d2a8abd69b07936c8e"
+    }
+  ]
+}

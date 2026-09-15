@@ -1,0 +1,34 @@
+{
+  "scope": "One diagnostic start of existing main Assistant 8000 via installed launchd job, with preserved failure code",
+  "environment_permission": "Read existing project .env through get_settings in this one runtime invocation; no edits, no secret values displayed or logged",
+  "keychain_permission": "Existing ai-agent-runtime-migration-backup / phase10-local-inbox-20260813 backup account, runtime only",
+  "start_max": 1,
+  "backup_max": 1,
+  "backup": "Existing lifecycle creates and verifies one new bounded-work encrypted backup before starting backend; no restore",
+  "preflight_gets": 4,
+  "business_posts": 0,
+  "model_calls": 0,
+  "scheduler_enabled": false,
+  "cloud_llm_enabled": false,
+  "network_change": "Existing lifecycle starts private Tailscale Serve to 127.0.0.1:8000 only when no current Serve/Funnel config exists; Funnel forbidden",
+  "success": "Leave installed main runtime online, report manual-start scope only",
+  "failure": "Preserve sanitized failure phase/code and existing cleanup result; no automatic retry, no speculative timeout changes",
+  "stop_conditions": [
+    "Existing live owner or occupied port",
+    "Existing Tailscale configuration",
+    "Backup/preflight/Serve failure",
+    "Uncertain execution"
+  ],
+  "rollback": "No restore or purge. Lifecycle cleans up only its owned backend/Serve after failure. Any subsequent stop of a healthy runtime requires a bounded operator decision.",
+  "command": "launchctl kickstart gui/<uid>/com.troly.local.private-runtime",
+  "files": [
+    {
+      "path": "src/integrations/always_ready_runtime.py",
+      "sha256": "15cde1ff6ebe9e944634dd950b8ebb511727a1999d5c453c671ccb9a4fa659e4"
+    },
+    {
+      "path": "tests/test_phase24_always_ready_runtime.py",
+      "sha256": "3e05eb8b6f05a1fd151160471307e66d1280bafbfc00c0d2a8abd69b07936c8e"
+    }
+  ]
+}

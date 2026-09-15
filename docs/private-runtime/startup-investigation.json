@@ -1,0 +1,45 @@
+{
+  "status": "MANUAL_START_VERIFIED_BOOT_ROOT_CAUSE_UNRESOLVED",
+  "facts": [
+    "LaunchAgent installed RunAtLoad=true, KeepAlive=false; last run exited 1",
+    "Main port 8000 unreachable; separate Personal OS 8766 online",
+    "Runtime backup file timestamp 2026-09-15T03:45:43.851912Z precedes offline state 2026-09-15T03:45:58.467642Z by about 15s",
+    "Tailscale currently Running with no Serve or Funnel configuration",
+    "finally cleanup overwrites error state; LaunchAgent has no stdout/stderr paths"
+  ],
+  "inference": "Backend 10-second startup budget is one candidate, not a proven root cause. Current Tailscale status cannot establish boot-time readiness. Backup file existence does not prove its verification completed.",
+  "offline_change": "Preserve stable adapter failure_code/failure_phase after cleanup; no timeout/provider/policy change",
+  "tests": {
+    "targeted_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q tests/test_phase24_always_ready_runtime.py",
+    "passed": 13,
+    "warning": "Existing Starlette/httpx deprecation",
+    "ruff": "pass",
+    "format": "pass",
+    "mypy": "pass"
+  },
+  "mutations_so_far": {
+    "production_lifecycle": 0,
+    "env_secret_reads": 0,
+    "business_posts": 0,
+    "production_data_writes": 0
+  },
+  "terminal_findings": [
+    "One approved launchd kickstart reached backend/Serve online in 10.1 seconds",
+    "Direct main 8000 and Personal OS 8766 health both returned HTTP 200",
+    "KeepAlive=false explains why the job stayed stopped after its initial exit; it does not explain that initial failure",
+    "Original boot cause cannot be recovered from overwritten state and absent configured stdout/stderr; backend timeout or boot dependency readiness remain hypotheses"
+  ],
+  "authorized_live_actions": {
+    "main_launchd_kickstart": 1,
+    "runtime_env_load_authorized": true,
+    "env_edits": 0,
+    "runtime_keychain_backup_access_authorized": true,
+    "new_runtime_backup": 1,
+    "internal_preflight_gets": 4,
+    "postcheck_gets": 2,
+    "agent_business_posts": 0,
+    "agent_note_writes": 0,
+    "agent_reboots": 0
+  },
+  "remaining": "New main-runtime reboot qualification not performed; error-preservation instrumentation now loaded. No automatic retry enabled."
+}

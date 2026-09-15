@@ -353,12 +353,18 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
     previous_int = signal.getsignal(signal.SIGINT)
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
+    failure: dict[str, str] = {}
+    phase = "port_check"
     try:
         if not host.port_available(port):
             raise RemoteRuntimeHostError("remote_runtime_port_occupied")
+        phase = "context"
         context = host.load_runtime_context(plan)
+        phase = "backup"
         receipt = host.create_and_verify_backup(context)
+        phase = "backend_start"
         backend = host.start_backend(context, receipt, port)
+        phase = "backend_preflight"
         preflight = host.preflight_backend(context, backend, port)
         if (
             preflight.auth_statuses != (401, 401, 200)
@@ -366,8 +372,10 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
             or preflight.active_profile != "tailnet_work_write"
         ):
             raise RemoteRuntimeHostError("remote_runtime_preflight_failed")
+        phase = "serve_preflight"
         if not host.private_serve_available():
             raise RemoteRuntimeHostError("remote_runtime_existing_serve_config")
+        phase = "serve_start"
         serve = host.start_private_serve(port)
         _write_state(
             state_path,
@@ -380,11 +388,14 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
                 "serve": "online",
             },
         )
+        phase = "running"
         while not stopping:
             outcome = host.wait_for_completion(60, serve)
             if outcome == "serve_stopped":
                 raise RemoteRuntimeHostError("remote_runtime_serve_stopped")
     except RemoteRuntimeHostError as error:
+        # Preserve the adapter's stable code through cleanup, never raw output.
+        failure = {"failure_code": error.code, "failure_phase": phase}
         _write_state(
             state_path,
             {
@@ -394,6 +405,7 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
                 "funnel": "unknown",
                 "incident": "required" if "counter" in error.code else "none",
                 "serve": "offline",
+                **failure,
             },
         )
         raise AlwaysReadyRuntimeError(error.code) from error
@@ -408,6 +420,7 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
                 "funnel": "offline" if cleanup.config_clean else "unknown",
                 "incident": "none",
                 "serve": "offline",
+                **failure,
             },
         )
         signal.signal(signal.SIGTERM, previous_term)
