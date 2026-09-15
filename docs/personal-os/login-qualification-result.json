@@ -1,0 +1,61 @@
+{
+  "schema_version": "personal_os.login_qualification.v1",
+  "checked_at": "2026-09-15T01:45:58.593665+00:00",
+  "status": "CHUA_DAT",
+  "user_report": "đã đăng nhập lại",
+  "checks": {
+    "launchd_job_found": false,
+    "launchd_job_running": false,
+    "launchd_pid_matches_supervisor": false,
+    "new_supervisor_identity": false,
+    "installed_file_hash_matches": true,
+    "installed_file_mode_0600": true,
+    "note_unchanged": true,
+    "receipt_rows_unchanged": true,
+    "no_unresolved_receipts": true,
+    "online": true,
+    "fresh_owner_verified": true,
+    "retention_allows_intake": true
+  },
+  "health": {
+    "assistant": true,
+    "n8n": true,
+    "tunnel": true
+  },
+  "runtime_recorded_state": "RUNNING",
+  "launchd_state": null,
+  "launchd_runs": null,
+  "launchd_last_exit_code": null,
+  "boot_marker_changed": false,
+  "observed_boot_marker": "{ sec = 1788017850, usec = 856021 } Sat Aug 29 22:37:30 2026",
+  "supervisor_pid": 45178,
+  "owner_stamp": "5514323c8f035d00d03320a7bd1797023355a4ff9d9aa8fefb38b9bd9d767a00",
+  "retention": {
+    "state": "within_intake_limit",
+    "intake_allowed": true,
+    "unfinished_count": 0,
+    "unfinished_older_than_24h": 0,
+    "database_bytes": 5688896,
+    "zero_retention": false
+  },
+  "counts": {
+    "explicit_health_gets": 3,
+    "secret_reads": 0,
+    "business_posts": 0,
+    "note_writes": 0,
+    "runtime_lifecycle_commands": 0,
+    "launchctl_mutations": 0,
+    "model_calls": 0
+  },
+  "scope": "User-reported login followed by read-only launchd ownership, health and note/receipt verification. Reboot only evidenced when boot marker changes.",
+  "diagnostic": {
+    "console_session_start_reported": "Aug 29 23:26",
+    "current_uid_matches_console": true,
+    "job_absent_in_gui_and_user_domains": true,
+    "explicit_disabled_entry": false,
+    "plist_lint": "passed",
+    "executable_and_script_present": true
+  },
+  "inference": "Observed console session predates LaunchAgent installation; unlock/app sign-in may have occurred rather than ending the macOS login session. No configuration defect established.",
+  "next_action": "Save work, use Apple menu Log Out of the macOS user (not Lock Screen), then log in; alternatively restart the Mac and log in. Repeat only read-only qualification after that new user action."
+}

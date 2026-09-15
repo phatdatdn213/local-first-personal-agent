@@ -5,6 +5,24 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
+## Latest login check — CHƯA ĐẠT, 2026-09-15
+
+FACT: after the user reported login, all three health GETs passed and the note
+and receipt hashes remained unchanged, with zero prepared/claimed receipts.
+However, the expected launchd job is absent in both gui and user domains;
+supervisor PID/start identity and boot marker are unchanged. The console session
+is reported as Aug 29 23:26, before the LaunchAgent installation. Plist syntax,
+file hash/mode, executable/script and console UID checks pass; no explicit
+disabled-job entry was found. No lifecycle, secret access or business writes.
+Evidence: [login qualification result](login-qualification-result.json).
+
+AI_INFERENCE: the observed state is consistent with screen unlock or application
+sign-in rather than ending the macOS session; it does not establish the cause
+with certainty. RISK/OPEN_ISSUE: login startup remains CHƯA ĐẠT until an actual
+new macOS session and successful terminal checks. Save work and use Apple menu
+Log Out (not Lock Screen), then log in, or restart the Mac and log in. No blind
+bootstrap/restart or business replay was attempted to substitute for this test.
+
 ## Latest continuation — synthetic CLI accepted; login installation verified
 
 FACT (2026-09-15): the actual interactive CLI now has an integrated synthetic

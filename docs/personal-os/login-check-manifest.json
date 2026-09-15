@@ -1,0 +1,18 @@
+{
+  "baseline_commit": "8ca961b",
+  "scope": "Read-only login qualification, unmet login startup acceptance retained",
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "ec3196b30893b388bc56573156be9b91552c96f67161d9ad53e83a20ba13abcc"
+    },
+    {
+      "path": "docs/personal-os/plan-acceptance-result.json",
+      "sha256": "aaab8fe640263d4beae89b199b4655ab7a3d36fb3f87451bfb053cc36fcd3d07"
+    },
+    {
+      "path": "docs/personal-os/login-qualification-result.json",
+      "sha256": "2e4d0b9fb4b6803247dfe40758234a547fb146e23bcab2616df01b1cf3c8e637"
+    }
+  ]
+}
