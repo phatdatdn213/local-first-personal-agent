@@ -5,6 +5,38 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
+## Current state — stage 1 activated, 2026-09-15
+
+FACT: User confirmed stage 1 of activation-request.json. Reviewed code commit
+`12995b3` is loaded in the dedicated runtime. One encrypted backup was created
+and verified through temporary restore; one owned stop and one start completed.
+Fresh ownership verification and all three explicit health checks passed
+(Assistant 8766, n8n 5686, tunnel 8782). No automatic restart or business replay.
+Authenticated local sources GET returned exactly the existing one-note binding
+with LOCAL_ONLY_NO_EGRESS. One local stdio catalog read matches the reviewed T11
+catalog; this is not a new ChatGPT end-to-end test. Note and receipt row hashes
+are unchanged; no business POST, approval or note write was performed.
+
+FACT: Existing Keychain credentials and tunnel file reference were used under
+this approval; .env was not accessed. The private backup remains at
+`data/personal-os/backups/handover-preactivation.posbackup` with mode 0600.
+Evidence: [stage 1 terminal result](activation-stage1-result.json). The original
+approval request and manifests remain historical review artifacts; this result
+records the later authorization and current deployment state.
+
+AI_INFERENCE: Read-only checks establish deployment availability and loaded local
+source API, not real-use acceptance for the new CLI. Historical T11 acceptance
+remains valid. RISK: in-memory proposals do not survive restart; retention is a
+sampled intake guard, not guaranteed deletion. OPEN_ISSUE: optional login/reboot
+autostart is not installed or qualified; no new production T08/CLI business test.
+T08 remains local_only and is not authorized for ChatGPT Work egress.
+
+Explicit post-start audit used 3 health GETs, 1 authenticated GET and 1 catalog
+read. Internal startup readiness polling also ran; its exact count was not
+instrumented. Thus the three-GET audit cap is verified, but a cap counting all
+startup probes is not evidenced. First state-only observation was STARTING;
+later inspection showed RUNNING without repeating the start command.
+
 ## A — Nhận và áp dụng T11 cho một note Personal OS
 
 FACT: historical real-use acceptance on 2026-09-14 is APPLIED_VERIFIED:
@@ -34,7 +66,7 @@ A checks (2026-09-15, repository working directory):
 - git diff --check — passed. No repeated full release or live gate.
 See handover-a-manifest.json for exact file hashes (manifest excludes itself).
 
-## Remaining acceptance
+## Remaining acceptance — before stage 1 activation
 
 B: runtime availability/reboot, bounded n8n retention and complete selected-note,
 recovery-sibling + receipt + configuration recovery require separate evidence.
@@ -53,12 +85,12 @@ when save settings are disabled. Single writer required around note replacement.
 OPEN_ISSUE: current live readiness, reboot, recovery and T08 egress are not inferred
 from yesterday's PID or successful write.
 
-Task permissions: offline implementation/tests and local reviewed commits only.
+Initial task permissions (superseded for stage 1 by confirmation below): offline implementation/tests and local reviewed commits only.
 No .env/secret access, production write/lifecycle, inference, app/workflow change,
 autostart install, package install, push or tag. Prepare exact approval artifacts
 for those steps while completing independent authorized work.
 
-## B–C–D update — 2026-09-15
+## B–C–D offline checkpoint — 2026-09-15 (historical pre-activation)
 
 A checkpoint: `d017149` (29 files; exact historical manifest beside this file).
 
@@ -112,7 +144,7 @@ establish no-egress inference; pending context and approvals expire on restart;
 legacy supervisor needs fresh ownership review before stop. Existing single-note,
 single-writer scope remains. No Redmine duplicate task or Sources sync added.
 
-Counts this task: real-note writes, production DB/config/lifecycle mutations,
+Counts before stage 1 activation: real-note writes, production DB/config/lifecycle mutations,
 secret/.env reads, model calls, business external sends, installs and push/tag=0.
 Health/SQLite metadata reads only; public official-doc retrieval only. Offline
 synthetic temporary writes and test stdio child were cleaned; prepared review

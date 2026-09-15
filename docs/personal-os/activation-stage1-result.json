@@ -1,0 +1,107 @@
+{
+  "schema_version": "personal_os.activation_result.v1",
+  "date": "2026-09-15",
+  "status": "STAGE_1_ACTIVATED_READONLY_VERIFIED",
+  "code_commit": "12995b391183ac81f2c0bfc52ff111c0e3115f7a",
+  "authorization": {
+    "source": "User confirmation: xác nhận",
+    "approved_stage": 1,
+    "request": "activation-request.json",
+    "stage_2_approved": false,
+    "historical_request_preserved": true
+  },
+  "preflight": {
+    "manifest_verified": true,
+    "note_sha256": "735b51769aa7d8cba0681fcbbc630db8b40f18f2faf84e260af32d4b8a6b7160",
+    "receipt_rows_sha256": "60d1cdeb55b53d41ed8ae95690adaffce3ed5519a8020d46a46d9867aa33bfe5",
+    "unresolved_receipts": 0,
+    "workflow_binding_verified": true,
+    "profile_binding_verified": true
+  },
+  "backup": {
+    "status": "BACKUP_VERIFIED",
+    "path": "data/personal-os/backups/handover-preactivation.posbackup",
+    "archive_sha256": "669a972e4347a7d7f85426ac4351d69ac2ca3fcdf822bdbac3e21d519a1873a7",
+    "mode": "0600",
+    "temporary_restore_verified": true,
+    "production_restore": false
+  },
+  "lifecycle": {
+    "stop_terminal": true,
+    "old_owned_children_gone": true,
+    "dedicated_ports_free_before_start": true,
+    "start_count": 1,
+    "stop_count": 1,
+    "state": "RUNNING",
+    "fresh_owner_stamp_verified": true,
+    "automatic_restart": false
+  },
+  "health": {
+    "assistant": true,
+    "n8n": true,
+    "tunnel": true,
+    "explicit_audit_gets": 3,
+    "startup_readiness_probes": "Internal bounded startup polling also ran; exact count not instrumented. These are separate from the three explicit audit GETs."
+  },
+  "postflight": {
+    "local_sources_http": 200,
+    "local_sources_count": 1,
+    "permission": "LOCAL_ONLY_NO_EGRESS",
+    "catalog_matches_reviewed": true,
+    "catalog_tool_names": [
+      "secretary_stage_personal_os_work_result"
+    ],
+    "catalog_scope": "one local stdio facade using production binding; no ChatGPT call",
+    "note_unchanged": true,
+    "receipt_journal_unchanged": true,
+    "backup_mode": "0600",
+    "runtime_state": "RUNNING",
+    "owner_stamp_verified": true
+  },
+  "retention": {
+    "intake_allowed": true,
+    "unfinished_count": 0,
+    "unfinished_older_than_24h": 0,
+    "database_bytes": 5688896,
+    "zero_retention": false
+  },
+  "counts": {
+    "backup_create": 1,
+    "authenticated_local_gets": 1,
+    "catalog_reads": 1,
+    "business_posts": 0,
+    "note_writes": 0,
+    "model_calls": 0,
+    "chatgpt_prompts": 0,
+    "production_restore": 0,
+    "autostart_install": 0,
+    "env_reads": 0,
+    "package_install": 0,
+    "app_workflow_binding_changes": 0,
+    "push": 0,
+    "tag": 0
+  },
+  "credentials": {
+    "existing_keychain_accounts_used": [
+      "backup",
+      "api",
+      "n8n-inbound",
+      "n8n-encryption"
+    ],
+    "tunnel_existing_file_reference_used": true,
+    "secret_values_recorded": false
+  },
+  "cleanup": "Backup retained privately. Temporary verification clone and local stdio catalog child exited/cleaned. New owned runtime intentionally remains running. No business replay or production data purge.",
+  "open_issues": [
+    "Login/reboot startup not installed or qualified",
+    "New CLI production business journey not exercised",
+    "T08 remains local_only and cannot be sent to ChatGPT Work",
+    "Retention guard is sampled intake protection, not a guaranteed deletion deadline",
+    "No new end-to-end ChatGPT T11 execution; historical APPLIED_VERIFIED acceptance preserved"
+  ],
+  "observations": [
+    "First state-only startup observation ended while STARTING. Later read-only process inspection observed RUNNING; no restart or business retry occurred.",
+    "Explicit health audit used three GETs. Internal startup readiness polling count is unknown; if request health_gets_max is interpreted as all startup HTTP probes, that total cap is not evidenced."
+  ],
+  "validation": "Existing code acceptance: 115 targeted and 1726 full Python, 17 approval JS and 1 installed n8n method test. No code changed during activation; only documentation checks rerun."
+}
