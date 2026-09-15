@@ -5,6 +5,34 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
+## Latest continuation — synthetic CLI accepted; login installation verified
+
+FACT (2026-09-15): the actual interactive CLI now has an integrated synthetic
+qualification through the actual API/services and temporary receipt/note store:
+source selection → T08 → entered multiline Vietnamese result → PREPARED → full
+exact diff/base hash → approve-once → APPLIED canonical readback. No fake business
+responses are used. The CLI never approves; the independent review step does.
+20 handover Python tests and 11 approval-view JavaScript tests passed. Ruff
+check/format and git diff --check passed; one existing Starlette/httpx warning.
+No application code changed or full gate repeated for this test/docs continuation.
+
+FACT: after system-install approval, one reviewed user LaunchAgent file was
+installed and its hash/mode verified. No bootstrap, stop/start, Keychain read,
+business request, note write or reboot occurred in this continuation. Current
+supervisor identity and unchanged note/receipt hashes were checked read-only;
+no prepared/claimed receipts. The launchd job is intended for the next login.
+Evidence: [installation](login-install-result.json),
+[scope and rollback](login-install-request.json),
+[acceptance checklist](plan-acceptance-result.json).
+
+AI_INFERENCE: the new CLI journey is qualified at the synthetic integration
+layer; the deployed source API was separately verified in stage 1. Neither
+establishes physical production CLI use. RISK: user login/Keychain availability
+can prevent startup; KeepAlive is false, so failure will not auto-restart.
+OPEN_ISSUE: an actual user-controlled logout/login or reboot and post-login
+verification are still required to qualify startup. T08 remains local-only;
+real ChatGPT T08 egress is outside the current data authorization.
+
 ## Current state — stage 1 activated, 2026-09-15
 
 FACT: User confirmed stage 1 of activation-request.json. Reviewed code commit
@@ -27,8 +55,8 @@ records the later authorization and current deployment state.
 AI_INFERENCE: Read-only checks establish deployment availability and loaded local
 source API, not real-use acceptance for the new CLI. Historical T11 acceptance
 remains valid. RISK: in-memory proposals do not survive restart; retention is a
-sampled intake guard, not guaranteed deletion. OPEN_ISSUE: optional login/reboot
-autostart is not installed or qualified; no new production T08/CLI business test.
+sampled intake guard, not guaranteed deletion. OPEN_ISSUE at stage 1: optional login/reboot
+autostart was not installed or qualified (installation superseded above); no new production T08/CLI business test.
 T08 remains local_only and is not authorized for ChatGPT Work egress.
 
 Explicit post-start audit used 3 health GETs, 1 authenticated GET and 1 catalog

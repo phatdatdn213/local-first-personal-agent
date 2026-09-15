@@ -24,7 +24,7 @@ runtime uses port 8766 and Keychain, not port 8000 or `.env`.
    returned only after canonical readback. Verify receipt/hash; a model's claim
    of success is not evidence. Never resubmit after unknown status or timeout.
 
-## Local T08 → human work → T11 (new code; activation pending)
+## Local T08 → human work → T11 (activated 2026-09-15)
 
 `PYTHONPATH=. .venv/bin/python -m src.interfaces.cli personal-os-work --port 8766`
 
@@ -91,7 +91,7 @@ rows in the dedicated DB, unlike the earlier retained-parent observation.
 No record was deleted by this task; why the historical rows disappeared was not
 investigated and is not inferred. Credentials and raw payloads were not read.
 
-New supervisor intake guard (not yet loaded by current runtime) checks at start
+The activated supervisor intake guard checks at start
 and every 30 seconds. It stops the owned runtime for operator review at 100
 unfinished records, any unfinished record older than 24h, or DB+WAL+SHM size at
 least 32 MiB; unknown schema/unreadable metadata fails closed. It never deletes
@@ -142,7 +142,7 @@ exact before/after diff; apply under exclusive access; verify canonical readback
 and merged no-replay journal. Keep both rollback and failed-clone evidence.
 No automated production restore command is provided or authorized here.
 
-## After reboot / lifecycle (prepared, not installed)
+## After reboot / lifecycle (installed; login qualification pending)
 
 - `status` is read-only and does not read `.env` or Keychain.
 - `start --approve-lifecycle` starts the supervisor only if the saved PID is not
@@ -157,6 +157,21 @@ No automated production restore command is provided or authorized here.
   install, load or reboot. macOS login/keychain availability is required; this
   is login startup, not unattended pre-login startup.
 
-An online probe today is not reboot qualification. Follow the bounded
-[activation request](activation-request.json); autostart installation and an
-actual user-controlled login/reboot require their own approval and evidence.
+The reviewed user LaunchAgent was installed on 2026-09-15 with mode 0600;
+readback matches the approved hash. It will be loaded at the next user login.
+No bootstrap, stop/start or reboot was performed during installation. See
+[installation evidence](login-install-result.json) and
+[exact installation scope](login-install-request.json).
+
+To finish login qualification, save open work and deliberately log out and back
+in (or reboot and log in), then reopen this conversation. Do not submit a T11
+while testing startup. The agent will compare the stored boot/process baseline,
+verify launchd owns the expected new supervisor, check all three dedicated
+health endpoints once, and compare note/receipt hashes. If Keychain access is
+unavailable or startup fails, report that failure and preserve state; do not
+retry startup or replay business automatically. A file installation or today's
+online status alone is not evidence of login/reboot success.
+
+For a subsequent authorized backup use a NEW archive filename. The
+`handover-preactivation.posbackup` command above already ran successfully and
+intentionally refuses overwriting its existing output.

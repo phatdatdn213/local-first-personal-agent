@@ -1,0 +1,31 @@
+{
+  "baseline_commit": "1c91741",
+  "scope": "Synthetic actual CLI integration, corrected runbook, approved login installation evidence; no application changes",
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "6ce030150436f5eaf567a4488f308190680906e1304d3d7a4819a32a652bc732"
+    },
+    {
+      "path": "docs/personal-os/RUNBOOK.md",
+      "sha256": "800f9eb0b91f59a9e2dc8aed4f3d51f5192e6e898f67e4939243879981d53b08"
+    },
+    {
+      "path": "tests/test_personal_os_handover.py",
+      "sha256": "fef1078f2944bb1a4e21b99db07898ddecd37b035e3694dea5602a14454a23b6"
+    },
+    {
+      "path": "docs/personal-os/login-install-request.json",
+      "sha256": "c9ad6986fbb64865d37b3578e17b2d5d1aa33697387714b5220e780aada971b4"
+    },
+    {
+      "path": "docs/personal-os/login-install-result.json",
+      "sha256": "4bff1abc0585628ca98a0d200e9fee259b0c60fde72245c23be265d50c497ec1"
+    },
+    {
+      "path": "docs/personal-os/plan-acceptance-result.json",
+      "sha256": "42af6fcb42769bd06e184a49d7fd0f92a57db0b6b302ef0a1bf1cf1c6b2a6304"
+    }
+  ],
+  "excludes_self": true
+}

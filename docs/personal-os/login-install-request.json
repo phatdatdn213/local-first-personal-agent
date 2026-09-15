@@ -1,0 +1,25 @@
+{
+  "schema_version": "personal_os.login_install_request.v1",
+  "scope": "Install reviewed user LaunchAgent file for next login only",
+  "source": "/private/tmp/personal-os-activation-review-20260915/com.troly.local.personal-os.plist",
+  "destination": "/Users/myloan/Library/LaunchAgents/com.troly.local.personal-os.plist",
+  "sha256": "062a7a7a3fc29d28412fb047992b31513cd5c6f1b795a590135da10963d62f07",
+  "install_max": 1,
+  "mode": "0600",
+  "overwrite": false,
+  "bootstrap_now": false,
+  "stop_start_now": 0,
+  "secret_reads_now": 0,
+  "business_posts": 0,
+  "note_writes": 0,
+  "backup": "Existing verified handover-preactivation.posbackup retained; no production data mutation during installation",
+  "rollback": "Before next login, remove only this installed file after exact hash verification and operator approval; no data restore. If already loaded, inspect fresh ownership and request bounded bootout/stop first.",
+  "stop_conditions": [
+    "source hash or plist mismatch",
+    "destination already exists or parent is symlink",
+    "readback mismatch",
+    "unexpected runtime lifecycle required"
+  ],
+  "qualification": "User saves work and initiates one logout/login or reboot. Afterwards inspect boot/login/process identity, launchd owner, health and unchanged note/journal. Installation alone is not reboot qualification.",
+  "deviation_from_original_stage_2": "Defer launchctl bootstrap to next user login, preserving the current verified runtime and avoiding duplicate supervisor or another stop/start. KeepAlive=false; no business replay."
+}

@@ -292,6 +292,82 @@ def test_cli_builds_context_without_manual_hash_or_json(monkeypatch):
     assert not any("/approve" in str(x.url) for x in calls)
 
 
+def test_cli_through_real_api_diff_approve_and_readback(setup, tmp_path, monkeypatch):
+    """Exercise actual prompts and business routes together, with synthetic storage."""
+    import httpx
+    from typer.testing import CliRunner
+    from src.interfaces.cli import app as cli
+
+    service, receipts, note = setup
+    settings = Settings(
+        _env_file=None,
+        llm_provider="disabled",
+        api_key="synthetic-key",
+        api_auth_required=True,
+        scheduler_enabled=False,
+        data_dir=tmp_path / "data",
+        notes_dir=tmp_path / "managed",
+        approval_grants_path=tmp_path / "grants.json",
+        scheduler_receipts_path=tmp_path / "scheduler.json",
+    )
+    replacement = "Kết quả giả lập\n[[Tài liệu giả lập]]\n<script>untrusted</script>"
+    calls = []
+    with TestClient(
+        create_app(settings, personal_os_service=service), client=("127.0.0.1", 50000)
+    ) as api:
+
+        class LocalTransport:
+            def __init__(self, **kwargs):
+                assert kwargs["trust_env"] is False
+                assert kwargs["follow_redirects"] is False
+                self.headers = kwargs["headers"]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def request(self, method, path, **kwargs):
+                calls.append((method, path))
+                return api.request(method, path, headers=self.headers, **kwargs)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(httpx, "Client", LocalTransport)
+            answer = CliRunner().invoke(
+                cli,
+                ["personal-os-work"],
+                input=(
+                    "synthetic-key\n1\nMục tiêu giả lập\nĐúng toàn section\nGiữ phần khác\n"
+                    "Kết quả\nBằng chứng giả lập\nPARTIAL\n" + replacement + "\n.\ny\n"
+                ),
+            )
+        assert answer.exit_code == 0, answer.output
+        assert "synthetic-key" not in answer.output
+        assert "PREPARED" in answer.output and "Old text" in answer.output
+        assert len(calls) == 3 and not any("/approve" in path for _, path in calls)
+        assert note.read_text() == BEFORE
+        headers = {"X-API-Key": "synthetic-key"}
+        inbox = api.get("/secretary/proposals", headers=headers).json()
+        assert len(inbox) == 1
+        proposal = inbox[0]["pending_approval"]
+        fields = proposal["presentation"]["fields"]
+        diff = next(f["value"] for f in fields if f.get("format") == "diff")
+        assert "-Old text" in diff
+        assert all("+" + line in diff for line in replacement.splitlines())
+        assert service.read(TARGET).source.version in str(fields)
+        work_id = calls[-1][1].split("/")[-2]
+        assert receipts.state(work_id) == "prepared"
+        session_id = inbox[0]["session_id"]
+        headers["X-Session-ID"] = session_id
+        approval = "/approvals/" + proposal["id"] + "/approve"
+        response = api.post(approval, headers=headers, json={"always_allow": False})
+        assert response.status_code == 200 and response.json()["response"] == "APPLIED"
+        assert note.read_text() == BEFORE.replace("Old text", replacement)
+        assert receipts.state(work_id) == "applied"
+        assert api.post(approval, headers=headers, json={"always_allow": False}).status_code == 409
+
+
 def test_launch_plan_is_secret_free_login_only_and_no_keepalive(tmp_path):
     from src.integrations.macos_launch_agent import build_personal_os_launch_agent
 

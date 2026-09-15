@@ -1,0 +1,55 @@
+{
+  "schema_version": "personal_os.plan_acceptance.v1",
+  "date": "2026-09-15",
+  "overall": "AUTHORIZED_IMPLEMENTATION_AND_INSTALLATION_DELIVERED_LOGIN_QUALIFICATION_PENDING",
+  "scope": "Updated user plan A/B/C/D; no whole-Personal-OS success claim",
+  "checklist": {
+    "A": "PASS: commits d017149, 12995b3, 1c91741 and reviewed manifests/evidence; root canonical pointers",
+    "B1": "PASS: stage 1 fresh ownership and 3 health checks",
+    "B2": "PASS: executable runbook, source/hash automation in CLI and state guidance",
+    "B3": "PASS_WITH_DOCUMENTED_LIMIT: actual n8n synthetic persistence evidence; activated 30-second intake guard, not guaranteed deletion",
+    "B4": "PASS: synthetic consumed-history recovery and one verified encrypted production backup with temporary restore; no production restore",
+    "B5": "INSTALLATION_VERIFIED: reviewed login LaunchAgent installed; real login/reboot qualification pending user action",
+    "C1_C2": "PASS: explicit local-human execution and trusted no-egress data boundary; no Work Local privacy assumption",
+    "C3_C4_C5": "PASS_SYNTHETIC: actual CLI to API to exact diff/approve/readback; source/version binding and no replay/conflict overwrite",
+    "D": "PASS_AT_SYNTHETIC_LAYER: full CLI/API journey plus tested approval rendering; real inbound T11 accepted historically, no new physical CLI or post-login run"
+  },
+  "new_validation": {
+    "python_command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q tests/test_personal_os_handover.py",
+    "python_passed": 20,
+    "python_warning": "Existing Starlette/httpx deprecation",
+    "javascript_command": "node --test tests/js/approval-view.test.mjs",
+    "javascript_passed": 11,
+    "ruff_check": "passed",
+    "ruff_format": "passed",
+    "full_suite_rerun": false,
+    "reason": "Only test and documentation changed; previous code full suite 1726 passed"
+  },
+  "counts_this_continuation": {
+    "launchagent_file_install": 1,
+    "bootstrap": 0,
+    "runtime_stop_start": 0,
+    "health_gets": 0,
+    "business_posts": 0,
+    "real_note_writes": 0,
+    "production_database_writes": 0,
+    "secret_env_reads": 0,
+    "inference": 0,
+    "external_business_sends": 0,
+    "package_installs": 0,
+    "push_tag": 0
+  },
+  "cleanup": "Synthetic pytest temporary storage only; production backup and runtime retained. Installed LaunchAgent intentionally retained. No production cleanup.",
+  "deviations": [
+    "Deferred bootstrap to next user login instead of interrupting currently verified runtime. Installation alone is not qualification.",
+    "Live ChatGPT T08 and real CLI business use are not acceptance substitutes for the explicitly required synthetic C journey, and were not executed."
+  ],
+  "remaining_required_user_action": "Save work; one deliberate logout/login or reboot/login; return to this conversation for fresh startup verification. Do not claim startup qualified until terminal checks pass.",
+  "evidence": [
+    "activation-stage1-result.json",
+    "login-install-result.json",
+    "handover-bcd-result.json",
+    "manual-chatgpt-applied-result.json",
+    "../../tests/test_personal_os_handover.py"
+  ]
+}
