@@ -13,8 +13,8 @@ from typing import Any, Literal, cast
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, Response
+from src.interfaces.frontend_assets import FrontendAssets
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.config.settings import Settings, get_settings
@@ -583,9 +583,10 @@ def create_app(
         version="0.3.0",
         lifespan=lifespan,
     )
+    frontend_assets = FrontendAssets(STATIC_DIR)
     app.mount(
         "/static",
-        StaticFiles(directory=STATIC_DIR, html=False, follow_symlink=False),
+        frontend_assets,
         name="static",
     )
     access_route_matrix = build_route_matrix(
@@ -683,12 +684,9 @@ def create_app(
             elif request.url.path.startswith("/static/"):
                 asset_version = request.query_params.get("v")
                 version_is_safe = (
-                    asset_version is not None
-                    and 0 < len(asset_version) <= 80
-                    and all(
-                        character.isascii() and (character.isalnum() or character in "._-")
-                        for character in asset_version
-                    )
+                    asset_version == frontend_assets.version
+                    and request.query_params.getlist("v") == [frontend_assets.version]
+                    and response.status_code == 200
                 )
                 response.headers["Cache-Control"] = (
                     "public, max-age=31536000, immutable"
@@ -1184,10 +1182,8 @@ def create_app(
         return {"status": "ok", "version": "0.3.0"}
 
     @app.get("/dashboard")
-    def dashboard() -> FileResponse:
-        if not DASHBOARD_PATH.exists():
-            raise HTTPException(status_code=404, detail="Dashboard not found")
-        return FileResponse(DASHBOARD_PATH)
+    def dashboard() -> Response:
+        return frontend_assets.dashboard()
 
     @app.get("/access-capabilities", dependencies=[Depends(verify_api_key)])
     def access_capabilities() -> dict[str, object]:

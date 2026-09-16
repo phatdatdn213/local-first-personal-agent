@@ -259,6 +259,7 @@ def test_dashboard_endpoint(
     app = create_app(make_test_settings(tmp_path))
     with TestClient(app) as client:
         dashboard, scripts = dashboard_assets(client)
+        asset_version = re.search(r"app\.js\?v=([0-9a-f]{64})", dashboard)[1]
         focus_session_script = client.get(
             "/static/js/focus-session.js",
         ).text
@@ -410,7 +411,7 @@ def test_dashboard_endpoint(
     assert "innerHTML" not in pomodoro_alerts_script
     assert "AudioContext" in pomodoro_alert_channels_script
     assert "Notification" in pomodoro_alert_channels_script
-    assert '"./pomodoro-alert-channels.js?v=20260805-focus-cycle-2"' in pomodoro_alerts_script
+    assert f'"/static/js/pomodoro-alert-channels.js?v={asset_version}"' in pomodoro_alerts_script
     assert 'from "./api.js"' not in pomodoro_alert_channels_script
     assert "fetch(" not in pomodoro_alert_channels_script
     assert "innerHTML" not in pomodoro_alert_channels_script
@@ -527,17 +528,17 @@ def test_dashboard_endpoint(
     assert 'purpose !== "voice_dialogue"' in voice_runtime_script
     assert "speakMessage(message, options)" in voice_runtime_script
     assert "{ voice: true }" in voice_runtime_script
-    assert 'import("./speech-input.js?v=20260815-voice-settings-1")' in voice_runtime_script
-    assert 'import("./speech-output.js?v=20260815-voice-settings-1")' in voice_runtime_script
+    assert f'import("/static/js/speech-input.js?v={asset_version}")' in voice_runtime_script
+    assert f'import("/static/js/speech-output.js?v={asset_version}")' in voice_runtime_script
     assert (
-        'import("./voice-command-execution.js?v=20260815-voice-settings-1")' in voice_runtime_script
+        f'import("/static/js/voice-command-execution.js?v={asset_version}")' in voice_runtime_script
     )
     assert (
-        'import("./voice-command-controller.js?v=20260815-voice-settings-1")'
+        f'import("/static/js/voice-command-controller.js?v={asset_version}")'
         in voice_runtime_script
     )
     assert (
-        'import("./voice-command-requests.js?v=20260815-voice-settings-1")' in voice_runtime_script
+        f'import("/static/js/voice-command-requests.js?v={asset_version}")' in voice_runtime_script
     )
     assert 'from "./speech-input.js' not in app_script
     assert "optionalVoiceRuntime.initialize()" not in app_script
@@ -635,7 +636,7 @@ def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
         direct_static_response.headers["permissions-policy"]
         == response.headers["permissions-policy"]
     )
-    assert 'href="/static/dashboard-ux.css?v=20260915-personal-os-ux-1"' in dashboard
+    assert re.search(r'href="/static/dashboard-ux\.css\?v=[0-9a-f]{64}"', dashboard)
     assert 'href="/static/dashboard.css' not in dashboard
     assert re.search(r'src="/static/js/app\.js\?v=[a-zA-Z0-9._-]+"', dashboard)
     assert "<style" not in dashboard.lower()
@@ -696,9 +697,10 @@ def test_static_assets_have_expected_mime_types(
 ):
     app = create_app(make_test_settings(tmp_path))
     with TestClient(app) as client:
+        asset_version = re.search(r"app\.js\?v=([0-9a-f]{64})", client.get("/dashboard").text)[1]
         ux_css = client.get("/static/dashboard-ux.css")
         versioned_ux_css = client.get(
-            "/static/dashboard-ux.css?v=20260915-personal-os-ux-1",
+            f"/static/dashboard-ux.css?v={asset_version}",
         )
         local_capabilities_css = client.get(
             "/static/css/ux-local-capabilities.css",
@@ -715,7 +717,7 @@ def test_static_assets_have_expected_mime_types(
         ux_settings_css = client.get("/static/css/ux-settings.css")
         javascript = client.get("/static/js/app.js")
         versioned_javascript = client.get(
-            "/static/js/app.js?v=20260915-personal-os-ux-1",
+            f"/static/js/app.js?v={asset_version}",
         )
         malformed_version_javascript = client.get(
             "/static/js/app.js?v=not%20a%20safe%20version",
