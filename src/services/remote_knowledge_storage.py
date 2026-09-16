@@ -88,6 +88,10 @@ class _Pending:
     title: str
     content: str
     tags: list[str]
+    review: tuple[tuple[str, str], ...] = ()
+    before: str = ""
+    after: str = ""
+    target: str = ""
 
     def public(self) -> dict[str, Any]:
         source = {
@@ -129,12 +133,28 @@ class _Pending:
                 ),
                 "fields": [
                     {"label": "Tiêu đề", "value": self.title},
-                    {"label": "Nguồn", "value": source},
-                    {"label": "Tag", "value": ", ".join(self.tags)},
+                    *([] if self.kind == "personal_os" else [{"label": "Nguồn", "value": source}]),
+                    *({"label": label, "value": value} for label, value in self.review),
+                    *(
+                        []
+                        if self.kind == "personal_os"
+                        else [{"label": "Tag", "value": ", ".join(self.tags)}]
+                    ),
                     *(
                         [
-                            {"label": "Base SHA-256", "value": self.fingerprint},
+                            {
+                                "label": "Base SHA-256",
+                                "value": self.target + "\n" + self.fingerprint,
+                                "detail": True,
+                            },
                             {"label": "Exact diff", "value": self.content, "format": "diff"},
+                            {
+                                "label": "Trước",
+                                "value": self.before,
+                                "format": "diff",
+                                "detail": True,
+                            },
+                            {"label": "Sau", "value": self.after, "format": "diff", "detail": True},
                         ]
                         if self.kind == "personal_os"
                         else []
@@ -158,6 +178,7 @@ class RemoteKnowledgeStorageService:
         self._scanner = scanner
         self._get_execution = get_execution
         self._sessions: dict[str, tuple[float, _Pending | None]] = {}
+        self._expired: dict[str, None] = {}
         self._consumed: set[str] = set()
         self._pending_specialist_identities: set[str] = set()
 
@@ -183,8 +204,22 @@ class RemoteKnowledgeStorageService:
 
     def _session(self, session_id: str) -> _Pending | None:
         item = self._sessions.get(session_id)
+        if item is None and session_id in self._expired:
+            raise RemoteKnowledgeStorageError("personal_os_expired", 410)
         if item is None or monotonic() - item[0] >= _TTL:
             self._sessions.pop(session_id, None)
+            if item is not None and item[1] is not None and item[1].kind == "personal_os":
+                self._expired[session_id] = None
+                if len(self._expired) > 256:
+                    self._expired.pop(next(iter(self._expired)))
+                if self._personal_os is not None:
+                    try:
+                        self._personal_os.reject(item[1].identity)
+                    except PersonalOSError:
+                        raise RemoteKnowledgeStorageError(
+                            "personal_os_apply_needs_review", 409
+                        ) from None
+                raise RemoteKnowledgeStorageError("personal_os_expired", 410)
             if item is not None and item[1] is not None and item[1].kind == "specialist":
                 self._pending_specialist_identities.discard(item[1].identity)
             raise RemoteKnowledgeStorageError("knowledge_session_not_found", 404)
@@ -282,6 +317,7 @@ class RemoteKnowledgeStorageService:
     def stage_work_result(self, payload: Mapping[str, Any]) -> tuple[str, AgentInteractionResult]:
         if self._personal_os is None:
             raise RemoteKnowledgeStorageError("personal_os_disabled", 403)
+        self.list_pending_personal_os()
         patch = self._personal_os.preview(payload)
         session_id = f"{_SESSION_PREFIX}{secrets.token_urlsafe(18)}"
         pending = _Pending(
@@ -289,9 +325,13 @@ class RemoteKnowledgeStorageService:
             "personal_os",
             patch.request_id,
             patch.source.version,
-            patch.target,
+            patch.target.rsplit("/", 1)[-1],
             patch.diff,
             [],
+            patch.review,
+            patch.before.decode(),
+            patch.after.decode(),
+            patch.target,
         )
         self._sessions[session_id] = (monotonic(), pending)
         return session_id, self._result("PREPARED; vault chưa thay đổi.", pending=pending)

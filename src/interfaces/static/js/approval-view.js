@@ -52,6 +52,7 @@ function normalizedPresentation(value) {
   if (!title || !description || !impact || typeof value.can_approve !== "boolean") {
     return fallbackPresentation();
   }
+  if (Array.isArray(value.fields) && value.fields.length > MAX_PRESENTATION_FIELDS) return fallbackPresentation();
   let invalidDiff = false;
   const fields = (Array.isArray(value.fields) ? value.fields : [])
     .slice(0, MAX_PRESENTATION_FIELDS)
@@ -68,7 +69,7 @@ function normalizedPresentation(value) {
         return null;
       }
       const fieldValue = diff ? field.value : plainText(field.value, MAX_FIELD_VALUE_CHARS);
-      return label && fieldValue ? Object.freeze({ label, value: fieldValue, diff }) : null;
+      return label && fieldValue ? Object.freeze({ label, value: fieldValue, diff, detail: field.detail === true }) : null;
     })
     .filter(Boolean);
   if (invalidDiff) return fallbackPresentation();
@@ -78,6 +79,8 @@ function normalizedPresentation(value) {
     impact,
     fields,
     canApprove: value.can_approve === true,
+    destructive: value.destructive === true,
+    approveLabel: plainText(value.approve_label, 80) || "Cho phép lần này",
   });
 }
 
@@ -97,6 +100,8 @@ function normalizedAction(action) {
         : "",
     impact: presentation.impact,
     canApprove: presentation.canApprove,
+    destructive: presentation.destructive,
+    approveLabel: presentation.approveLabel,
     allowAlways:
       presentation.canApprove && action.allow_always === true,
   };
@@ -113,7 +118,7 @@ function decisionButton(label, decision, actionId, danger = false) {
 
 function approvalCard(action) {
   const allowOnceButton = action.canApprove
-    ? decisionButton("Cho phép lần này", "once", action.id)
+    ? decisionButton(escapeHtml(action.approveLabel), "once", action.id, action.destructive)
     : "";
   const alwaysButton = action.canApprove && action.allowAlways
     ? decisionButton(
@@ -126,7 +131,9 @@ function approvalCard(action) {
     ? `<dl class="approval-fields">${action.fields
         .map(
           (field) =>
-            `<div><dt>${escapeHtml(field.label)}</dt><dd>${field.diff ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>` : escapeHtml(field.value)}</dd></div>`,
+            field.detail
+              ? `<details><summary>${escapeHtml(field.label)}</summary>${field.diff ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>` : escapeHtml(field.value)}</details>`
+              : `<div><dt>${escapeHtml(field.label)}</dt><dd>${field.diff ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>` : escapeHtml(field.value)}</dd></div>`,
         )
         .join("")}</dl>`
     : "";
@@ -140,7 +147,7 @@ function approvalCard(action) {
       <div class="approval-actions">
         ${allowOnceButton}
         ${alwaysButton}
-        ${decisionButton("Từ chối", "reject", action.id, true)}
+        ${decisionButton("Từ chối", "reject", action.id)}
       </div>
     </article>
   `;

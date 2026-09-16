@@ -17,7 +17,7 @@ const [dashboard, todoView, inboxView, reviewView, responsiveCss] =
     source("css/ux-responsive.css"),
   ]);
 
-test("six daily destinations use stable Vietnamese presentation copy", () => {
+test("daily destinations with four primary tabs use stable Vietnamese presentation copy", () => {
   for (const [panel, label] of [
     ["today", "Hôm nay"],
     ["inbox", "Hộp nhận"],
@@ -31,7 +31,7 @@ test("six daily destinations use stable Vietnamese presentation copy", () => {
       new RegExp(`data-panel="${panel}"[\\s\\S]{0,400}>${label}<`, "u"),
     );
   }
-  assert.match(responsiveCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/u);
+  assert.match(responsiveCss, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/u);
   assert.doesNotMatch(dashboard, />Review</u);
   assert.doesNotMatch(dashboard, />Public Research</u);
   assert.doesNotMatch(dashboard, />NEEDS_REVIEW</u);

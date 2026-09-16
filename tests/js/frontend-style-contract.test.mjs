@@ -40,7 +40,7 @@ test("dashboard loads one versioned design-system entrypoint without a legacy bu
   assert.deepEqual(stylesheetOrder, ["dashboard-ux.css"]);
   assert.match(
     dashboard,
-    /href="\/static\/dashboard-ux\.css\?v=20260908-phase33-1"/u,
+    /href="\/static\/dashboard-ux\.css\?v=20260915-personal-os-ux-1"/u,
   );
 
   const importOrder = [...dashboardUx.matchAll(
@@ -195,7 +195,7 @@ test("mobile Focus controls collapse to one full-width control column", () => {
   assert.match(dashboard, /id="focusSessionStatus"[\s\S]*aria-live="polite"/u);
 });
 
-test("mobile navigation keeps all six daily destinations visible without scrolling", () => {
+test("mobile navigation keeps four daily destinations and More visible without scrolling", () => {
   const responsive = sources.get("ux-responsive.css");
   const mobile = responsive.match(
     /@media \(max-width:\s*48rem\) \{([\s\S]*)\}\s*$/u,
@@ -203,7 +203,7 @@ test("mobile navigation keeps all six daily destinations visible without scrolli
   assert.ok(mobile);
   assert.match(
     mobile,
-    /\.nav-primary-tabs \{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(6, minmax\(0, 1fr\)\);[\s\S]*overflow:\s*visible;/u,
+    /\.nav-primary-tabs \{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\);[\s\S]*overflow:\s*visible;/u,
   );
   assert.match(
     mobile,

@@ -22,7 +22,7 @@ import {
   applyCloudHandoffSnapshot,
   resetCloudHandoffView,
   setCloudWorkflowStatus,
-} from "./cloud-handoff-view.js?v=20260902-hybrid-storage-1";
+} from "./cloud-handoff-view.js?v=20260916-todo-preview-1";
 import {
   createLanguageCoachController,
   populateLanguageCoachLevelOptions,
@@ -38,7 +38,7 @@ import {
 } from "./research-dynamic-form.js";
 import { createPublicResearchController } from "./public-research-controller.js";
 import { createSpecialistWorkflowRegistry } from "./specialist-workflow-registry.js";
-import { createSpecialistWorkspaceCoordinator } from "./specialist-workspace.js?v=20260901-ux-refresh-1";
+import { createSpecialistWorkspaceCoordinator } from "./specialist-workspace.js?v=20260916-todo-preview-1";
 import { element } from "./ui.js";
 import { rememberActiveSession } from "./session.js";
 

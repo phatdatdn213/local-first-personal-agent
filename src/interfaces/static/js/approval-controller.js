@@ -49,6 +49,7 @@ export function createApprovalController({
     if (
       returnFocus &&
       returnFocus.isConnected !== false &&
+      (typeof returnFocus.getClientRects !== "function" || returnFocus.getClientRects().length > 0) &&
       typeof returnFocus.focus === "function"
     ) {
       returnFocus.focus();
@@ -57,7 +58,8 @@ export function createApprovalController({
     const sourceTab = sourcePanel
       ? documentRef?.querySelector?.(`[data-panel="${sourcePanel}"]`)
       : null;
-    (sourceTab || trigger).focus();
+    const visibleTab = sourceTab && (typeof sourceTab.getClientRects !== "function" || sourceTab.getClientRects().length > 0);
+    (visibleTab ? sourceTab : trigger).focus();
   }
 
   function close({ restore = true } = {}) {

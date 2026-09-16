@@ -176,7 +176,7 @@ def test_partial_failure_backup_restart_cannot_retry(setup, tmp_path, monkeypatc
 
 def test_retention_guard_synthetic_metadata(tmp_path):
     import sqlite3
-    from scripts.personal_os_runtime import retention_status
+    from src.integrations.personal_os_runtime import retention_status
 
     dbpath = tmp_path.resolve() / "engine.sqlite"
     assert not retention_status(dbpath)["intake_allowed"]
@@ -194,7 +194,7 @@ def test_retention_guard_synthetic_metadata(tmp_path):
 
 
 def test_stop_refuses_stale_pid_without_signal(monkeypatch):
-    from scripts import personal_os_runtime as runtime
+    from src.integrations import personal_os_runtime as runtime
 
     monkeypatch.setattr(
         runtime, "private_json", lambda _: {"supervisor_pid": 123, "owner_stamp": "old"}
@@ -384,9 +384,9 @@ def test_start_and_stop_require_explicit_lifecycle_flag(monkeypatch):
     from scripts import personal_os_runtime as runtime
 
     launch = Mock()
-    monkeypatch.setattr(runtime.subprocess, "Popen", launch)
+    monkeypatch.setattr(runtime, "start_runtime", launch)
     for command in ["start", "stop", "provision"]:
-        monkeypatch.setattr(runtime.sys, "argv", ["runtime", command])
+        monkeypatch.setattr("sys.argv", ["runtime", command])
         with pytest.raises(SystemExit):
             runtime.main()
     launch.assert_not_called()
@@ -394,7 +394,7 @@ def test_start_and_stop_require_explicit_lifecycle_flag(monkeypatch):
 
 def test_retention_count_and_unknown_schema_deny(tmp_path):
     import sqlite3
-    from scripts.personal_os_runtime import retention_status
+    from src.integrations.personal_os_runtime import retention_status
 
     dbpath = tmp_path.resolve() / "engine.sqlite"
     with sqlite3.connect(dbpath) as db:
@@ -420,7 +420,7 @@ def test_company_note_rule_never_becomes_personal(setup):
 def test_operator_backup_command_uses_synthetic_key_and_verifies_clone(
     setup, tmp_path, monkeypatch
 ):
-    from scripts import personal_os_runtime as runtime
+    from src.integrations import personal_os_runtime as runtime
 
     service, receipts, note = setup
     install = tmp_path.resolve() / "install"
@@ -452,3 +452,28 @@ def test_operator_backup_command_uses_synthetic_key_and_verifies_clone(
     assert BEFORE.encode() not in output.read_bytes()
     assert note.read_text() == BEFORE
     assert output.stat().st_mode & 0o777 == 0o600
+
+
+def test_local_status_and_error_recovery_preserve_identity(setup):
+    service, receipts, _ = setup
+    work = exchange(service)
+    started = work.begin(TARGET, FIELDS, destination="local_human")
+    identity = started["work_id"]
+    assert started["expires_in_seconds"] == 1800
+    assert work.status(identity) == {"state": "draft"}
+    from pydantic import ValidationError
+    from src.services.personal_os import personal_os_error
+
+    with pytest.raises(ValidationError) as invalid:
+        work.finish(identity, {**ADVISORY, "outcome": "INVALID"})
+    assert personal_os_error(invalid.value).error_code == "invalid_input"
+    assert work.status(identity) == {"state": "draft"}
+    work.finish(identity, ADVISORY)
+    assert work.status(identity) == {"state": "prepared"}
+    assert receipts.state(identity) == "prepared"
+    assert (
+        personal_os_error(RuntimeError("synthetic-secret-path")).error_code == "storage_unavailable"
+    )
+    assert (
+        "synthetic-secret" not in personal_os_error(RuntimeError("synthetic-secret-path")).message
+    )

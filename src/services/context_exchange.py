@@ -697,9 +697,25 @@ class PersonalOSContextExchange:
             self._work[identity] = (monotonic(), package, target)
             return {
                 "work_id": identity,
+                "expires_in_seconds": _TTL_SECONDS,
                 "permission": "LOCAL_ONLY_NO_EGRESS",
                 "context": package.model_dump(),
             }
+
+    def status(self, work_id: str) -> dict[str, str]:
+        if not re.fullmatch(r"[0-9a-f]{32}", work_id):
+            raise ContextExchangeError("personal_os_context_missing_or_expired", 404)
+        with self._lock:
+            # Expiry releases payload and closes prepared receipts before projection.
+            self._writer.list_pending_personal_os()
+            receipt = self._personal_os.receipts.state(work_id)
+            if receipt is not None:
+                return {"state": receipt}
+            item = self._work.get(work_id)
+            if item is None or monotonic() - item[0] >= _TTL_SECONDS:
+                self._work.pop(work_id, None)
+                return {"state": "expired"}
+            return {"state": "draft"}
 
     def finish(
         self, work_id: str, advisory: Mapping[str, Any]

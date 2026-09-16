@@ -46,6 +46,13 @@ export function createApprovalRuntime({
   let interactionRevision = 0;
   let controller = null;
   let secretarySessionByActionId = new Map();
+  const statusByAction = new Map();
+  const submitted = new Set();
+
+  function publishStatus(actionId, message) {
+    const target = statusByAction.get(actionId);
+    if (target) target.textContent = message;
+  }
 
   function setInteractionInFlight(value) {
     interactionInFlight = value;
@@ -104,6 +111,10 @@ export function createApprovalRuntime({
   ) {
     const output = controller.statusElement;
     const secretarySessionId = secretarySessionByActionId.get(actionId) ?? null;
+    if (submitted.has(actionId)) {
+      output.textContent = "Yêu cầu đã gửi. Kiểm tra trạng thái trước khi tạo đề xuất khác.";
+      return approvalResolutionFailure("already_submitted");
+    }
     if (voice && !["once", "reject"].includes(decision)) {
       return approvalResolutionFailure("invalid_voice_decision");
     }
@@ -158,10 +169,12 @@ export function createApprovalRuntime({
           always_allow: decision === "always",
         });
       }
+      submitted.add(actionId);
       const data = await apiRequest(
         `/approvals/${encodeURIComponent(actionId)}/${suffix}`,
         options,
       );
+      if (data.response === "APPLIED") data.response = "Đã áp dụng vào note đã duyệt · đã xác minh đọc lại.";
       if (secretarySessionId === null) {
         rememberSession(data.session_id, data.session_mode);
       }
@@ -178,6 +191,7 @@ export function createApprovalRuntime({
         foreground: true,
         sourcePanel: controller.getSourcePanel(),
       });
+      publishStatus(actionId, data.response || "Đã nhận kết quả; kiểm tra Hành động.");
       const message = data.response ||
         (decision === "reject"
           ? "Đã từ chối hành động. Dữ liệu không bị thay đổi."
@@ -194,6 +208,7 @@ export function createApprovalRuntime({
         resolved: true,
       });
     } catch (error) {
+      publishStatus(actionId, `Cần kiểm tra: ${error.message}. Không tự gửi lại yêu cầu.`);
       if (!failureHandler(error)) {
         output.textContent = `Không thể xử lý phê duyệt: ${error.message}`;
         controller.open();
@@ -336,5 +351,8 @@ export function createApprovalRuntime({
     resolve: resolveApproval,
     restoreFocus: controller.restoreFocus,
     setStatus: controller.setStatus,
+    trackStatus(actionId, target) {
+      if (typeof actionId === "string" && target) statusByAction.set(actionId, target);
+    },
   });
 }

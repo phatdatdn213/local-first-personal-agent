@@ -290,6 +290,7 @@ def test_tailnet_capability_projection_is_safe_and_exact(tmp_path: Path) -> None
     assert response.json() == capability_projection(
         AccessProfile.TAILNET_READ_ONLY,
         build_route_matrix(STATIC_DIR),
+        chat_available=False,
     )
     assert response.json()["read_only"] is True
     assert response.json()["allowed_api_requests"] == [

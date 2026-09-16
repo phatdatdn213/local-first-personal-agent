@@ -44,7 +44,7 @@ const source = rawSource
     stub("export const hasDirtyOrFocusedInput = () => globalThis.__tasksTest.dirty;"),
   )
   .replace(
-    '"./todo-view.js?v=20260901-ux-refresh-1"',
+    '"./todo-view.js?v=20260915-personal-os-ux-1"',
     stub(`
       export const TODO_VIEW_IDS = Object.freeze({
         createForm: "remoteTodoCreateForm",
@@ -68,7 +68,7 @@ const source = rawSource
     `),
   )
   .replace(
-    '"./access-capabilities.js?v=20260831-phase26-release-1"',
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
     stub(`
       export const currentAccessCapabilities = () => globalThis.__tasksTest.capabilities;
       export const dashboardRequestAllowed = (path, options = {}) => {
@@ -332,4 +332,56 @@ test("app composes Tasks and Inbox only through the registry controllers", async
     await readFile(new URL("../../src/interfaces/static/js/inbox.js", import.meta.url), "utf8"),
     /export function initializeInbox/u,
   );
+});
+
+test("complete preview reports pending and failure without duplicate request or chat", async () => {
+  const list = installDocument();
+  globalThis.__tasksTest = taskState({
+    capabilities: { profile: "tailnet_work_write", remoteWriteCapabilities: { todoComplete: true } },
+  });
+  let rejectRequest;
+  const requests = [];
+  const button = { dataset: { todoAction: "complete_todo", todoId: "7" }, disabled: false };
+  const controller = todos.createTodosController({
+    stageProposal(payload) {
+      requests.push(payload);
+      return new Promise((resolve, reject) => { rejectRequest = reject; });
+    },
+    onCommand() { assert.fail("completion must not invoke chat"); },
+  });
+  controller.initialize();
+  const click = () => list.emit("click", { target: { closest: () => button } });
+  click();
+  click();
+  assert.equal(button.disabled, true);
+  assert.match(list.elements.get("remoteTodoCreateStatus").textContent, /Đang chuẩn bị/u);
+  assert.deepEqual(requests, [{ action: "complete_todo", todo_id: 7 }]);
+  rejectRequest(new Error("Synthetic transport failure"));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(button.disabled, false);
+  assert.match(list.elements.get("remoteTodoCreateStatus").textContent, /Kiểm tra mục Hành động trước khi gửi lại/u);
+  assert.equal(requests.length, 1);
+  controller.destroy();
+});
+
+test("complete preview opens approval only after staging and keeps business writes deferred", async () => {
+  const list = installDocument();
+  globalThis.__tasksTest = taskState({
+    capabilities: { profile: "tailnet_work_write", remoteWriteCapabilities: { todoComplete: true } },
+  });
+  let resolveRequest;
+  const rendered = [];
+  const controller = todos.createTodosController({
+    stageProposal: () => new Promise(resolve => { resolveRequest = resolve; }),
+    approvalPort: { captureSource() {}, render(items) { rendered.push(items); }, trackStatus() {} },
+    onCommand() { assert.fail("completion must not invoke chat"); },
+  });
+  controller.initialize();
+  list.click({ todoAction: "complete_todo", todoId: "7" });
+  assert.equal(rendered.length, 0);
+  resolveRequest({ session_id: "synthetic", pending_approval: { id: "synthetic-preview" } });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(rendered, [[{ id: "synthetic-preview" }]]);
+  assert.match(list.elements.get("remoteTodoCreateStatus").textContent, /Chưa có dữ liệu nào bị thay đổi/u);
+  controller.destroy();
 });

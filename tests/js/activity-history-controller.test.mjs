@@ -16,7 +16,7 @@ const rawSource = await readFile(
 );
 const source = rawSource
   .replace(
-    '"./access-capabilities.js?v=20260831-phase26-release-1"',
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
     stub(`
       export const dashboardRequestAllowed = (...args) =>
         globalThis.__activityTest.requestAllowed(...args);

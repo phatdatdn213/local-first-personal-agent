@@ -10,7 +10,7 @@ import {
 } from "./todo-catalog.js";
 import { resourceCommand } from "./resource-actions.js";
 import { hasDirtyOrFocusedInput } from "./refresh-guard.js";
-import { TODO_VIEW_IDS, renderTodos } from "./todo-view.js?v=20260901-ux-refresh-1";
+import { TODO_VIEW_IDS, renderTodos } from "./todo-view.js?v=20260915-personal-os-ux-1";
 import { element } from "./ui.js";
 import {
   fetchTodos,
@@ -19,7 +19,7 @@ import {
 import {
   currentAccessCapabilities,
   dashboardRequestAllowed,
-} from "./access-capabilities.js?v=20260831-phase26-release-1";
+} from "./access-capabilities.js?v=20260916-todo-preview-1";
 import { rememberActiveSession } from "./session.js";
 
 export { fetchTodos };
@@ -99,6 +99,7 @@ export function createTodosController({
       rememberActiveSession(data.session_id, "local_assistant");
       approvalPort.captureSource("todos", submit);
       approvalPort.render([data.pending_approval]);
+      approvalPort.trackStatus?.(data.pending_approval.id, status);
       status.textContent =
         "Bản xem trước đã vào mục Hành động. Chưa có dữ liệu nào bị thay đổi.";
       return true;
@@ -112,7 +113,7 @@ export function createTodosController({
 
   async function handleTodoClick(event) {
     const button = event.target?.closest?.("button");
-    if (!button) return;
+    if (!button || button.disabled) return;
     if (button.dataset.todoEmptyAction === "create") {
       if (remoteCreateEnabled()) {
         element(TODO_VIEW_IDS.createTitle).focus();
@@ -136,6 +137,8 @@ export function createTodosController({
         dashboardRequestAllowed("/todos/proposals", { method: "POST" })
       ) {
         button.disabled = true;
+        const status = element(TODO_VIEW_IDS.createStatus);
+        status.textContent = "Đang chuẩn bị bản xem trước; chưa ghi dữ liệu…";
         try {
           const todoId = Number(button.dataset.todoId);
           const payload = { action: button.dataset.todoAction, todo_id: todoId };
@@ -149,6 +152,10 @@ export function createTodosController({
           rememberActiveSession(data.session_id, "local_assistant");
           approvalPort.captureSource("todos", button);
           approvalPort.render([data.pending_approval]);
+          approvalPort.trackStatus?.(data.pending_approval.id, status);
+          status.textContent = "Bản xem trước đã vào mục Hành động. Chưa có dữ liệu nào bị thay đổi.";
+        } catch (error) {
+          status.textContent = `Không thể nhận bản xem trước: ${error.message}. Kiểm tra mục Hành động trước khi gửi lại.`;
         } finally {
           button.disabled = false;
         }

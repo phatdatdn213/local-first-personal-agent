@@ -1,5 +1,5 @@
 import { api } from "./api.js";
-import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260831-phase26-release-1";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 import { initializeHandoffReviewCenter } from "./handoff-review-center.js?v=20260901-ux-refresh-1";
 import { emptySpecialistAvailability } from "./specialist-execution-channel.js";
 import {

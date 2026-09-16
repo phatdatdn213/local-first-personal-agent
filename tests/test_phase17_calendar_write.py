@@ -217,3 +217,40 @@ def test_auth_profile_and_spoofed_headers_remain_independent(tmp_path: Path) -> 
     assert missing.status_code == wrong.status_code == 401
     assert chat.status_code == 403
     assert chat.json()["error_code"] == ACCESS_PROFILE_DENIED
+
+
+def test_delete_preview_shows_canonical_identity_and_conflict(tmp_path):
+    settings = _settings(tmp_path)
+    store, _ = create_store(settings)
+    event_id = store.insert_calendar_event(
+        title="Canonical event",
+        start_at=str(VALID_EVENT["start_at"]),
+        end_at=str(VALID_EVENT["end_at"]),
+        location="Canonical room",
+    )
+    with TestClient(create_app(settings)) as client:
+        staged = _stage(
+            client,
+            {
+                "action": "delete_local_calendar_event",
+                "event_id": event_id,
+                "title": "Untrusted title",
+            },
+        )
+        action = staged["pending_approval"]
+        presentation = action["presentation"]
+        fields = {f["label"]: f["value"] for f in presentation["fields"]}
+        assert fields["Tiêu đề"] == "Canonical event"
+        assert fields["Địa điểm"] == "Canonical room"
+        assert fields["Bắt đầu"] and fields["Kết thúc"]
+        assert presentation["destructive"] is True
+        assert presentation["approve_label"] == "Xóa sự kiện này"
+        assert store.get_calendar_event(event_id) is not None
+        response = client.post(
+            f"/approvals/{action['id']}/approve",
+            headers=_approval_headers(staged["session_id"]),
+            json={"always_allow": False},
+        )
+        assert response.status_code == 200
+        assert "Đã xóa" in response.json()["response"]
+        assert store.get_calendar_event(event_id) is None

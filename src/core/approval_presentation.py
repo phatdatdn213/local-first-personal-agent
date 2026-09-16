@@ -412,7 +412,14 @@ def _delete_calendar_event(arguments: Mapping[str, Any], risk: str) -> ApprovalP
         title="Xóa sự kiện lịch",
         description="Xóa vĩnh viễn sự kiện đã chọn khỏi lịch trên máy.",
         risk=risk,
-        fields=_fields(_field("Sự kiện", _positive_number(arguments, "event_id"))),
+        fields=_fields(
+            _field("Tiêu đề", _text(arguments, "title", limit=300)),
+            _field("Bắt đầu", _format_datetime(arguments.get("start_at"))),
+            _field("Kết thúc", _format_datetime(arguments.get("end_at"))),
+            _field("Địa điểm", _text(arguments, "location", limit=300)),
+            _field("Sự kiện", _positive_number(arguments, "event_id")),
+        ),
+        can_approve=bool(_text(arguments, "title") and _text(arguments, "start_at")),
     )
 
 

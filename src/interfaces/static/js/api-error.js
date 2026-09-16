@@ -9,6 +9,9 @@ export function apiErrorMessage(payload, status = 0) {
   if (text) {
     try {
       const parsed = JSON.parse(text);
+      if (typeof parsed?.detail?.message === "string") {
+        return boundedText(parsed.detail.message);
+      }
       if (typeof parsed?.detail === "string") {
         return boundedText(parsed.detail);
       }

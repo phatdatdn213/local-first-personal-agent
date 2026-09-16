@@ -61,6 +61,11 @@ function normalize(value) {
     throw new Error("Invalid remote write capability projection.");
   }
   return Object.freeze({
+    runtimeCapabilities: Object.freeze({
+      chat: value.runtime_capabilities?.chat !== false,
+      personalOsLocal: value.runtime_capabilities?.personal_os_local === true,
+      timezone: value.runtime_capabilities?.timezone || "Asia/Ho_Chi_Minh",
+    }),
     schemaVersion: value.schema_version,
     profile: value.profile,
     readOnly: value.read_only,

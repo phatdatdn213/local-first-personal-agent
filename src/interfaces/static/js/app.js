@@ -1,4 +1,5 @@
-import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260902-hybrid-storage-1";
+import { createPersonalOsWorkspace } from "./personal-os.js";
+import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260916-todo-preview-1";
 import { createApprovalRuntime } from "./approval-runtime.js";
 import {
   CONNECTION_STATES,
@@ -7,7 +8,7 @@ import {
   initializeAuth,
   isBackgroundRefreshBlocked,
   markConnectionReady,
-} from "./auth.js?v=20260902-hybrid-storage-1";
+} from "./auth.js?v=20260916-todo-preview-1";
 import {
   createConnectionRecoveryView,
 } from "./connection-recovery-view.js?v=20260901-ux-refresh-1";
@@ -15,23 +16,23 @@ import {
   initializeChat,
   queueAgentCommand,
 } from "./chat.js";
-import { initializeSpecialistWorkspace } from "./cloud-handoff.js?v=20260902-hybrid-storage-1";
-import { initializeKnowledgeWorkspace } from "./knowledge-workspace.js?v=20260901-ux-refresh-1";
-import { createInboxFeature } from "./features/inbox/index.js?v=20260901-ux-refresh-3";
-import { createActivityHistoryFeature } from "./features/activity-history/index.js?v=20260829-phase23-daily-work-4";
+import { initializeSpecialistWorkspace } from "./cloud-handoff.js?v=20260916-todo-preview-1";
+import { initializeKnowledgeWorkspace } from "./knowledge-workspace.js?v=20260916-todo-preview-1";
+import { createInboxFeature } from "./features/inbox/index.js?v=20260916-todo-preview-1";
+import { createActivityHistoryFeature } from "./features/activity-history/index.js?v=20260916-todo-preview-1";
 import { createMorningBriefingsFeature } from "./features/morning-briefings/index.js";
 import { rememberActiveSession } from "./session.js";
-import { createProjectsFeature } from "./features/projects/index.js?v=20260901-ux-refresh-1";
+import { createProjectsFeature } from "./features/projects/index.js?v=20260916-todo-preview-1";
 import {
   createCalendarFeature,
   createMemoriesFeature,
   createNotesFeature,
-} from "./features/resources/index.js?v=20260902-hybrid-storage-1";
+} from "./features/resources/index.js?v=20260916-todo-preview-1";
 import { createSettingsFeature } from "./features/settings/index.js?v=20260901-ux-refresh-2";
 import {
   createTasksFeature,
   fetchTodos,
-} from "./features/tasks/index.js?v=20260901-ux-refresh-1";
+} from "./features/tasks/index.js?v=20260916-todo-preview-1";
 import {
   createFocusFeature,
 } from "./features/focus/index.js?v=20260901-ux-refresh-1";
@@ -55,6 +56,7 @@ import {
 const refreshCoordinator = createRefreshCoordinator();
 let latestReadableAssistantResponse = "";
 let approvalRuntime = null;
+let personalOsWorkspace = null;
 let chatController = null;
 let optionalVoiceRuntime = null;
 let specialistWorkspaceController = null;
@@ -84,7 +86,8 @@ function openTodoCreateSurface() {
 
 async function fetchDashboardSnapshot() {
   await api("/health");
-  await loadAccessCapabilities();
+  const capabilities = await loadAccessCapabilities();
+  personalOsWorkspace?.refresh(capabilities);
   const todos = await fetchTodos();
   return { todos };
 }
@@ -261,6 +264,7 @@ async function loadAll({ sourcePanel = null } = {}) {
 }
 
 async function reloadAfterAuthChange() {
+  personalOsWorkspace?.clear();
   const result = await loadAll();
   if (result?.ready !== true || !specialistWorkspaceController) return result;
   try {
@@ -291,6 +295,7 @@ function initializeDashboard() {
     },
     reloadAll: loadAll,
   });
+  personalOsWorkspace = createPersonalOsWorkspace({ apiRequest: api, approvalPort: approvalRuntime });
   focusFeature = createFocusFeature({
     onRequestTodoCompletion: (todoId) =>
       queueAgentCommand(`complete_todo #${todoId}`),

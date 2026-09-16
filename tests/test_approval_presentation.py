@@ -111,7 +111,7 @@ from src.core.approval_presentation import (
         ),
         (
             "delete_calendar_event",
-            {"event_id": 4},
+            {"event_id": 4, "title": "Canonical event", "start_at": "2026-09-16T09:00:00+07:00"},
             "destructive",
             "Xóa sự kiện lịch",
         ),

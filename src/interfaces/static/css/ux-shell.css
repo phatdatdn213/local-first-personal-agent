@@ -217,7 +217,7 @@ main {
 #primaryNavigation button.active,
 #primaryNavigation button[aria-selected="true"],
 #primaryNavigation button:hover {
-  background: var(--accent);
+  background: var(--accent-hover);
   border-color: var(--accent);
   color: var(--on-accent);
 }

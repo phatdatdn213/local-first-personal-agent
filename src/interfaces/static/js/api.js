@@ -3,7 +3,7 @@ import { apiErrorMessage } from "./api-error.js";
 import {
   applyAccessCapabilities,
   dashboardRequestAllowed,
-} from "./access-capabilities.js?v=20260831-phase26-release-1";
+} from "./access-capabilities.js?v=20260916-todo-preview-1";
 
 export class ApiError extends Error {
   constructor(message, status, authRevision) {
@@ -42,7 +42,7 @@ export async function api(path, options = {}) {
     });
   } catch (error) {
     throw new ApiError(
-      "Không thể kết nối tới trợ lý trên Mac. Dữ liệu chưa bị thay đổi; hãy kiểm tra kết nối rồi thử lại.",
+      "Không thể kết nối tới trợ lý trên Mac. Nếu vừa gửi thay đổi, kết quả chưa rõ; kiểm tra trạng thái trước khi gửi lại.",
       0,
       authRevision,
     );

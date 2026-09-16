@@ -1,4 +1,4 @@
-import { createInboxController } from "../../inbox.js?v=20260901-ux-refresh-3";
+import { createInboxController } from "../../inbox.js?v=20260916-todo-preview-1";
 import { mountInboxView } from "../../inbox-view.js?v=20260901-ux-refresh-1";
 
 export function createInboxFeature({

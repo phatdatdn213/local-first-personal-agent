@@ -318,7 +318,7 @@ const replacements = new Map([
     `),
   ],
   [
-    '"./cloud-handoff-view.js?v=20260902-hybrid-storage-1"',
+    '"./cloud-handoff-view.js?v=20260916-todo-preview-1"',
     stub(`
       export const applyCloudAvailability = (value) => Object.freeze({
         apiAvailable: value.api_available === true,
@@ -423,7 +423,7 @@ const replacements = new Map([
     `),
   ],
   [
-    '"./specialist-workspace.js?v=20260901-ux-refresh-1"',
+    '"./specialist-workspace.js?v=20260916-todo-preview-1"',
     stub(`
       export const createSpecialistWorkspaceCoordinator = ({
         onAvailability,

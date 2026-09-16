@@ -1,5 +1,5 @@
 import { subscribeFocusSessionEnds } from "./focus-session-events.js";
-import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260831-phase26-release-1";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 import {
   fetchActivityProjects,
   fetchActivityReview,

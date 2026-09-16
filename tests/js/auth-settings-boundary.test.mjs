@@ -56,7 +56,7 @@ const authSource = (
     "utf8",
   )
 )
-  .replace('"./api.js?v=20260902-hybrid-storage-1"', JSON.stringify(apiUrl))
+  .replace('"./api.js?v=20260916-todo-preview-1"', JSON.stringify(apiUrl))
   .replace('"./state.js"', JSON.stringify(stateUrl))
   .replace('"./ui.js"', JSON.stringify(uiUrl));
 
@@ -108,6 +108,8 @@ test("API key stays in the password control and auth listeners are removable", a
   assert.equal(auth.isBackgroundRefreshBlocked(), true);
   assert.equal(recoveryStates.at(-1), "auth_blocked");
   assert.equal(documentElement.dataset.dashboardConnectionState, "auth_blocked");
+  auth.handleApiFailure({ authRevision: 0, status: 401 });
+  assert.equal(nodes.get("apiKey").value, secret, "late initial 401 must not erase typed key");
   nodes.get("applyApiKeyButton").dispatch("click");
   await Promise.resolve();
   assert.equal(reloads, 1);
@@ -115,14 +117,14 @@ test("API key stays in the password control and auth listeners are removable", a
     [...nodes.values()].some((node) => node.textContent.includes(secret)),
     false,
   );
-  auth.handleApiFailure({ authRevision: 1, status: 401 });
+  auth.handleApiFailure({ authRevision: 2, status: 401 });
   assert.equal(nodes.get("apiKey").value, "");
   assert.equal(recoveryStates.at(-1), "auth_blocked");
 
   nodes.get("apiKey").value = "replacement-canary";
   nodes.get("applyApiKeyButton").dispatch("click");
   await Promise.resolve();
-  auth.handleApiFailure({ authRevision: 3, status: 0 });
+  auth.handleApiFailure({ authRevision: 4, status: 0 });
   assert.equal(auth.getConnectionState(), auth.CONNECTION_STATES.offline);
   assert.equal(recoveryStates.at(-1), "offline");
   assert.equal(documentElement.dataset.dashboardConnectionState, "offline");
@@ -133,7 +135,7 @@ test("API key stays in the password control and auth listeners are removable", a
   assert.equal(auth.isBackgroundRefreshBlocked(), false);
   assert.equal(recoveryStates.at(-1), "ready");
   assert.equal(documentElement.dataset.dashboardConnectionState, "ready");
-  assert.equal(auth.handleApiFailure({ authRevision: 3, status: 403 }), true);
+  assert.equal(auth.handleApiFailure({ authRevision: 4, status: 403 }), true);
   assert.equal(auth.getConnectionState(), auth.CONNECTION_STATES.ready);
   assert.equal(nodes.get("status").textContent, "● Trực tuyến");
   assert.equal(controller.destroy(), true);

@@ -275,9 +275,10 @@ class RemoteTodoWriteService:
             "expected_description": expected.get("description") or "",
             "expected_due_at": expected.get("due_at"),
         }
+        read_id = pending.todo_id
         try:
             if pending.action == "create_todo":
-                self._todos.add(
+                read_id = self._todos.add(
                     title=pending.title,
                     description=pending.description,
                     due_at=pending.due_at,
@@ -305,10 +306,37 @@ class RemoteTodoWriteService:
             raise RemoteTodoWriteError("remote_todo_write_failed", 409) from error
         if not ok:
             raise RemoteTodoWriteError("remote_todo_stale_or_write_failed", 409)
+        assert read_id is not None
+        current = self._todos.get(read_id)
+        expected_status = {"complete_todo": "completed", "archive_todo": "archived"}.get(
+            pending.action, "active"
+        )
+        if pending.action == "restore_todo":
+            expected_status = "completed" if expected.get("completed") else "active"
+        if (
+            current is None
+            or current.get("status") != expected_status
+            or any(
+                current.get(key) != value
+                for key, value in {
+                    "title": pending.title,
+                    "description": pending.description,
+                    "due_at": pending.due_at,
+                }.items()
+            )
+        ):
+            raise RemoteTodoWriteError("remote_todo_readback_needs_review", 409)
         with self._lock:
             self._write_count += 1
             self._action_counts[pending.action] = self._action_counts.get(pending.action, 0) + 1
-        return self._result(response="Đã áp dụng đúng một thay đổi Todo.", finished=True)
+        message = {
+            "create_todo": "Đã tạo việc cần làm.",
+            "update_todo": "Đã cập nhật việc cần làm.",
+            "complete_todo": "Đã hoàn thành việc cần làm.",
+            "archive_todo": "Đã lưu trữ việc cần làm.",
+            "restore_todo": "Đã khôi phục việc cần làm.",
+        }[pending.action]
+        return self._result(response=message, finished=True)
 
     def reject(self, *, session_id: str, action_id: str) -> AgentInteractionResult:
         now = monotonic()

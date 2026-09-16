@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.personal_os_runtime import (
+from src.integrations.personal_os_runtime import (
     private_json,
     private_write,
     runtime_settings,
@@ -53,7 +53,7 @@ def test_private_files_fail_on_existing_symlink_and_public_permissions(tmp_path:
 
 def test_supervisor_diagnostics_never_record_raw_error_or_credentials():
     from unittest.mock import Mock
-    from scripts.personal_os_runtime import supervisor_failure
+    from src.integrations.personal_os_runtime import supervisor_failure
 
     child = Mock()
     child.poll.return_value = 1
@@ -70,9 +70,8 @@ def test_supervisor_diagnostics_never_record_raw_error_or_credentials():
 def test_launchd_receives_failure_exit_status(monkeypatch, tmp_path):
     from scripts import personal_os_runtime as runtime
 
-    monkeypatch.setattr(runtime, "ROOT", tmp_path)
-    monkeypatch.setattr(runtime, "supervise", lambda: False)
-    monkeypatch.setattr(runtime.sys, "argv", ["runtime", "supervise"])
+    monkeypatch.setattr(runtime, "run_supervisor", lambda: False)
+    monkeypatch.setattr("sys.argv", ["runtime", "supervise"])
     with pytest.raises(SystemExit) as result:
         runtime.main()
     assert result.value.code == 1
@@ -82,7 +81,7 @@ def test_launchd_receives_failure_exit_status(monkeypatch, tmp_path):
 def test_readiness_bypasses_proxy_and_records_n8n_timeout(monkeypatch, tmp_path, late_ready):
     from unittest.mock import Mock, MagicMock
     from itertools import count, chain, repeat
-    from scripts import personal_os_runtime as r
+    from src.integrations import personal_os_runtime as r
 
     (tmp_path / "backups").mkdir()
     (tmp_path / "backups/preactivation.posbackup").write_bytes(b"synthetic")
@@ -148,3 +147,44 @@ def test_readiness_bypasses_proxy_and_records_n8n_timeout(monkeypatch, tmp_path,
     assert state["readiness_gets"] == (3 if late_ready else 2)
     assert state["owned_processes_stopped"] is True
     assert "synthetic-private-message" not in json.dumps(state)
+
+
+@pytest.mark.parametrize(
+    "identity,retention,ready", [(False, True, False), (True, False, False), (True, True, True)]
+)
+def test_runtime_readiness_requires_identity_and_retention(monkeypatch, identity, retention, ready):
+    from unittest.mock import Mock, MagicMock
+    from src.integrations import personal_os_runtime as runtime
+
+    monkeypatch.setattr(
+        runtime, "private_json", lambda _: {"owner_stamp": "owner", "supervisor_pid": 123}
+    )
+    monkeypatch.setattr(runtime, "process_stamp", lambda _: "owner" if identity else "different")
+    monkeypatch.setattr(runtime, "retention_status", lambda _: {"intake_allowed": retention})
+    response = MagicMock()
+    response.__enter__.return_value.status = 200
+    monkeypatch.setattr(
+        runtime.urllib.request,
+        "build_opener",
+        Mock(return_value=Mock(open=Mock(return_value=response))),
+    )
+    status = runtime.runtime_status()
+    assert status["transport_online"] is True
+    assert status["identity_verified"] is identity
+    assert status["ready_for_intake"] is ready
+    assert status["online"] is identity
+
+
+def test_runtime_extraction_keeps_exact_launchagent_entrypoint(monkeypatch):
+    from unittest.mock import Mock
+    from src.integrations import personal_os_runtime as runtime
+
+    expected = Path(__file__).resolve().parents[1] / "scripts/personal_os_runtime.py"
+    assert runtime.ENTRYPOINT == expected
+    reply = Mock(returncode=0, stdout=f"synthetic-start {expected} supervise".encode())
+    probe = Mock(return_value=reply)
+    monkeypatch.setattr(runtime.subprocess, "run", probe)
+    assert runtime.process_stamp(123) is not None
+    assert probe.call_args.args[0] == ["/bin/ps", "-p", "123", "-o", "lstart=", "-o", "args="]
+    reply.stdout = f"synthetic-start {runtime.__file__} supervise".encode()
+    assert runtime.process_stamp(123) is None

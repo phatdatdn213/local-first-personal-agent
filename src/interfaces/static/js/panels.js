@@ -15,11 +15,11 @@ import {
   renderVaultHealth,
   renderProfile,
   renderScheduledTasks,
-} from "./panel-view.js?v=20260902-hybrid-storage-1";
+} from "./panel-view.js?v=20260916-todo-preview-1";
 import { resourceCommand } from "./resource-actions.js";
 import { element } from "./ui.js";
-import { api } from "./api.js?v=20260902-hybrid-storage-1";
-import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260831-phase26-release-1";
+import { api } from "./api.js?v=20260916-todo-preview-1";
+import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 
 const DEFAULT_REQUESTS = Object.freeze({
   calendar: fetchCalendarEvents,
@@ -169,6 +169,25 @@ function resourceOptions(options, definitions) {
   };
 }
 
+export function calendarTimestamp(value, zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new Error("Giờ nhập chưa hợp lệ.");
+  const numbers = value.match(/\d+/g).map(Number);
+  const wall = Date.UTC(numbers[0], numbers[1] - 1, numbers[2], numbers[3], numbers[4]);
+  const formatter = new Intl.DateTimeFormat("en-CA", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const parts = (instant) => Object.fromEntries(formatter.formatToParts(new Date(instant)).map(p => [p.type, p.value]));
+  const candidates = new Set();
+  for (const sample of [wall - 86400000, wall, wall + 86400000]) {
+    const p = parts(sample);
+    const offset = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - sample;
+    const instant = wall - offset;
+    const actual = parts(instant);
+    if (`${actual.year}-${actual.month}-${actual.day}T${actual.hour}:${actual.minute}` === value) candidates.add(instant);
+  }
+  if (candidates.size !== 1) throw new Error("Giờ này không tồn tại hoặc bị trùng do đổi giờ mùa hè. Chọn giờ khác.");
+  return new Date([...candidates][0]).toISOString();
+}
+
 export function createCalendarPanelController(options = {}) {
   const elementById = options.elementById || element;
   const remoteWrite = () =>
@@ -182,13 +201,14 @@ export function createCalendarPanelController(options = {}) {
   const approvalPort = options.approvalPort;
   const stage = options.stageCalendarAction || stageCalendarAction;
   const rememberSession = options.rememberActiveSession || (() => {});
-  const calendarTimestamp = (value) => value ? new Date(value).toISOString() : null;
+  const timestamp = (value) => calendarTimestamp(value, currentAccessCapabilities()?.runtimeCapabilities?.timezone);
   async function stagePreview(payload, source) {
     try {
       const data = await stage(payload);
       rememberSession(data.session_id, "local_assistant");
       approvalPort?.captureSource?.("calendar", source);
       approvalPort?.render?.([data.pending_approval]);
+      approvalPort?.trackStatus?.(data.pending_approval.id, elementById("remoteCalendarStatus"));
       elementById("remoteCalendarStatus").textContent =
         "Preview đã vào mục Hành động; lịch chưa thay đổi.";
     } catch (error) {
@@ -221,7 +241,7 @@ export function createCalendarPanelController(options = {}) {
         const card = button.closest("article");
         for (const field of ["title", "start_at"]) {
           const value = card.querySelector(`[data-calendar-edit="${field}"]`).value;
-          payload[field] = field === "start_at" ? calendarTimestamp(value) : value;
+          payload[field] = field === "start_at" ? timestamp(value) : value;
         }
       }
       void stagePreview(payload, button);
@@ -238,14 +258,16 @@ export function createCalendarPanelController(options = {}) {
   let formListening = false;
   const onSubmit = (event) => {
     event.preventDefault();
-    void stagePreview({
+    try { void stagePreview({
       action: "create_local_calendar_event",
       title: elementById("remoteCalendarTitle").value,
-      start_at: calendarTimestamp(elementById("remoteCalendarStart").value),
-      end_at: calendarTimestamp(elementById("remoteCalendarEnd").value),
+      start_at: timestamp(elementById("remoteCalendarStart").value),
+      end_at: timestamp(elementById("remoteCalendarEnd").value),
       description: elementById("remoteCalendarDescription").value,
       location: elementById("remoteCalendarLocation").value,
-    }, event.submitter);
+    }, event.submitter); } catch (error) {
+      elementById("remoteCalendarStatus").textContent = error.message;
+    }
   };
   return Object.freeze({
     ...controller,
@@ -257,6 +279,9 @@ export function createCalendarPanelController(options = {}) {
       const enabled = remoteWrite();
       if (enabled && !form) form = elementById("remoteCalendarCreateForm");
       if (form) form.hidden = !enabled;
+      const timezoneLabel = elementById("remoteCalendarTimezone");
+      if (timezoneLabel) timezoneLabel.textContent = `Giờ nhập và hiển thị: ${currentAccessCapabilities()?.runtimeCapabilities?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone}.`;
+
       if (enabled && !formListening) {
         form.addEventListener("submit", onSubmit);
         formListening = true;

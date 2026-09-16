@@ -45,10 +45,10 @@ const rawSource = await readFile(
 const source = rawSource
   .replace('"./features/resources/requests.js?v=20260902-hybrid-storage-1"', JSON.stringify(requestStub))
   .replace('"./panel-loader.js"', JSON.stringify(loaderUrl))
-  .replace('"./panel-view.js?v=20260902-hybrid-storage-1"', JSON.stringify(viewStub))
+  .replace('"./panel-view.js?v=20260916-todo-preview-1"', JSON.stringify(viewStub))
   .replace('"./resource-actions.js"', JSON.stringify(actionsUrl))
   .replace(
-    '"./access-capabilities.js?v=20260831-phase26-release-1"',
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
     JSON.stringify(moduleUrl(`
       export const currentAccessCapabilities = () => globalThis.__panelCapabilities ?? null;
       export const dashboardRequestAllowed = (path, options = {}) =>
@@ -57,7 +57,7 @@ const source = rawSource
   )
   .replace('"./ui.js"', JSON.stringify(uiStub));
 const boundSource = source.replace(
-  '"./api.js?v=20260902-hybrid-storage-1"',
+  '"./api.js?v=20260916-todo-preview-1"',
   JSON.stringify(moduleUrl("export const api = async () => ({});")),
 );
 const panels = await import(moduleUrl(boundSource));
@@ -80,7 +80,7 @@ class FakeElement {
 }
 
 function fixture(...ids) {
-  const nodes = new Map(ids.map((id) => [id, new FakeElement()]));
+  const nodes = new Map([...new Set([...ids, "remoteCalendarTimezone"])].map((id) => [id, new FakeElement()]));
   return {
     nodes,
     elementById(id) {
@@ -281,4 +281,12 @@ test("generic panel module exposes controllers without legacy singleton loaders"
   assert.equal(typeof panels.createNotesPanelController, "function");
   assert.equal(typeof panels.initializePanels, "undefined");
   assert.equal(typeof panels.loadDashboardPanels, "undefined");
+});
+
+test("Calendar input uses configured zone including aliases, and rejects DST ambiguity", () => {
+  assert.equal(panels.calendarTimestamp('2026-09-16T09:00', 'Asia/Ho_Chi_Minh'), '2026-09-16T02:00:00.000Z');
+  assert.equal(panels.calendarTimestamp('2026-09-16T09:00', 'Asia/Saigon'), '2026-09-16T02:00:00.000Z');
+  assert.equal(panels.calendarTimestamp('2026-09-16T09:00', 'UTC'), '2026-09-16T09:00:00.000Z');
+  assert.throws(() => panels.calendarTimestamp('2026-03-08T02:30', 'America/New_York'), /không tồn tại/);
+  assert.throws(() => panels.calendarTimestamp('2026-11-01T01:30', 'America/New_York'), /bị trùng/);
 });

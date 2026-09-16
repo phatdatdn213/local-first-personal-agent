@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from collections.abc import Iterable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -53,7 +55,7 @@ from src.interfaces.context_exchange_api import (
     create_personal_os_result_router,
     create_personal_os_local_router,
 )
-from src.services.personal_os import PersonalOSService
+from src.services.personal_os import PersonalOSService, personal_os_error
 from src.interfaces.knowledge_search_api import create_knowledge_search_router
 from src.interfaces.inbox_api import create_inbox_router
 from src.interfaces.mentor_project_execution_api import (
@@ -172,16 +174,32 @@ def _approval_presentation_for_http(value: object) -> dict[str, Any]:
     if not title or not description or not impact:
         return fallback
 
-    fields: list[dict[str, str]] = []
+    fields: list[dict[str, Any]] = []
     raw_fields = value.get("fields")
+    if isinstance(raw_fields, list) and len(raw_fields) > 12:
+        return fallback
     if isinstance(raw_fields, list):
         for raw_field in raw_fields[:12]:
             if not isinstance(raw_field, Mapping):
                 continue
             label = _approval_text(raw_field.get("label"), limit=80)
-            field_value = _approval_text(raw_field.get("value"), limit=1_200)
+            is_diff = raw_field.get("format") == "diff"
+            raw_value = raw_field.get("value")
+            if is_diff and (
+                not isinstance(raw_value, str)
+                or not raw_value
+                or len(raw_value) > 512 * 1024
+                or re.search(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", raw_value)
+            ):
+                return fallback
+            field_value = str(raw_value) if is_diff else _approval_text(raw_value, limit=1_200)
             if label and field_value:
-                fields.append({"label": label, "value": field_value})
+                field: dict[str, Any] = {"label": label, "value": field_value}
+                if raw_field.get("detail") is True:
+                    field["detail"] = True
+                if is_diff:
+                    field["format"] = "diff"
+                fields.append(field)
 
     return {
         "title": title,
@@ -189,6 +207,8 @@ def _approval_presentation_for_http(value: object) -> dict[str, Any]:
         "impact": impact,
         "fields": fields,
         "can_approve": value.get("can_approve") is True,
+        "destructive": value.get("destructive") is True,
+        "approve_label": _approval_text(value.get("approve_label"), limit=80),
     }
 
 
@@ -1010,6 +1030,11 @@ def create_app(
         return service
 
     def remote_knowledge_error(error: RemoteKnowledgeStorageError) -> HTTPException:
+        if error.code.startswith("personal_os_"):
+            view = personal_os_error(error)
+            return HTTPException(
+                view.status_code, detail={"error_code": view.error_code, "message": view.message}
+            )
         return HTTPException(
             status_code=error.status_code,
             detail={
@@ -1166,7 +1191,13 @@ def create_app(
 
     @app.get("/access-capabilities", dependencies=[Depends(verify_api_key)])
     def access_capabilities() -> dict[str, object]:
-        return capability_projection(_settings.access_profile, access_route_matrix)
+        return capability_projection(
+            _settings.access_profile,
+            access_route_matrix,
+            chat_available=_settings.llm_provider != "disabled",
+            personal_os_available=personal_os_service is not None,
+            timezone_name=_settings.scheduler_timezone,
+        )
 
     @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(verify_api_key)])
     async def chat(

@@ -6,7 +6,7 @@ const STATIC_ROOT = new URL("../../src/interfaces/static/", import.meta.url);
 const JAVASCRIPT_ROOT = new URL("js/", STATIC_ROOT);
 const CSS_ROOT = new URL("css/", STATIC_ROOT);
 const dashboardUx = await readFile(new URL("dashboard-ux.css", STATIC_ROOT), "utf8");
-const CURRENT_JAVASCRIPT_FILE_BUDGET = 153;
+const CURRENT_JAVASCRIPT_FILE_BUDGET = 154;
 
 const BASELINE = Object.freeze({
   capturedAt: "2026-08-15",
@@ -393,7 +393,7 @@ test("platform owns approval runtime and injects one port into feature controlle
   assert.match(app, /approvalRuntime = createApprovalRuntime\(/);
   assert.equal(
     [...app.matchAll(/approvalPort:\s*approvalRuntime/g)].length,
-    8,
+    9,
   );
 });
 

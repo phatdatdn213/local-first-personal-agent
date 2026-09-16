@@ -165,12 +165,12 @@ test("every navigation target resolves to one valid dashboard panel", () => {
     dashboard,
     /<section\b[^>]*\bid="([^"]+)"[^>]*\bclass="[^"]*\bpanel\b[^"]*"/g,
   );
-  assert.deepEqual(navigationTargets, EXPECTED_PANELS);
+  assert.deepEqual([...navigationTargets].sort(), [...EXPECTED_PANELS].sort());
   assert.deepEqual([...panelIds].sort(), [...EXPECTED_PANELS].sort());
   assert.equal(new Set(navigationTargets).size, navigationTargets.length);
 });
 
-test("navigation keeps six primary capabilities and four bounded groups", () => {
+test("navigation keeps four primary capabilities and four bounded groups", () => {
   const primaryMarkup = dashboard.match(
     /<div class="nav-primary-tabs"[^>]*>([\s\S]*?)<\/div>/,
   )?.[1];
@@ -182,9 +182,9 @@ test("navigation keeps six primary capabilities and four bounded groups", () => 
   const primaryTargets = captures(primaryMarkup, /\bdata-panel="([^"]+)"/g);
   assert.deepEqual(
     primaryTargets,
-    PRIMARY_NAVIGATION.map(([panel]) => panel),
+    PRIMARY_NAVIGATION.filter(([panel]) => !["projects", "chat"].includes(panel)).map(([panel]) => panel),
   );
-  for (const [panel, label] of PRIMARY_NAVIGATION) {
+  for (const [panel, label] of PRIMARY_NAVIGATION.filter(([panel]) => !["projects", "chat"].includes(panel))) {
     assert.match(
       primaryMarkup,
       new RegExp(

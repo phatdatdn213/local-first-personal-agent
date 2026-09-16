@@ -52,7 +52,7 @@ function pendingApproval(id = "approval-1", allowAlways = false) {
   };
 }
 
-function fixture(apiHandler) {
+function fixture(apiHandler, refresh = async () => {}) {
   const elements = new Map();
   const requests = [];
   const responses = [];
@@ -89,6 +89,7 @@ function fixture(apiHandler) {
     },
     reloadAll: async (options) => {
       reloads.push(options);
+      await refresh();
     },
     rememberSession(...values) {
       sessions.push(values);
@@ -228,4 +229,34 @@ test("reject uses the existing endpoint without an approval grant body", async (
   assert.equal(view.requests[0].options.method, "POST");
   assert.equal(view.requests[0].options.body, undefined);
   view.runtime.destroy();
+});
+
+test("terminal response updates originating form and uncertain submission never repeats", async () => {
+  const f = fixture(async () => ({ response: "Đã xóa sự kiện", pending_approvals: [], session_id: "session-1" }));
+  const status = { textContent: "Lịch chưa thay đổi" };
+  f.runtime.trackStatus("delete-1", status);
+  await f.runtime.resolve("delete-1", "once");
+  assert.equal(status.textContent, "Đã xóa sự kiện");
+  await f.runtime.resolve("delete-1", "once");
+  assert.equal(f.requests.filter(r => r.options.method === "POST").length, 1);
+  const failure = fixture(async () => { throw new Error("timeout"); });
+  failure.runtime.trackStatus("uncertain", status);
+  await failure.runtime.resolve("uncertain", "once");
+  assert.match(status.textContent, /Cần kiểm tra/);
+  await failure.runtime.resolve("uncertain", "once");
+  assert.equal(failure.requests.length, 1);
+});
+
+
+test("form terminal message waits for canonical list refresh", async () => {
+  let finishRefresh;
+  const refreshed = new Promise(resolve => { finishRefresh = resolve; });
+  const f = fixture(async () => ({ response: "Đã xóa", pending_approvals: [], session_id: "session-1" }), () => refreshed);
+  const status = { textContent: "Chờ duyệt" };
+  f.runtime.trackStatus("delete-refresh", status);
+  const resolving = f.runtime.resolve("delete-refresh", "once");
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(status.textContent, "Chờ duyệt");
+  finishRefresh(); await resolving;
+  assert.equal(status.textContent, "Đã xóa");
 });

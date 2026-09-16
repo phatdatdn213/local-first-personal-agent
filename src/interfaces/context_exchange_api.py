@@ -15,6 +15,7 @@ from src.services.context_exchange import (
     PersonalOSContextExchange,
 )
 from src.services.remote_knowledge_storage import RemoteKnowledgeStorageService
+from src.services.personal_os import personal_os_error
 
 
 class ContextPreviewRequest(BaseModel):
@@ -117,8 +118,11 @@ def create_personal_os_result_router(
 
         try:
             session, result = get_writer().stage_work_result(body)
-        except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError):
-            raise HTTPException(409, detail={"error_code": "personal_os_result_rejected"}) from None
+        except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError) as error:
+            view = personal_os_error(error)
+            raise HTTPException(
+                view.status_code, detail={"error_code": view.error_code, "message": view.message}
+            ) from None
         return {
             "state": "PREPARED",
             "session_id": session,
@@ -189,10 +193,28 @@ def create_personal_os_local_router(
         try:
             return get_exchange().begin(body.target_note, body.fields, destination=body.destination)
         except ContextExchangeError as error:
-            raise _safe_error(error) from None
-        except (ValidationError, PersonalOSError):
+            view = personal_os_error(error)
             raise HTTPException(
-                409, detail={"error_code": "personal_os_context_rejected"}
+                error.status_code if error.status_code == 403 else view.status_code,
+                detail={"error_code": view.error_code, "message": view.message},
+            ) from None
+        except (ValidationError, PersonalOSError) as error:
+            view = personal_os_error(error)
+            raise HTTPException(
+                view.status_code, detail={"error_code": view.error_code, "message": view.message}
+            ) from None
+
+    @router.get("/work/{work_id}")
+    def status(work_id: str) -> dict[str, str]:
+        try:
+            return get_exchange().status(work_id)
+        except (ContextExchangeError, ValueError, OSError):
+            raise HTTPException(
+                409,
+                detail={
+                    "error_code": "needs_review",
+                    "message": "Không đọc được trạng thái. Không gửi lại yêu cầu.",
+                },
             ) from None
 
     @router.post("/work/{work_id}/result")
@@ -200,9 +222,16 @@ def create_personal_os_local_router(
         try:
             session, result = get_exchange().finish(work_id, body.advisory)
         except ContextExchangeError as error:
-            raise _safe_error(error) from None
-        except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError):
-            raise HTTPException(409, detail={"error_code": "personal_os_result_rejected"}) from None
+            view = personal_os_error(error)
+            raise HTTPException(
+                error.status_code if error.status_code == 403 else view.status_code,
+                detail={"error_code": view.error_code, "message": view.message},
+            ) from None
+        except (ValidationError, PersonalOSError, RemoteKnowledgeStorageError) as error:
+            view = personal_os_error(error)
+            raise HTTPException(
+                view.status_code, detail={"error_code": view.error_code, "message": view.message}
+            ) from None
         return {
             "state": "PREPARED",
             "session_id": session,

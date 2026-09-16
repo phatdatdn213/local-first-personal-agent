@@ -16,6 +16,8 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any, Iterator, Mapping
 
+from pydantic import ValidationError
+
 from src.core.context_exchange import PersonalOSSource, WorkContextV1, WorkResultV1
 from src.memory.repositories.personal_os_receipt import PersonalOSReceiptRepository
 
@@ -24,6 +26,68 @@ _LIMIT = 128 * 1024
 
 class PersonalOSError(ValueError):
     """Safe code only; no filesystem path, payload or underlying error."""
+
+
+@dataclass(frozen=True)
+class PersonalOSErrorView:
+    error_code: str
+    message: str
+    status_code: int
+
+
+def personal_os_error(error: Exception) -> PersonalOSErrorView:
+    """One bounded error owner for local API/CLI and approval presentation."""
+    code = getattr(error, "code", str(error))
+    category = "storage_unavailable"
+    if isinstance(error, ValidationError) or code in {
+        "personal_os_package_too_large",
+        "personal_os_patch_invalid",
+        "personal_os_inputs_invalid",
+        "personal_os_section_denied",
+        "personal_os_source_denied",
+        "personal_os_context_authority_denied",
+        "personal_os_result_authority_denied",
+        "personal_os_source_authority_denied",
+    }:
+        category = "invalid_input"
+    elif code in {
+        "personal_os_source_conflict",
+        "personal_os_source_changed",
+        "personal_os_binding_changed",
+    }:
+        category = "stale_source"
+    elif code in {
+        "personal_os_context_missing_or_expired",
+        "personal_os_expired",
+        "personal_os_pending_unavailable",
+    }:
+        category = "expired"
+    elif code in {
+        "personal_os_receipt_unavailable_or_replayed",
+        "personal_os_replayed",
+        "knowledge_receipt_consumed",
+    }:
+        category = "replayed"
+    elif code in {"personal_os_pending_capacity", "personal_os_context_capacity"}:
+        category = "capacity"
+    elif code in {"personal_os_apply_needs_review", "personal_os_readback_failed"}:
+        category = "needs_review"
+    messages = {
+        "invalid_input": "Nội dung chưa hợp lệ. Kiểm tra các trường rồi sửa bản nháp.",
+        "stale_source": "Nguồn đã thay đổi. Đọc lại nguồn, dựng diff mới và duyệt riêng.",
+        "expired": "Phiên đã hết hạn. Giữ bản nháp, đọc lại nguồn trước khi tạo đề xuất mới.",
+        "replayed": "Yêu cầu đã được tiếp nhận. Kiểm tra trạng thái; không tạo bản sao.",
+        "capacity": "Đã đầy việc chờ duyệt. Xử lý các đề xuất đang chờ rồi tiếp tục.",
+        "storage_unavailable": "Không đọc được nguồn hoặc nhật ký. Kiểm tra dịch vụ trước khi gửi lại.",
+        "needs_review": "Cần kiểm tra kết quả ghi và nhật ký. Không gửi lại yêu cầu.",
+    }
+    if code in {"personal_os_" + name for name in messages}:
+        category = code.removeprefix("personal_os_")
+    return PersonalOSErrorView(
+        category,
+        messages[category],
+        422 if category == "invalid_input" else 409,
+    )
 
 
 @dataclass(frozen=True)
@@ -47,10 +111,30 @@ class PersonalOSPatch:
     before: bytes
     after: bytes
     diff: str
+    review: tuple[tuple[str, str], ...]
 
 
 def _hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def replace_section(text: str, section: str, replacement: str) -> str:
+    # Replace only the body of one top-level section, never frontmatter.
+    heading = f"## {section}\n"
+    if len(re.findall(r"(?m)^" + re.escape(heading), text)) != 1 or re.search(
+        r"(?m)^#{1,2} |^---\s*$", replacement
+    ):
+        raise PersonalOSError("personal_os_patch_invalid")
+    match = re.search(r"(?m)^" + re.escape(heading), text)
+    assert match is not None
+    start = match.end()
+    frontmatter_end = text.find("\n---\n", 4) + 5 if text.startswith("---\n") else 0
+    if start <= frontmatter_end:
+        raise PersonalOSError("personal_os_patch_invalid")
+    boundary = re.search(r"(?m)^#{1,2} ", text[start:])
+    end = start + boundary.start() if boundary else len(text)
+    after = text[:start] + replacement.rstrip("\n") + "\n\n" + text[end:]
+    return after
 
 
 class PersonalOSService:
@@ -197,22 +281,8 @@ class PersonalOSService:
         rule = self.rules[result.target_note]
         if result.section != rule.section or not re.fullmatch(r"[\w -]{1,200}", rule.section):
             raise PersonalOSError("personal_os_section_denied")
-        # Replace only the body of one top-level section, never frontmatter.
-        heading = f"## {result.section}\n"
         text = current.content
-        if len(re.findall(r"(?m)^" + re.escape(heading), text)) != 1 or re.search(
-            r"(?m)^#{1,2} |^---\s*$", result.replacement
-        ):
-            raise PersonalOSError("personal_os_patch_invalid")
-        match = re.search(r"(?m)^" + re.escape(heading), text)
-        assert match is not None
-        start = match.end()
-        frontmatter_end = text.find("\n---\n", 4) + 5 if text.startswith("---\n") else 0
-        if start <= frontmatter_end:
-            raise PersonalOSError("personal_os_patch_invalid")
-        boundary = re.search(r"(?m)^#{1,2} ", text[start:])
-        end = start + boundary.start() if boundary else len(text)
-        after = text[:start] + result.replacement.rstrip("\n") + "\n\n" + text[end:]
+        after = replace_section(text, result.section, result.replacement)
         patch = PersonalOSPatch(
             result.request_id,
             current.source,
@@ -227,22 +297,35 @@ class PersonalOSService:
                     tofile=result.target_note,
                 )
             ),
+            (
+                ("Section", result.section),
+                ("Outcome", result.outcome),
+                ("Kết quả — chưa kiểm chứng", result.deliverable),
+                ("Bằng chứng Work — chưa kiểm chứng", "\n".join(result.evidence)),
+                ("Nghiệm thu Work — chưa kiểm chứng", "\n".join(result.acceptance)),
+                ("Giả định", result.assumptions),
+                ("Bước tiếp theo", result.next_action),
+            ),
         )
         if len(patch.after) > _LIMIT:
             raise PersonalOSError("personal_os_package_too_large")
         try:
             self.receipts.reserve(result.request_id, _hash(patch.before + b"\x00" + patch.after))
+        except sqlite3.IntegrityError:
+            raise PersonalOSError("personal_os_replayed") from None
         except sqlite3.Error:
-            raise PersonalOSError("personal_os_receipt_unavailable_or_replayed") from None
+            raise PersonalOSError("personal_os_receipt_unavailable") from None
         self._patches[result.request_id] = patch
         return patch
 
     def reject(self, request_id: str) -> None:
+        # Drop payload even if the journal is unavailable. The reserved identity
+        # remains durable; compare-and-set must never downgrade a claimed write.
+        self._patches.pop(request_id, None)
         try:
             self.receipts.transition(request_id, "prepared", "rejected")
         except (sqlite3.Error, ValueError):
             raise PersonalOSError("personal_os_receipt_unavailable") from None
-        self._patches.pop(request_id, None)
 
     @staticmethod
     def _write_new(fd: int, name: str, data: bytes) -> None:
@@ -260,11 +343,13 @@ class PersonalOSService:
         if patch is None:
             raise PersonalOSError("personal_os_pending_unavailable")
         # Durable claim precedes all file effects. Any failure is terminal/no retry.
+        prewrite_conflict = False
         try:
             self.receipts.transition(request_id, "prepared", "claimed")
             with self._parent(patch.target) as (fd, leaf):
                 if self._read(fd, leaf) != patch.before:
                     self.receipts.transition(request_id, "claimed", "failed")
+                    prewrite_conflict = True
                     raise PersonalOSError("personal_os_source_conflict")
                 recovery = f".personal-os-{request_id}.before"
                 temporary = f".personal-os-{request_id}.pending"
@@ -289,8 +374,41 @@ class PersonalOSService:
             self.receipts.transition(request_id, "claimed", "applied")
             return "APPLIED"
         except (OSError, ValueError, sqlite3.Error):
+            if prewrite_conflict:
+                raise PersonalOSError("personal_os_source_conflict") from None
             # A claimed receipt projects needs_review, including journal completion failure.
             raise PersonalOSError("personal_os_apply_needs_review") from None
+
+    def backup_verified(
+        self, output: Path, workflow: Mapping[str, Any], passphrase: str
+    ) -> dict[str, Any]:
+        """Explicit backup workflow, never called on import or runtime bootstrap."""
+        import tempfile
+
+        journal = self.receipts.snapshot()
+        if any(
+            state in {"prepared", "claimed"} for _, state in self.receipts.rows(journal).values()
+        ):
+            raise PersonalOSError("backup_requires_resolved_receipts")
+        archive = self.recovery_archive(workflow, passphrase)
+        fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(archive)
+            stream.flush()
+            os.fsync(stream.fileno())
+        with tempfile.TemporaryDirectory(prefix="personal-os-verify-") as temporary:
+            clone = self.restore_temporary_clone(
+                output.read_bytes(), passphrase, Path(temporary).resolve() / "clone", journal
+            )
+            target = next(iter(self.rules))
+            if clone.read(target).source.version != self.read(target).source.version:
+                raise PersonalOSError("backup_readback_conflict")
+        return {
+            "status": "BACKUP_VERIFIED",
+            "archive_sha256": _hash(archive),
+            "temporary_restore_verified": True,
+            "production_restore": False,
+        }
 
     def recovery_archive(self, workflow: Mapping[str, Any], passphrase: str) -> bytes:
         """One-note backup under an operator-provided single-writer window.

@@ -1,4 +1,4 @@
-import { createActivityHistoryController } from "../../activity-history.js?v=20260829-phase23-daily-work-4";
+import { createActivityHistoryController } from "../../activity-history.js?v=20260916-todo-preview-1";
 
 export function createActivityHistoryFeature({
   approvalPort,

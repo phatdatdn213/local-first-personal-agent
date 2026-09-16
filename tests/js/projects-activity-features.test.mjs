@@ -33,7 +33,7 @@ test("Projects feature owns one explicit registry lifecycle", async () => {
   globalThis.__featureOwnership = [];
   const module = await loadFeature(
     "../../src/interfaces/static/js/features/projects/index.js",
-    '"../../projects.js?v=20260901-ux-refresh-1"',
+    '"../../projects.js?v=20260916-todo-preview-1"',
     "createProjectsController",
   );
   const panel = { dataset: {} };
@@ -57,7 +57,7 @@ test("Activity History feature owns one explicit registry lifecycle", async () =
   globalThis.__featureOwnership = [];
   const module = await loadFeature(
     "../../src/interfaces/static/js/features/activity-history/index.js",
-    '"../../activity-history.js?v=20260829-phase23-daily-work-4"',
+    '"../../activity-history.js?v=20260916-todo-preview-1"',
     "createActivityHistoryController",
   );
   const panel = { dataset: {} };

@@ -1,4 +1,4 @@
-import { isAccessDenied, isApiKeyFailure } from "./api.js?v=20260902-hybrid-storage-1";
+import { isAccessDenied, isApiKeyFailure } from "./api.js?v=20260916-todo-preview-1";
 import { clearApiKey, saveApiKey, state } from "./state.js";
 import { element } from "./ui.js";
 
@@ -129,6 +129,8 @@ export function createAuthController({
   }
 
   function handleInput() {
+    // Invalidate earlier unauthenticated responses before they can erase new input.
+    clearApiKey();
     state.authBlocked = true;
     setConnectionStatus("● Chưa kết nối", "blocked");
     setApiKeyStatus("Mã đã đổi; bấm “Áp dụng và tải lại”.");

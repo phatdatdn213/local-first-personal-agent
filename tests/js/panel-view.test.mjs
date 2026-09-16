@@ -15,7 +15,7 @@ const actionsSource = await readFile(
 );
 const actionsUrl = dataModule(actionsSource);
 const capabilitiesUrl = dataModule(
-  "export const dashboardRequestAllowed = () => true;",
+  "export const dashboardRequestAllowed = () => true; export const currentAccessCapabilities = () => null;",
 );
 const viewSource = (
   await readFile(
@@ -28,7 +28,7 @@ const viewSource = (
 )
   .replace('"./resource-actions.js"', JSON.stringify(actionsUrl))
   .replace(
-    '"./access-capabilities.js?v=20260902-hybrid-storage-1"',
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
     JSON.stringify(capabilitiesUrl),
   );
 const view = await import(dataModule(viewSource));

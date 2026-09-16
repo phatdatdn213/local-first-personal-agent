@@ -195,7 +195,7 @@ test("dashboard API emits no blocked POST after loading TAILNET_READ_ONLY", asyn
       ),
     )
     .replace(
-      '"./access-capabilities.js?v=20260831-phase26-release-1"',
+      '"./access-capabilities.js?v=20260916-todo-preview-1"',
       JSON.stringify(dataModule(source)),
     );
   const dashboardApi = await import(dataModule(apiSource));

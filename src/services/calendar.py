@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from threading import RLock
 from time import monotonic
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from src.config.settings import Settings
 from src.core.approval import RiskLevel
@@ -190,12 +191,19 @@ class _PendingCalendarEvent:
     description: str
     location: str
     created_at: float
+    timezone_name: str = "Asia/Ho_Chi_Minh"
 
     def arguments(self) -> dict[str, Any]:
         values: dict[str, Any] = {
             "title": self.title,
-            "start_at": self.start_at,
-            "end_at": self.end_at,
+            "start_at": datetime.fromisoformat(self.start_at)
+            .astimezone(ZoneInfo(self.timezone_name))
+            .isoformat(),
+            "end_at": datetime.fromisoformat(self.end_at)
+            .astimezone(ZoneInfo(self.timezone_name))
+            .isoformat()
+            if self.end_at
+            else None,
             "description": self.description,
             "location": self.location,
             # These values are server-owned, never accepted from the browser.
@@ -223,10 +231,20 @@ class _PendingCalendarEvent:
         )
         if not presentation.can_approve:
             raise RemoteCalendarWriteError("remote_calendar_preview_unavailable", 409)
+        public = presentation.to_public_dict()
+        public["fields"].append(
+            {
+                "label": "Giờ gốc (ISO)",
+                "value": self.start_at + " → " + (self.end_at or ""),
+                "detail": True,
+            }
+        )
+        if self.action == "delete_local_calendar_event":
+            public.update(approve_label="Xóa sự kiện này", destructive=True)
         return {
             "id": self.action_id,
             "allow_always": False,
-            "presentation": presentation.to_public_dict(),
+            "presentation": public,
         }
 
 
@@ -431,6 +449,7 @@ class RemoteCalendarWriteService:
                 description=normalized_description,
                 location=normalized_location,
                 created_at=now,
+                timezone_name=self._calendar._settings.scheduler_timezone,
             )
             public = pending.public_dict()
             session.pending = pending
@@ -506,11 +525,39 @@ class RemoteCalendarWriteService:
             raise RemoteCalendarWriteError("remote_calendar_write_failed", 409) from error
         if not ok:
             raise RemoteCalendarWriteError("remote_calendar_stale_or_write_failed", 409)
+        # Confirm canonical persistence before presenting a terminal success.
+        read_id = (
+            int(result["id"])
+            if pending.action == "create_local_calendar_event"
+            else pending.event_id
+        )
+        assert read_id is not None
+        current = self._calendar.get_event(read_id)
+        if pending.action == "delete_local_calendar_event":
+            verified = current is None
+        else:
+            verified = current is not None and all(
+                current.get(key) == value
+                for key, value in {
+                    "title": pending.title,
+                    "start_at": pending.start_at,
+                    "end_at": pending.end_at,
+                    "description": pending.description,
+                    "location": pending.location,
+                    "source": "local",
+                }.items()
+            )
+        if not verified:
+            raise RemoteCalendarWriteError("remote_calendar_readback_needs_review", 409)
         with self._lock:
             self._write_count += 1
             self._action_counts[pending.action] = self._action_counts.get(pending.action, 0) + 1
         return self._result(
-            response="Đã tạo đúng một sự kiện trong lịch local sau khi bạn cho phép.",
+            response={
+                "create_local_calendar_event": "Đã tạo sự kiện trong lịch local.",
+                "update_local_calendar_event": "Đã cập nhật sự kiện trong lịch local.",
+                "delete_local_calendar_event": "Đã xóa sự kiện khỏi lịch local.",
+            }[pending.action],
             finished=True,
         )
 

@@ -1,4 +1,4 @@
-import { initializeAskMyKnowledge } from "./ask-my-knowledge.js?v=20260901-ux-refresh-1";
+import { initializeAskMyKnowledge } from "./ask-my-knowledge.js?v=20260916-todo-preview-1";
 import { initializeKnowledgeSearch } from "./knowledge-search.js";
 import { createKnowledgeWorkspaceView } from "./knowledge-workspace-view.js?v=20260901-ux-refresh-1";
 import { initializeResearchLibrary } from "./research-library.js";

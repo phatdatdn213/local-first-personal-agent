@@ -531,6 +531,7 @@ def build_route_matrix(
         matrix += (
             _route("GET", "/personal-os/local/sources", RouteCategory.DOMAIN_READ),
             _route("POST", "/personal-os/local/work", RouteCategory.PROPOSAL),
+            _route("GET", "/personal-os/local/work/{work_id}", RouteCategory.DOMAIN_READ),
             _route("POST", "/personal-os/local/work/{work_id}/result", RouteCategory.PROPOSAL),
             _route(
                 "POST",
@@ -627,6 +628,10 @@ def decide_access(
 def capability_projection(
     profile: AccessProfile,
     matrix: tuple[RouteContract, ...],
+    *,
+    chat_available: bool = True,
+    personal_os_available: bool = False,
+    timezone_name: str = "Asia/Ho_Chi_Minh",
 ) -> dict[str, object]:
     allowed = tuple(
         route
@@ -724,6 +729,11 @@ def capability_projection(
         ),
     }
     return {
+        "runtime_capabilities": {
+            "chat": chat_available,
+            "personal_os_local": personal_os_available and profile is AccessProfile.LOCAL_FULL,
+            "timezone": timezone_name,
+        },
         "schema_version": "access_capabilities.v1",
         "profile": profile.value,
         "read_only": profile is AccessProfile.TAILNET_READ_ONLY,
@@ -733,7 +743,9 @@ def capability_projection(
         ),
         "remote_write_capabilities": remote_capabilities,
         "allowed_api_requests": [
-            {"method": route.method, "path": route.path_template} for route in allowed
+            {"method": route.method, "path": route.path_template}
+            for route in allowed
+            if chat_available or route.path_template != "/chat"
         ],
     }
 

@@ -26,7 +26,7 @@ let source = await readFile(
 );
 source = source
   .replace(
-    '"./ask-my-knowledge.js?v=20260901-ux-refresh-1"',
+    '"./ask-my-knowledge.js?v=20260916-todo-preview-1"',
     stub(`
       export function initializeAskMyKnowledge() {
         globalThis.__knowledgeWorkspace.answerInitializations += 1;

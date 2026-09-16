@@ -1,4 +1,4 @@
-import { api } from "../../api.js?v=20260902-hybrid-storage-1";
+import { api } from "../../api.js?v=20260916-todo-preview-1";
 
 export function stageSecretarySuggestion(proposal) {
   if (proposal?.kind !== "todo" || typeof proposal?.payload !== "object") {

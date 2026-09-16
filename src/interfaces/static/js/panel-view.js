@@ -2,7 +2,7 @@ import {
   positiveResourceId,
   scheduledResourceAction,
 } from "./resource-actions.js";
-import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260902-hybrid-storage-1";
+import { dashboardRequestAllowed, currentAccessCapabilities } from "./access-capabilities.js?v=20260916-todo-preview-1";
 
 function documentFor(container) {
   return container.ownerDocument || document;
@@ -27,10 +27,8 @@ function appendMetadata(container, card, parts) {
 function localDateTimeInputValue(value) {
   const instant = new Date(String(value || ""));
   if (Number.isNaN(instant.getTime())) return "";
-  const local = new Date(
-    instant.getTime() - instant.getTimezoneOffset() * 60_000,
-  );
-  return local.toISOString().slice(0, 16);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: currentAccessCapabilities()?.runtimeCapabilities?.timezone || "Asia/Ho_Chi_Minh", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(instant).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 
 function appendResourceAction(
@@ -85,7 +83,7 @@ export function renderCalendarEvents(container, items, mutable = true) {
       const id = positiveResourceId(event.id);
       appendMetadata(container, card, [
         id === null ? "" : `#${id}`,
-        event.start_at,
+        event.start_at ? new Date(event.start_at).toLocaleString("vi-VN", { timeZone: currentAccessCapabilities()?.runtimeCapabilities?.timezone || "Asia/Ho_Chi_Minh", timeZoneName: "short" }) : "",
         event.source || "local",
       ]);
       appendResourceAction(container, card, {

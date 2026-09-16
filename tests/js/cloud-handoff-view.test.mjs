@@ -35,7 +35,7 @@ const specialistWorkspaceViewSource = (
 )
   .replace('"./ui.js"', JSON.stringify(dataModule(uiSource)))
   .replace(
-    '"./access-capabilities.js?v=20260902-hybrid-storage-1"',
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
     JSON.stringify(dataModule("export const dashboardRequestAllowed = () => true;")),
   )
   .replace(
@@ -130,7 +130,7 @@ const viewSource = (
     JSON.stringify(dataModule(specialistWorkspaceViewSource)),
   )
   .replace(
-    '"./access-capabilities.js?v=20260902-hybrid-storage-1"',
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
     JSON.stringify(
       dataModule("export const dashboardRequestAllowed = () => true;"),
     ),

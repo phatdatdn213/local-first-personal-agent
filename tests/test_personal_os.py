@@ -206,7 +206,7 @@ async def test_changed_before_approve(setup):
     writer = boundary(service)
     session, staged = writer.stage_work_result(result(service))
     note.write_text(BEFORE + "External edit\n")
-    with pytest.raises(RemoteKnowledgeStorageError, match="needs_review"):
+    with pytest.raises(RemoteKnowledgeStorageError, match="source_conflict"):
         await writer.approve(
             session_id=session, action_id=staged.pending_approvals[0]["id"], always_allow=False
         )
@@ -319,7 +319,7 @@ def test_inbound_router_no_payload_egress_and_existing_http_approval(setup, tmp_
             transport.post(
                 path, json={**result(service), "approve": True}, headers=headers
             ).status_code
-            == 409
+            == 422
         )
         response = transport.post(path, json=result(service), headers=headers)
         assert response.status_code == 200
@@ -761,3 +761,72 @@ def test_personal_os_inbox_excludes_manual_rejected_and_expired(setup, monkeypat
     monkeypatch.setattr(module, "monotonic", lambda: expired)
     assert writer.list_pending_personal_os() == ()
     assert note.read_text() == BEFORE
+
+
+def test_expiry_releases_256_payloads_without_replay(setup, monkeypatch):
+    from src.services import remote_knowledge_storage as storage
+
+    service, receipts, note = setup
+    writer = boundary(service)
+    clock = [0.0]
+    monkeypatch.setattr(storage, "monotonic", lambda: clock[0])
+    first = result(service)
+    for index in range(256):
+        payload = first if index == 0 else result(service, f"{index:032x}")
+        writer.stage_work_result(payload)
+        clock[0] += storage._TTL
+        assert writer.list_pending_personal_os() == ()
+    assert not service._patches
+    assert receipts.state(first["request_id"]) == "rejected"
+    assert note.read_text() == BEFORE
+    with pytest.raises(PersonalOSError, match="replayed"):
+        writer.stage_work_result(first)
+    writer.stage_work_result(result(service, "f" * 32))
+
+
+def test_expiry_never_downgrades_claimed_receipt(setup):
+    service, receipts, note = setup
+    service.preview(result(service))
+    receipts.transition("a" * 32, "prepared", "claimed")
+    with pytest.raises(PersonalOSError):
+        service.reject("a" * 32)
+    assert receipts.state("a" * 32) == "needs_review"
+    assert not service._patches
+    assert note.read_text() == BEFORE
+
+
+def test_concurrent_approve_and_expiry_are_one_shot(setup):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    service, receipts, note = setup
+    service.preview(result(service))
+    gate = Barrier(2)
+
+    def compete(apply):
+        gate.wait()
+        try:
+            return service.apply_approved("a" * 32) if apply else service.reject("a" * 32)
+        except PersonalOSError:
+            return "denied"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(compete, [True, False]))
+    assert outcomes.count("APPLIED") <= 1
+    assert receipts.state("a" * 32) in {"applied", "rejected"}
+    assert not service._patches
+    assert note.read_text() in {BEFORE, BEFORE.replace("Old text", "New proposal\n[[Reference]]")}
+    with pytest.raises(PersonalOSError, match="replayed"):
+        service.preview(result(service))
+
+
+def test_review_context_is_local_bounded_and_unverified(setup):
+    service, _, _ = setup
+    _, staged = boundary(service).stage_work_result(result(service))
+    fields = staged.pending_approvals[0]["presentation"]["fields"]
+    assert len(fields) <= 12
+    values = {field["label"]: field["value"] for field in fields}
+    assert values["Bằng chứng Work — chưa kiểm chứng"] == "synthetic test"
+    assert values["Nghiệm thu Work — chưa kiểm chứng"] == "PASS synthetic criterion"
+    assert values["Trước"] == BEFORE
+    assert "New proposal" in values["Sau"]

@@ -7,7 +7,7 @@
   <script src="/static/js/appearance-bootstrap.js?v=20260817-focus-1"></script>
   <link
     rel="stylesheet"
-    href="/static/dashboard-ux.css?v=20260908-phase33-1"
+    href="/static/dashboard-ux.css?v=20260915-personal-os-ux-1"
   />
 </head>
 <body>
@@ -53,17 +53,18 @@
       <button id="todos-nav" data-panel="todos" type="button">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9l2 2 5-5M8 15h8"/></svg></span><span>Công việc</span>
       </button>
-      <button id="projects-nav" data-panel="projects" type="button">
-        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span>Mục tiêu</span>
-      </button>
       <button id="pomodoro-nav" data-panel="pomodoro" type="button">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8M8 21h8M5 8V5h3M19 8V5h-3M5 16v3h3M19 16v3h-3"/><circle cx="12" cy="12" r="3"/></svg></span><span>Tập trung</span>
       </button>
-      <button data-panel="chat" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3zM8 10h8M8 13h5"/></svg></span><span>Trợ lý</span></button>
+
     </div>
     <details class="nav-more" id="navMore">
       <summary>Thêm</summary>
       <div class="nav-more-menu" data-navigation-more-menu>
+      <button id="projects-nav" data-panel="projects" type="button">
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span>Mục tiêu</span>
+      </button>
+      <button data-panel="chat" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3zM8 10h8M8 13h5"/></svg></span><span>Trợ lý</span></button>
         <div
           class="nav-menu-group"
           role="group"
@@ -133,6 +134,7 @@
 
   <main>
     <section id="today" class="panel active">
+      <section id="personalOsWorkspace" class="card" aria-label="Personal OS" hidden></section>
       <div class="today-heading">
         <div>
           <p class="eyebrow">Tổng quan trong ngày</p>
@@ -252,17 +254,11 @@
             <p class="meta">Đang tổng hợp dữ liệu trên máy…</p>
           </div>
         </section>
-        <section class="card today-secretary-card" aria-labelledby="todayWorkflowHeading">
-          <span class="card-kicker">Receipt do Trợ lý quản lý</span>
-          <h3 id="todayWorkflowHeading">Tự động hóa hằng ngày</h3>
-          <div id="todaySecretaryWorkflowStatus">
-            <p class="meta">Đang đọc trạng thái workflow…</p>
-          </div>
-          <p class="meta">
-            n8n chỉ kích hoạt hoặc vận chuyển; không duyệt, không ghi thẳng dữ liệu
-            và không gọi specialist.
-          </p>
-        </section>
+        <details class="card today-secretary-card">
+          <summary id="todayWorkflowHeading">Vận hành tự động · chi tiết</summary>
+          <div id="todaySecretaryWorkflowStatus"><p class="meta">Đang đọc trạng thái…</p></div>
+          <p class="meta">n8n chỉ kích hoạt hoặc vận chuyển; không duyệt, không ghi thẳng dữ liệu và không gọi specialist. Receipt do Trợ lý quản lý.</p>
+        </details>
         <p class="meta today-cockpit-status" id="todayCockpitStatus" role="status">
           Tổng quan chỉ đọc dữ liệu trên máy; mọi thay đổi tiếp tục ở màn hình gốc.
         </p>
@@ -1805,8 +1801,9 @@
           aria-live="polite"
         ></p>
       </div>
-      <form class="card" id="remoteCalendarCreateForm" hidden>
+      <form class="card workflow-form" id="remoteCalendarCreateForm" hidden>
         <h3>Tạo sự kiện local</h3>
+        <p class="meta" id="remoteCalendarTimezone"></p>
         <label>Tiêu đề<input id="remoteCalendarTitle" maxlength="180" required /></label>
         <label>Bắt đầu<input id="remoteCalendarStart" type="datetime-local" required /></label>
         <label>Kết thúc<input id="remoteCalendarEnd" type="datetime-local" /></label>
@@ -2518,7 +2515,7 @@
 
   <script
     type="module"
-    src="/static/js/app.js?v=20260908-phase33-1"
+    src="/static/js/app.js?v=20260916-todo-preview-1"
   ></script>
 </body>
 </html>

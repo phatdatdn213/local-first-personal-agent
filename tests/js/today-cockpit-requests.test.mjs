@@ -27,7 +27,7 @@ const requests = await import(dataModule(
   rawSource
     .replace('"../projects/requests.js"', JSON.stringify(projectUrl))
     .replace('"../activity-history/requests.js"', JSON.stringify(activityUrl))
-    .replace('"../../api.js?v=20260902-hybrid-storage-1"', JSON.stringify(apiUrl)),
+    .replace('"../../api.js?v=20260916-todo-preview-1"', JSON.stringify(apiUrl)),
 ));
 
 test("Today read port uses only bounded current endpoints", async () => {

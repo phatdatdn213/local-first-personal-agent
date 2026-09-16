@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -11,10 +12,9 @@ from fastapi.staticfiles import StaticFiles
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 STATIC_ROOT = REPOSITORY_ROOT / "src" / "interfaces" / "static"
 FIXTURE_SCRIPT = REPOSITORY_ROOT / "tests" / "fixtures" / "guided-empty-visual.mjs"
-PRODUCTION_SCRIPT = """  <script
-    type="module"
-    src="/static/js/app.js?v=20260908-phase33-1"
-  ></script>"""
+PRODUCTION_SCRIPT = re.compile(
+    r'  <script\s+type="module"\s+src="/static/js/app\.js\?v=[A-Za-z0-9._-]+"\s*></script>'
+)
 VISUAL_SCRIPT = """  <script
     type="module"
     src="/visual/guided-empty.mjs?v=20260818-phase143-empty-2"
@@ -28,9 +28,9 @@ def create_visual_app() -> FastAPI:
     @app.get("/dashboard", response_class=HTMLResponse)
     def dashboard() -> str:
         markup = (STATIC_ROOT / "dashboard.html").read_text(encoding="utf-8")
-        if PRODUCTION_SCRIPT not in markup:
+        if len(PRODUCTION_SCRIPT.findall(markup)) != 1:
             raise RuntimeError("Phase 14.3 production entrypoint changed.")
-        return markup.replace(PRODUCTION_SCRIPT, VISUAL_SCRIPT)
+        return PRODUCTION_SCRIPT.sub(VISUAL_SCRIPT, markup)
 
     @app.get("/visual/guided-empty.mjs", response_class=FileResponse)
     def visual_script() -> FileResponse:

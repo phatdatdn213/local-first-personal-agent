@@ -5,7 +5,52 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
-## Current acceptance — authorized A/B/C/D delivered; reboot/login verified
+## Todo preview cache fix — 2026-09-16
+
+FACT: tái hiện dashboard online nhưng Hoàn thành không mở preview với cache
+module cũ. Cập nhật version chuỗi import và thông báo pending/error; cùng fixture
+sau sửa mở preview 60 ms, một proposal, chưa approve completion. JS 667 passed;
+hai synthetic stores đã dọn. AI_INFERENCE: khớp triệu chứng trước duyệt người
+dùng mô tả; RISK/OPEN_ISSUE: chưa xác minh tab thật, cần reload. Phiên sửa này
+không restart/production write/model call. [Report và file manifest](todo-preview-cache-20260916.md).
+
+## Main dashboard restart — 2026-09-16
+
+FACT: user authorized restarting main port 8000 after new `personal-os.js`
+returned 403 under the old process static allowlist. First kickstart failed
+Serve preflight: its old foreground proxy survived. Exact orphan group
+7820 (members 7820/7822, target 127.0.0.1:8000) was terminated and empty Serve
+configuration verified; one recovery start reached backend/Serve online,
+Funnel offline. Final health and module GETs returned 200, no JavaScript errors;
+fresh unauthenticated browser reached “Chưa kết nối” instead of hanging.
+AI_INFERENCE: module bootstrap blockage resolved. RISK/OPEN_ISSUE: user's
+authenticated tab still needs reload; this is not complete UX production
+qualification or activation of separate Personal OS runtime 8766.
+Two kickstarts, one scoped orphan cleanup, zero agent business requests/model
+calls; standard startup handled its existing backup/credential/preflight flow.
+No implementation changed or offline suite rerun. Evidence:
+[restart result](dashboard-restart-20260916.json). Prior manifest is the earlier
+source-review snapshot; this follow-up adds only this ledger entry and result.
+
+## Current source review — UX refactor; offline/synthetic accepted
+
+FACT (2026-09-15): thực thi REFACTOR_UX_PLAN trên baseline `487bea3`:
+expiry/readiness, runtime ownership, safe review/error, Calendar/Todo terminal
+readback, timezone, responsive navigation/forms và dashboard local-human.
+1743 Python và 665 JavaScript tests passed; static checks passed. Browser
+synthetic: 135 layout/form cells, 108 screenshots, 9 focus-return checks;
+business journeys/readback có terminal evidence. Chi tiết, failure history,
+counts, exact changed files/hashes và activation/rollback:
+[UX refactor review](UX_REFACTOR_REVIEW.md).
+
+AI_INFERENCE: đạt phạm vi implementation/offline/synthetic của plan.
+RISK: working tree mới sẽ được đọc ở startup tiếp theo; runtime thật chưa được
+restart/qualified với code này. OPEN_ISSUE: production/real-use bản UX mới
+CHƯA ĐẠT vì chưa thực hiện; chưa commit/push/activation. Production lifecycle,
+business writes, live inference, real-data test, .env/Keychain access: 0.
+Acceptance reboot dưới đây chỉ áp dụng phiên bản lịch sử đã được kiểm tra.
+
+## Prior production acceptance — authorized A/B/C/D delivered; reboot/login verified
 
 FACT (2026-09-15): a new actual reboot with repaired code `82119b3` passed
 qualification. The boot marker changed since the failed reboot; launchd ran the

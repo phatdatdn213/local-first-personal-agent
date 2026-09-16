@@ -168,10 +168,11 @@ const PHASE_13_1_ASSET_BASELINE = Object.freeze({
 const ASSET_SIZE_BUDGET = Object.freeze({
   modularCssFiles: 20,
   modularCssBytes: 70_000,
-  javascriptFiles: 153,
+  javascriptFiles: 154,
+  // Personal OS adds one local-human form module (+16 KiB ceiling).
   // Hybrid Storage adds bounded vault health and two approval-backed proposal
   // surfaces without a package or framework; keep a narrow reviewed ceiling.
-  javascriptBytes: 770_000,
+  javascriptBytes: 786_384,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });
@@ -442,7 +443,7 @@ test("retains the Phase 12.10 baseline and enforces the Phase 13 size budget", a
 
   assert.equal(PHASE_12_10_ASSET_BASELINE.totalBytes, 838_140);
   assert.equal(PHASE_13_1_ASSET_BASELINE.totalBytes, 848_233);
-  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 3);
+  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 4);
   assert.equal(actual.modularCssFiles, PHASE_13_1_ASSET_BASELINE.modularCssFiles + 2);
   assert.ok(actual.modularCssFiles <= ASSET_SIZE_BUDGET.modularCssFiles);
   assert.ok(actual.modularCssBytes <= ASSET_SIZE_BUDGET.modularCssBytes);

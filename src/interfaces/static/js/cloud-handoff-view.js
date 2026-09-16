@@ -4,7 +4,7 @@ import { renderLanguageCoachResult } from "./language-coach-view.js";
 import { renderMentorPlanResult } from "./mentor-plan-view.js";
 import { renderPublicResearchResult } from "./public-research-view.js";
 import { element } from "./ui.js";
-import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260902-hybrid-storage-1";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 export {
   applySpecialistWorkspaceAvailability as applyCloudAvailability,
 } from "./specialist-workspace-view.js?v=20260901-ux-refresh-1";

@@ -23,7 +23,7 @@ const WORKFLOW_LABELS = Object.freeze({
 const FRESHNESS_LABELS = Object.freeze({
   failed: "lỗi — cần xem lại",
   fresh: "mới",
-  offline: "chưa có receipt",
+  offline: "chưa có kết quả",
   running: "đang xử lý",
   stale: "đã cũ",
 });
@@ -295,7 +295,7 @@ export function createTodayCockpitView({
     );
     const freshness = elementById("todaySecretaryFreshness");
     freshness.textContent = snapshot.briefingFreshness === "fresh"
-      ? "Bản tin vừa được đọc trực tiếp từ trạng thái canonical trên máy."
+      ? "Bản tin vừa được đọc trực tiếp từ dữ liệu trên máy."
       : snapshot.briefingFreshness === "stale"
         ? "Bản tin đã cũ; hãy làm mới trước khi dựa vào nội dung."
         : "Bản tin đang offline; dữ liệu cũ không được coi là mới.";
@@ -303,7 +303,7 @@ export function createTodayCockpitView({
 
     if (!snapshot.automation.length) {
       workflowStatus.append(textNode(
-        documentRef, "p", "Chưa đọc được receipt tự động hóa.", "meta",
+        documentRef, "p", "Chưa đọc được trạng thái tự động hóa.", "meta",
       ));
     } else {
       const list = documentRef.createElement("ul");

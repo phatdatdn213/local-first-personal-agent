@@ -12,7 +12,7 @@ import {
 import {
   currentAccessCapabilities,
   dashboardRequestAllowed,
-} from "./access-capabilities.js?v=20260831-phase26-release-1";
+} from "./access-capabilities.js?v=20260916-todo-preview-1";
 import { hasDirtyOrFocusedInput } from "./refresh-guard.js";
 import { rememberActiveSession } from "./session.js";
 import { element } from "./ui.js";

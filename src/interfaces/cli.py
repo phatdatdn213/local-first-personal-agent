@@ -1206,6 +1206,7 @@ def revoke_grant(tool_name: str, scope: str) -> None:
 def personal_os_work(port: int = 8766) -> None:
     """Chọn nguồn T08 local, nhập kết quả và tạo T11 chờ duyệt. Không gọi model."""
     import httpx
+    from src.services.personal_os import personal_os_error, PersonalOSError
 
     if not 1 <= port <= 65535:
         raise typer.BadParameter("Cổng không hợp lệ")
@@ -1235,7 +1236,13 @@ def personal_os_work(port: int = 8766) -> None:
             def call(method: str, path: str, body: object = None) -> object:
                 response = client.request(method, path, json=body)
                 if response.status_code != 200:
-                    raise ValueError("request_rejected")
+                    detail = response.json().get("detail", {})
+                    code = (
+                        detail.get("error_code", "storage_unavailable")
+                        if isinstance(detail, dict)
+                        else "storage_unavailable"
+                    )
+                    raise PersonalOSError("personal_os_" + str(code))
                 return response.json()
 
             sources = cast(list[dict[str, str]], call("GET", "/personal-os/local/sources"))
@@ -1270,13 +1277,21 @@ def personal_os_work(port: int = 8766) -> None:
                     },
                 ),
             )
-            console.print(
-                json.dumps(package["context"], ensure_ascii=False, indent=2), markup=False
-            )
+            context = cast(dict[str, object], package["context"])
+            console.print("Nguồn đã đọc — LOCAL_ONLY", markup=False)
+            console.print(str(context["source_content"]), markup=False)
             # This is human work, not an implicit call to any local/cloud model.
             deliverable = typer.prompt("Kết quả công việc")
             evidence = typer.prompt("Bằng chứng")
-            outcome = typer.prompt("Outcome: DELIVERED/PARTIAL/BLOCKED", default="PARTIAL")
+            outcome = ""
+            while outcome not in {"DELIVERED", "PARTIAL", "BLOCKED"}:
+                outcome = (
+                    typer.prompt("Outcome: DELIVERED/PARTIAL/BLOCKED", default="PARTIAL")
+                    .strip()
+                    .upper()
+                )
+                if outcome not in {"DELIVERED", "PARTIAL", "BLOCKED"}:
+                    console.print("Chọn DELIVERED, PARTIAL hoặc BLOCKED; bản nháp vẫn được giữ.")
             replacement = lines("Nội dung thay thế toàn section")
             if not typer.confirm("Tạo đề xuất chờ duyệt (chưa ghi note)?", default=False):
                 return
@@ -1298,8 +1313,9 @@ def personal_os_work(port: int = 8766) -> None:
             )
             console.print(json.dumps(result, ensure_ascii=False), markup=False)
             console.print(f"Mở http://127.0.0.1:{port}/dashboard → Cần quyết định. Chưa ghi note.")
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        console.print("Không thể hoàn tất: kiểm tra kết nối/nguồn/context. Không gửi lại tự động.")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+        console.print(personal_os_error(error).message, markup=False)
+        console.print("Không gửi lại tự động. Kiểm tra trạng thái trên dashboard.")
         raise typer.Exit(1) from None
 
 
