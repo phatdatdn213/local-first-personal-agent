@@ -8,14 +8,32 @@ from collections.abc import Iterable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import compare_digest
-from typing import Any, Literal, cast
+from typing import Any, cast
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from src.interfaces.resources_api import create_resources_router
 from src.interfaces.frontend_assets import FrontendAssets
-from pydantic import BaseModel, ConfigDict, Field
+from src.interfaces.api_models import (
+    ChatRequest as ChatRequest,
+    ChatResponse as ChatResponse,
+    ApprovalRequest as ApprovalRequest,
+    TodoProposalRequest as TodoProposalRequest,
+    TodoProposalResponse as TodoProposalResponse,
+    CalendarItemResponse as CalendarItemResponse,
+    CalendarLocalActionRequest as CalendarLocalActionRequest,
+    CalendarActionProposalResponse as CalendarActionProposalResponse,
+    NoteSummaryResponse as NoteSummaryResponse,
+    NoteDetailResponse as NoteDetailResponse,
+    KnowledgeProposalResponse as KnowledgeProposalResponse,
+    NoteMetadataReviewRequest as NoteMetadataReviewRequest,
+    ScheduledTaskResponse as ScheduledTaskResponse,
+    MentorTodoSelectionRequest as MentorTodoSelectionRequest,
+    MentorTodoProposalRequest as MentorTodoProposalRequest,
+    MentorTodoProposalResponse as MentorTodoProposalResponse,
+)
 
 from src.config.settings import Settings, get_settings
 from src.core.agent import Agent
@@ -38,8 +56,6 @@ from src.core.sessions import (
 )
 from src.core.types import (
     AgentInteractionResult,
-    DataClassification,
-    SessionMode,
 )
 from src.delegation import AgentConnectorRegistry
 from src.integrations.orchestrator_cloud import (
@@ -81,12 +97,6 @@ from src.services.calendar import (
     RemoteCalendarWriteError,
     RemoteCalendarWriteService,
 )
-from src.core.calendar_request import (
-    MAX_LOCAL_CALENDAR_DESCRIPTION_CHARS,
-    MAX_LOCAL_CALENDAR_LOCATION_CHARS,
-    MAX_LOCAL_CALENDAR_TIMESTAMP_CHARS,
-    MAX_LOCAL_CALENDAR_TITLE_CHARS,
-)
 from src.services.inbox import InboxService
 from src.services.remote_inbox_capture import (
     RemoteInboxCaptureError,
@@ -96,7 +106,6 @@ from src.services.ask_my_knowledge import AskMyKnowledgeService
 from src.services.scheduler import SchedulerService
 from src.services.knowledge_search import KnowledgeSearchService
 from src.services.mentor_todo_proposals import (
-    MAX_MENTOR_TODO_PROPOSALS,
     MentorTodoProposalError,
     MentorTodoSelection,
     build_mentor_todo_proposals,
@@ -134,7 +143,6 @@ from src.services.context_exchange import (
     ContextSourceResolver,
 )
 from src.services.remote_todo_write import (
-    MAX_REMOTE_TODO_DESCRIPTION_CHARS,
     RemoteTodoWriteError,
     RemoteTodoWriteService,
 )
@@ -235,153 +243,6 @@ def _pending_approvals_for_http(
             }
         )
     return public_actions
-
-
-class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=20_000)
-    session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT
-
-
-class ChatResponse(BaseModel):
-    response: str
-    finished: bool
-    pending_approvals: list[dict[str, Any]] = Field(default_factory=list)
-    session_id: str
-    session_mode: SessionMode
-    effective_classification: DataClassification
-    run_id: str
-    trace_id: str
-
-
-class ApprovalRequest(BaseModel):
-    always_allow: bool = False
-
-
-class TodoProposalRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    action: Literal[
-        "create_todo",
-        "update_todo",
-        "complete_todo",
-        "archive_todo",
-        "restore_todo",
-    ] = "create_todo"
-    todo_id: int | None = Field(default=None, ge=1)
-    title: str = Field(default="", max_length=256)
-    description: str = Field(default="", max_length=MAX_REMOTE_TODO_DESCRIPTION_CHARS)
-    due_at: str | None = Field(default=None, max_length=64)
-
-
-class TodoProposalResponse(BaseModel):
-    session_id: str
-    pending_approval: dict[str, Any]
-
-
-class CalendarItemResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    id: int
-    title: str
-    start_at: str
-    source: str
-
-
-class CalendarLocalActionRequest(BaseModel):
-    """Browser input only; destination and external-sync authority are omitted."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    action: Literal[
-        "create_local_calendar_event",
-        "update_local_calendar_event",
-        "delete_local_calendar_event",
-    ]
-    event_id: int | None = Field(default=None, ge=1)
-    title: str | None = Field(default=None, max_length=MAX_LOCAL_CALENDAR_TITLE_CHARS)
-    start_at: str | None = Field(default=None, max_length=MAX_LOCAL_CALENDAR_TIMESTAMP_CHARS)
-    end_at: str | None = Field(
-        default=None,
-        max_length=MAX_LOCAL_CALENDAR_TIMESTAMP_CHARS,
-    )
-    description: str | None = Field(
-        default=None,
-        max_length=MAX_LOCAL_CALENDAR_DESCRIPTION_CHARS,
-    )
-    location: str | None = Field(default=None, max_length=MAX_LOCAL_CALENDAR_LOCATION_CHARS)
-
-
-class CalendarActionProposalResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    session_id: str
-    pending_approval: dict[str, Any]
-
-
-class NoteSummaryResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    id: int
-    title: str
-    slug: str
-    tags: list[str]
-    created_at: str
-    updated_at: str
-
-
-class NoteDetailResponse(NoteSummaryResponse):
-    content: str
-
-
-class KnowledgeProposalResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    session_id: str
-    pending_approval: dict[str, Any]
-
-
-class NoteMetadataReviewRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    action: Literal["review_metadata"]
-    slug: str = Field(min_length=1, max_length=MAX_NOTE_SLUG_CHARS)
-    fingerprint: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
-
-
-class ScheduledTaskResponse(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    id: int
-    title: str
-    run_at: str | None = None
-    cron: str | None = None
-    channel: str
-    status: str
-    created_at: str
-    last_run_at: str | None = None
-
-
-class MentorTodoSelectionRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    stage_id: str = Field(min_length=2, max_length=2, pattern=r"^p[1-8]$")
-    activity_index: int = Field(ge=0, le=7)
-    due_at: str | None = Field(default=None, max_length=64)
-
-
-class MentorTodoProposalRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    selections: list[MentorTodoSelectionRequest] = Field(
-        min_length=1,
-        max_length=MAX_MENTOR_TODO_PROPOSALS,
-    )
-
-
-class MentorTodoProposalResponse(BaseModel):
-    session_id: str
-    proposals: list[dict[str, Any]]
-    pending_approvals: list[dict[str, Any]]
 
 
 def create_app(
@@ -1698,14 +1559,6 @@ def create_app(
             pending_approvals=approvals,
         )
 
-    @app.get("/memories", dependencies=[Depends(verify_api_key)])
-    def list_memories() -> list[dict[str, Any]]:
-        return current_store().get_all_memories()
-
-    @app.get("/profile", dependencies=[Depends(verify_api_key)])
-    def get_profile() -> dict[str, str]:
-        return {"context": current_profile_store().load().to_context()}
-
     @app.get(
         "/notes",
         dependencies=[Depends(verify_api_key)],
@@ -1862,40 +1715,14 @@ def create_app(
             pending_approval=approvals[0],
         )
 
-    @app.get("/morning-briefings", dependencies=[Depends(verify_api_key)])
-    def list_morning_briefings(
-        limit: int = Query(default=30, ge=1, le=90),
-    ) -> list[dict[str, Any]]:
-        return current_store().list_morning_briefings(limit=limit)
-
-    @app.get(
-        "/scheduled",
-        dependencies=[Depends(verify_api_key)],
-        response_model=list[ScheduledTaskResponse],
+    app.include_router(
+        create_resources_router(
+            current_store=current_store,
+            current_profile_store=current_profile_store,
+            root_agent=root_agent,
+            verify_api_key=verify_api_key,
+        )
     )
-    def list_scheduled() -> list[ScheduledTaskResponse]:
-        return [
-            ScheduledTaskResponse(
-                id=item["id"],
-                title=item["title"],
-                run_at=item.get("run_at"),
-                cron=item.get("cron"),
-                channel=item["channel"],
-                status=item["status"],
-                created_at=item["created_at"],
-                last_run_at=item.get("last_run_at"),
-            )
-            for item in current_store().list_scheduled_tasks(status=None)[:100]
-        ]
-
-    @app.get("/tools", dependencies=[Depends(verify_api_key)])
-    async def list_tools() -> list[dict[str, str]]:
-        agent = root_agent()
-        return [
-            {"name": t.name, "description": t.description}
-            for t in agent.tools_registry.list_tools()
-        ]
-
     app.include_router(create_cloud_handoff_router(verify_cloud_access=verify_cloud_access))
     app.include_router(
         create_mentor_project_execution_router(
