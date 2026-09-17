@@ -1,0 +1,35 @@
+{
+  "runtime": {
+    "recorded_state": "RUNNING",
+    "supervisor_present": true,
+    "stop_identity_verified": true,
+    "identity_verified": true,
+    "health": {
+      "assistant": true,
+      "n8n": true,
+      "tunnel": true
+    },
+    "transport_online": true,
+    "online": true,
+    "ready_for_intake": true,
+    "readiness_reason": "ready",
+    "retention": {
+      "state": "within_intake_limit",
+      "intake_allowed": true,
+      "unfinished_count": 0,
+      "unfinished_older_than_24h": 0,
+      "database_bytes": 5688896,
+      "zero_retention": false
+    },
+    "autostart_installed_by_this_command": false
+  },
+  "receipts": {
+    "counts": {
+      "applied": 2
+    },
+    "rows_sha256": "60d1cdeb55b53d41ed8ae95690adaffce3ed5519a8020d46a46d9867aa33bfe5"
+  },
+  "supervisor_pid": 1412,
+  "owner_stamp": "aff80b902f7602298f2f45803f9546eb26f46f101448718bc9801a9a5e522f4e",
+  "source_commit": "4fe78471d8f6b41f11196c4a60fb6a08f179d79b"
+}

@@ -1,0 +1,71 @@
+{
+  "status": "PASS",
+  "runtime": {
+    "recorded_state": "RUNNING",
+    "supervisor_present": true,
+    "stop_identity_verified": true,
+    "identity_verified": true,
+    "health": {
+      "assistant": true,
+      "n8n": true,
+      "tunnel": true
+    },
+    "transport_online": true,
+    "online": true,
+    "ready_for_intake": true,
+    "readiness_reason": "ready",
+    "retention": {
+      "state": "within_intake_limit",
+      "intake_allowed": true,
+      "unfinished_count": 0,
+      "unfinished_older_than_24h": 0,
+      "database_bytes": 5688896,
+      "zero_retention": false
+    },
+    "autostart_installed_by_this_command": false
+  },
+  "supervisor_pid_before": 1412,
+  "supervisor_pid_after": 46548,
+  "startup_readiness_gets": 58,
+  "poststart_health_gets": 3,
+  "other_readonly_gets": [
+    {
+      "port": 8766,
+      "path": "/dashboard",
+      "status": 200
+    },
+    {
+      "port": 8766,
+      "path": "/static/js/personal-os.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "port": 8766,
+      "path": "/access-capabilities",
+      "status": 401
+    },
+    {
+      "port": 8000,
+      "path": "/health",
+      "status": 200
+    }
+  ],
+  "frontend_version": "f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+  "dashboard_and_module_match_source": true,
+  "receipts_unchanged": true,
+  "receipt_counts": {
+    "applied": 2
+  },
+  "lifecycle": {
+    "stop": 1,
+    "start": 1,
+    "retry": 0
+  },
+  "agent_business_posts": 0,
+  "agent_note_writes": 0,
+  "live_inference": 0,
+  "backup_created": 1,
+  "temporary_restore_verified": true,
+  "production_restore": false,
+  "release_commit": "4fe78471d8f6b41f11196c4a60fb6a08f179d79b"
+}

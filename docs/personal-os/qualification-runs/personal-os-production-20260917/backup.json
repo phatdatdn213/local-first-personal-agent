@@ -1,0 +1,8 @@
+{
+  "status": "BACKUP_VERIFIED",
+  "archive_sha256": "cda6e2ba9580881434af3332e6ee39c38e73249b3b17d703aa0df138bde6baaf",
+  "temporary_restore_verified": true,
+  "production_restore": false,
+  "archive_relative_path": "data/personal-os/backups/ux-preactivation-20260917.posbackup",
+  "mode": "0o600"
+}

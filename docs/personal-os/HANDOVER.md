@@ -1,5 +1,41 @@
 # Personal OS — acceptance ledger and canonical handover
 
+## Dedicated Personal OS activation — 2026-09-17
+
+FACT: user explicitly approved the pending Keychain backup and Personal OS
+activation. One new private encrypted archive was created at
+`data/personal-os/backups/ux-preactivation-20260917.posbackup` (0600), with
+successful temporary restore/readback verification; no production restore.
+Before activation, receipt inspection found applied=2 and no prepared/claimed
+receipt. This existing history was preserved, even though the runtime was
+described as empty. Installed LaunchAgent argv and KeepAlive=false were verified.
+
+The identity-checked supervisor received one graceful stop, all owned processes
+stopped, and ports 8766/5686/5687/8782 were free before one LaunchAgent start.
+PID 1412 → 46548. Initial observation was STARTING; no second start or retry was
+sent. Terminal result PASS: RUNNING, identity verified, Assistant/n8n/tunnel
+health all true, intake ready, unfinished n8n executions=0. Startup made 58
+readiness GET probes; final verification made three health GETs and four other
+read-only GETs. Dashboard and fingerprinted Personal OS module bytes match the
+qualified source; unauthenticated capabilities returned 401. Main 8000 health
+remained 200. Receipt logical hash is unchanged.
+
+[Preflight](qualification-runs/personal-os-production-20260917/preflight.json),
+[backup](qualification-runs/personal-os-production-20260917/backup.json),
+[clean stop](qualification-runs/personal-os-production-20260917/stop.json), and
+[terminal activation](qualification-runs/personal-os-production-20260917/activation.json)
+are sanitized evidence. Source release is `4fe7847` (production code unchanged
+from qualified `3be61d6`). Archive and credentials are not committed.
+
+Counts this follow-up: one encrypted backup, one stop, one start, zero lifecycle
+retries, zero agent business POST/note writes, zero live inference, zero push.
+AI_INFERENCE: both production runtimes now serve the qualified code within the
+read-only acceptance scope. RISK/OPEN_ISSUE: authenticated real-business flows
+and reboot were not re-qualified in this activation; historical 44 evidence
+mismatches remain unrecovered. No source/config/schema/dependency changes.
+This entry resolves the pending backup/restart item in the preceding record.
+
+
 ## Main production activation — 2026-09-17
 
 FACT: user authorized production activation and commits after offline acceptance.

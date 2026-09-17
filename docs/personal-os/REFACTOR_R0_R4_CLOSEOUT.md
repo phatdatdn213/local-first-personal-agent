@@ -7,7 +7,9 @@ were promoted intact to `main` (`3be61d6`) after full tree equality verification
 Main dashboard production activation and read-only smoke PASS; see
 [handover](HANDOVER.md#main-production-activation--2026-09-17) and
 [terminal evidence](qualification-runs/production-20260917/activation.json).
-Dedicated Personal OS restart awaits explicit backup Keychain permission.
+Dedicated Personal OS backup permission was subsequently granted; encrypted backup,
+identity-checked stop/start and terminal read-only activation PASS. See
+[Personal OS activation evidence](qualification-runs/personal-os-production-20260917/activation.json).
 The following records the preceding offline closeout; its no-activation/dirty-main
 statements describe that earlier point in time. No push occurred.
 

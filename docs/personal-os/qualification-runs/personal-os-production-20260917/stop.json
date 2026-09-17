@@ -1,0 +1,11 @@
+{
+  "state": "STOPPED",
+  "owned_processes_stopped": true,
+  "ports_free": [
+    8766,
+    5686,
+    5687,
+    8782
+  ],
+  "receipts_unchanged": true
+}
