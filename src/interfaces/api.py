@@ -15,6 +15,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from src.interfaces.resources_api import create_resources_router
+from src.interfaces.todos_api import create_todos_router
 from src.interfaces.frontend_assets import FrontendAssets
 from src.interfaces.api_models import (
     ChatRequest as ChatRequest,
@@ -45,7 +46,6 @@ from src.core.access_profile import (
     capability_projection,
     decide_access,
     inbox_action_allowed,
-    todo_action_allowed,
 )
 from src.core.bootstrap import bootstrap
 from src.core.observability import EventTimer, emit_event, operation_context
@@ -126,7 +126,7 @@ from src.services.remote_knowledge_storage import (
     RemoteKnowledgeStorageError,
     RemoteKnowledgeStorageService,
 )
-from src.services.todos import TodoService, TodoStatus
+from src.services.todos import TodoService
 from src.services.secretary_read import SecretaryReadError, SecretaryReadService
 from src.services.daily_secretary_automation import (
     DailySecretaryAutomationService,
@@ -1422,51 +1422,6 @@ def create_app(
         revoked = root_agent().revoke_approval_grant(tool_name, scope)
         return {"revoked": revoked}
 
-    @app.get("/todos", dependencies=[Depends(verify_api_key)])
-    def list_todos(
-        include_completed: bool = False,
-        include_archived: bool = False,
-        status: TodoStatus | None = None,
-    ) -> list[dict[str, Any]]:
-        return TodoService(current_store()).list(
-            include_completed=include_completed,
-            include_archived=include_archived,
-            status=status,
-        )
-
-    @app.post(
-        "/todos/proposals",
-        response_model=TodoProposalResponse,
-        dependencies=[Depends(verify_approval_access)],
-    )
-    def propose_todo(
-        req: TodoProposalRequest,
-        x_session_id: str | None = Header(default=None),
-    ) -> TodoProposalResponse:
-        if not todo_action_allowed(_settings.access_profile, req.action):
-            raise HTTPException(status_code=403, detail="access_profile_denied")
-        try:
-            session_id, result = current_remote_todo_write_service().stage(
-                action=req.action,
-                todo_id=req.todo_id,
-                title=req.title,
-                description=req.description,
-                due_at=req.due_at,
-                session_id=x_session_id,
-            )
-        except RemoteTodoWriteError as error:
-            raise remote_todo_error(error) from None
-        approvals = _pending_approvals_for_http(result.pending_approvals)
-        if len(approvals) != 1:
-            raise HTTPException(
-                status_code=503,
-                detail="Remote Todo preview chưa sẵn sàng.",
-            )
-        return TodoProposalResponse(
-            session_id=session_id,
-            pending_approval=approvals[0],
-        )
-
     @app.post(
         "/orchestrator/cloud/handoffs/{execution_id}/mentor-todo-proposals",
         response_model=MentorTodoProposalResponse,
@@ -1721,6 +1676,17 @@ def create_app(
             current_profile_store=current_profile_store,
             root_agent=root_agent,
             verify_api_key=verify_api_key,
+        )
+    )
+    app.include_router(
+        create_todos_router(
+            _settings=_settings,
+            current_store=current_store,
+            current_remote_todo_write_service=current_remote_todo_write_service,
+            verify_api_key=verify_api_key,
+            verify_approval_access=verify_approval_access,
+            remote_todo_error=remote_todo_error,
+            _pending_approvals_for_http=_pending_approvals_for_http,
         )
     )
     app.include_router(create_cloud_handoff_router(verify_cloud_access=verify_cloud_access))
