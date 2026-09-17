@@ -1,6 +1,17 @@
 # R0–R4 closeout — 2026-09-17
 
-## FACT — current result
+## Production follow-up — 2026-09-17
+
+User subsequently authorized activation and commits. The seven qualified commits
+were promoted intact to `main` (`3be61d6`) after full tree equality verification.
+Main dashboard production activation and read-only smoke PASS; see
+[handover](HANDOVER.md#main-production-activation--2026-09-17) and
+[terminal evidence](qualification-runs/production-20260917/activation.json).
+Dedicated Personal OS restart awaits explicit backup Keychain permission.
+The following records the preceding offline closeout; its no-activation/dirty-main
+statements describe that earlier point in time. No push occurred.
+
+## FACT — offline closeout result
 
 The technical/offline acceptance criteria of the supplied plan now have terminal evidence,
 including a real browser-cache transition and independently tested local commits.

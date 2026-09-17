@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "release_commit": "3be61d67471d00f0a845a8204825ead6ae54943a",
+  "frontend_version": "f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+  "pid_before": 25032,
+  "pid_after": 45543,
+  "state": {
+    "active_profile": "tailnet_work_write",
+    "backend": "online",
+    "cleanup": "none",
+    "funnel": "offline",
+    "incident": "none",
+    "serve": "online"
+  },
+  "http_checks": {
+    "health": 200,
+    "dashboard": 200,
+    "versioned_personal_os_js": 200,
+    "old_asset_release": 404,
+    "unauthenticated_access_capabilities": 401
+  },
+  "probe_corrections": [
+    {
+      "incorrect_probe_path": "/access/capabilities",
+      "actual_status": 403,
+      "correct_path": "/access-capabilities"
+    }
+  ],
+  "lifecycle": {
+    "graceful_stop": 1,
+    "start": 1,
+    "retries": 0
+  },
+  "agent_business_requests": 0,
+  "agent_live_inference": 0,
+  "dedicated_personal_os_restarted": false
+}

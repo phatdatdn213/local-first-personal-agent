@@ -1,0 +1,653 @@
+{
+  "status": "PASS",
+  "errors": [],
+  "static": [
+    {
+      "path": "/static/js/appearance-bootstrap.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/dashboard-ux.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/assets/themes/cloudy-background.svg?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/app.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/base.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/themes/cloudy.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/themes/focus.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/tokens.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-shell.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/components.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-local-capabilities.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-today.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-action-center.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-cloud-handoff.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-focus.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-responsive.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-projects.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-activity-history.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-inbox.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-mentor-project-execution.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-settings.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-research-library.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-speech-input.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/css/ux-knowledge-workspace.css?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/personal-os.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/chat.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/auth.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/api.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/approval-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/connection-recovery-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/activity-history/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/inbox/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/knowledge-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/projects/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/morning-briefings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/resources/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/tasks/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/navigation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/settings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/feature-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/refresh-coordinator.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/focus/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/today/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/voice-speech-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/ui.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/api-error.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/feedback.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/approval-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/voice-approval-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/assistant-response-policy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/access-capabilities.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/specialist-execution-channel.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff-confirmation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/email-draft-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/voice-approval-bridge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff-presentation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff-operation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-plan-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/language-coach-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-todo-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/manual-specialist-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-project-execution-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/research-dynamic-form.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/public-research-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/specialist-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/activity-history.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/specialist-workflow-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/inbox.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/inbox-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/knowledge-search.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/research-library.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/projects.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/knowledge-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/morning-briefings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/ask-my-knowledge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/todos.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/panels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/tasks/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/appearance.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/settings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/today/controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/approval-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-alerts.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/email-draft-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-plan-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/email-draft-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/public-research-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/language-coach-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-prompt-preview.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/specialist-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-plan-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/language-coach-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/language-coach-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/cloud-handoff-copy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/mentor-project-execution-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/research-intent-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/research-request-builder.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/handoff-review-center.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/activity-history/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/activity-history-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/inbox/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/refresh-guard.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/knowledge-search-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/research-library-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/projects/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/project-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/morning-briefings/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/morning-briefing-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/panel-loader.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/ask-my-knowledge-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/todo-reminders.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/todo-catalog.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/resource-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/resources/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/appearance-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/panel-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-report.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/today/view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/today/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/today/actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/features/today/snapshot.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-lifecycle.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-alert-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-alert-channels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/knowledge-source-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/research-form-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/handoff-review-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/daily-focus-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/pomodoro-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    },
+    {
+      "path": "/static/js/focus-session-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+      "status": 200
+    }
+  ],
+  "non_get": [],
+  "external": [],
+  "dashboard_http": 200,
+  "html_cache": "no-store",
+  "script": "/static/js/app.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+  "version": "f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+  "unauthenticated_text": 1
+}

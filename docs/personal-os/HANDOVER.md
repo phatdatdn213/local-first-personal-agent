@@ -1,5 +1,37 @@
 # Personal OS — acceptance ledger and canonical handover
 
+## Main production activation — 2026-09-17
+
+FACT: user authorized production activation and commits after offline acceptance.
+All 1,084 files in the qualified review tree matched the canonical worktree;
+473 changed paths were staged explicitly and the index tree matched the review
+commit before fast-forwarding `main` to `3be61d6`. No working file was overwritten.
+Main dashboard job `com.troly.local.private-runtime` received one graceful SIGTERM,
+completed clean backend/Serve cleanup, then one start; PID 25032 → 45543.
+Terminal state: backend/Serve online, Funnel offline, incident none.
+
+Read-only acceptance PASS: health/dashboard/versioned module 200; stale release
+404; unauthenticated `/access-capabilities` 401. Chromium loaded 160 fingerprinted
+assets with no JavaScript errors, external requests or non-GET requests. Served
+fingerprint matches committed source. Probe-only corrections are preserved: the
+first text assertion omitted the UI bullet; an incorrect capabilities URL returned
+403 before the correct URL was verified. No runtime retry or code fix was needed.
+Evidence: [activation](qualification-runs/production-20260917/activation.json),
+[terminal browser](qualification-runs/production-20260917/browser-terminal/browser.json).
+
+Counts: one stop, one start, zero agent business writes, zero live inference,
+zero push. Standard startup performed its configured encrypted backup and
+preflight; no manual `.env` or secret inspection. Source/test bytes are unchanged
+from the 1,781 Python / 668 JS offline gate below.
+
+OPEN_ISSUE: dedicated Personal OS runtime (8766, n8n 5686, tunnel 8782) was checked
+read-only: all healthy, identity verified, intake ready, zero unfinished n8n work,
+and receipt counts applied=2 with no prepared/claimed receipt. It remains on its
+existing process; a new encrypted backup and its restart await the requested
+explicit Keychain backup permission. Authenticated real-business UX was not
+exercised. Historical 44 artifact mismatches remain unrecovered as recorded below.
+
+
 This file is the canonical maintained Personal OS handover in the Assistant
 repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point here;
 root has no Git repository. Private historical working papers remain local and
