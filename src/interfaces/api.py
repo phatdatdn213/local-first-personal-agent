@@ -18,6 +18,8 @@ from src.interfaces.resources_api import create_resources_router
 from src.interfaces.todos_api import create_todos_router
 from src.interfaces.calendar_api import create_calendar_router
 from src.interfaces.frontend_assets import FrontendAssets
+from src.interfaces.approvals_api import ApprovalError, create_approvals_router
+from src.services.approval_dispatch import ApprovalDispatch
 from src.interfaces.api_models import (
     ChatRequest as ChatRequest,
     ChatResponse as ChatResponse,
@@ -1072,334 +1074,6 @@ def create_app(
                 detail="Phiên không tồn tại hoặc đã hết hạn.",
             ) from None
 
-    @app.get("/approvals", dependencies=[Depends(verify_approval_access)])
-    async def list_approvals(
-        x_session_id: str | None = Header(default=None),
-    ) -> list[dict[str, Any]]:
-        session_id = require_session_id(x_session_id)
-        context_service = current_context_exchange_service()
-        if context_service.owns_session(session_id):
-            try:
-                return context_service.pending(session_id)
-            except ContextExchangeError as error:
-                raise context_exchange_error(error) from None
-        knowledge_service = current_remote_knowledge_storage_service()
-        if knowledge_service.owns_session(session_id):
-            try:
-                return knowledge_service.pending(session_id)
-            except RemoteKnowledgeStorageError as error:
-                raise remote_knowledge_error(error) from None
-        if getattr(app.state, "secretary_proposal_service", None) is not None:
-            inbox_writer = current_remote_inbox_capture_service()
-            if inbox_writer.owns_session(session_id):
-                try:
-                    return inbox_writer.pending(session_id)
-                except RemoteInboxCaptureError as error:
-                    raise remote_inbox_error(error) from None
-            todo_writer = current_remote_todo_write_service()
-            if todo_writer.owns_session(session_id):
-                try:
-                    return todo_writer.pending(session_id)
-                except RemoteTodoWriteError as error:
-                    raise remote_todo_error(error) from None
-            project_writer = current_remote_project_write_service()
-            if project_writer.owns_session(session_id):
-                try:
-                    return project_writer.pending(session_id)
-                except RemoteProjectWriteError as error:
-                    raise remote_project_error(error) from None
-        if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
-            inbox_service = current_remote_inbox_capture_service()
-            if inbox_service.owns_session(session_id):
-                try:
-                    return inbox_service.pending(session_id)
-                except RemoteInboxCaptureError as error:
-                    raise remote_inbox_error(error) from None
-            calendar_service = current_remote_calendar_write_service()
-            if calendar_service.owns_session(session_id):
-                try:
-                    return calendar_service.pending(session_id)
-                except RemoteCalendarWriteError as error:
-                    raise remote_calendar_error(error) from None
-            activity_service = current_remote_activity_write_service()
-            if activity_service.owns_session(session_id):
-                try:
-                    return activity_service.pending(session_id)
-                except RemoteActivityWriteError as error:
-                    raise remote_activity_error(error) from None
-            todo_service = current_remote_todo_write_service()
-            if todo_service.owns_session(session_id):
-                try:
-                    return todo_service.pending(session_id)
-                except RemoteTodoWriteError as error:
-                    raise remote_todo_error(error) from None
-            try:
-                return current_remote_project_write_service().pending(session_id)
-            except RemoteProjectWriteError as error:
-                raise remote_project_error(error) from None
-        if _settings.access_profile is AccessProfile.TAILNET_TODO_WRITE:
-            try:
-                return current_remote_todo_write_service().pending(session_id)
-            except RemoteTodoWriteError as error:
-                raise remote_todo_error(error) from None
-        try:
-            async with current_sessions().lease(session_id) as lease:
-                return _pending_approvals_for_http(await lease.agent.pending_approvals_snapshot())
-        except SessionNotFoundError:
-            raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
-
-    @app.post(
-        "/approvals/{action_id}/approve",
-        response_model=ChatResponse,
-        dependencies=[Depends(verify_approval_access)],
-    )
-    async def approve_action(
-        action_id: str,
-        req: ApprovalRequest,
-        x_session_id: str | None = Header(default=None),
-    ) -> ChatResponse:
-        session_id = require_session_id(x_session_id)
-        context_service = current_context_exchange_service()
-        if context_service.owns_action(action_id):
-            try:
-                result = context_service.approve(
-                    session_id=session_id,
-                    action_id=action_id,
-                    always_allow=req.always_allow,
-                )
-            except ContextExchangeError as error:
-                raise context_exchange_error(error) from None
-            return chat_response(result, session_id)
-        knowledge_service = current_remote_knowledge_storage_service()
-        if knowledge_service.owns_action(action_id):
-            try:
-                result = await knowledge_service.approve(
-                    session_id=session_id,
-                    action_id=action_id,
-                    always_allow=req.always_allow,
-                )
-            except RemoteKnowledgeStorageError as error:
-                raise remote_knowledge_error(error) from None
-            return chat_response(result, session_id)
-        if getattr(app.state, "secretary_proposal_service", None) is not None:
-            if RemoteInboxCaptureService.owns_action(action_id):
-                try:
-                    result = current_remote_inbox_capture_service().approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteInboxCaptureError as error:
-                    raise remote_inbox_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteTodoWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_todo_write_service().approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteTodoWriteError as error:
-                    raise remote_todo_error(error) from None
-                return chat_response(result, session_id)
-            project_writer = current_remote_project_write_service()
-            if project_writer.owns_session(session_id):
-                try:
-                    result = project_writer.approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteProjectWriteError as error:
-                    raise remote_project_error(error) from None
-                return chat_response(result, session_id)
-        if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
-            if RemoteInboxCaptureService.owns_action(action_id):
-                try:
-                    result = current_remote_inbox_capture_service().approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteInboxCaptureError as error:
-                    raise remote_inbox_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteCalendarWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_calendar_write_service().approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteCalendarWriteError as error:
-                    raise remote_calendar_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteActivityWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_activity_write_service().approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteActivityWriteError as error:
-                    raise remote_activity_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteTodoWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_todo_write_service().approve(
-                        session_id=session_id,
-                        action_id=action_id,
-                        always_allow=req.always_allow,
-                    )
-                except RemoteTodoWriteError as error:
-                    raise remote_todo_error(error) from None
-                return chat_response(result, session_id)
-            try:
-                result = current_remote_project_write_service().approve(
-                    session_id=session_id,
-                    action_id=action_id,
-                    always_allow=req.always_allow,
-                )
-            except RemoteProjectWriteError as error:
-                raise remote_project_error(error) from None
-            return chat_response(result, session_id)
-        if _settings.access_profile is AccessProfile.TAILNET_TODO_WRITE:
-            try:
-                result = current_remote_todo_write_service().approve(
-                    session_id=session_id,
-                    action_id=action_id,
-                    always_allow=req.always_allow,
-                )
-            except RemoteTodoWriteError as error:
-                raise remote_todo_error(error) from None
-            return chat_response(result, session_id)
-        try:
-            async with current_sessions().lease(session_id) as lease:
-                result = await lease.agent.approve_result(
-                    action_id,
-                    always_allow=req.always_allow,
-                )
-                return chat_response(result, lease.session_id)
-        except SessionNotFoundError:
-            raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
-
-    @app.post(
-        "/approvals/{action_id}/reject",
-        response_model=ChatResponse,
-        dependencies=[Depends(verify_approval_access)],
-    )
-    async def reject_action(
-        action_id: str,
-        x_session_id: str | None = Header(default=None),
-    ) -> ChatResponse:
-        session_id = require_session_id(x_session_id)
-        context_service = current_context_exchange_service()
-        if context_service.owns_action(action_id):
-            try:
-                result = context_service.reject(
-                    session_id=session_id,
-                    action_id=action_id,
-                )
-            except ContextExchangeError as error:
-                raise context_exchange_error(error) from None
-            return chat_response(result, session_id)
-        knowledge_service = current_remote_knowledge_storage_service()
-        if knowledge_service.owns_action(action_id):
-            try:
-                result = knowledge_service.reject(session_id=session_id, action_id=action_id)
-            except RemoteKnowledgeStorageError as error:
-                raise remote_knowledge_error(error) from None
-            return chat_response(result, session_id)
-        if getattr(app.state, "secretary_proposal_service", None) is not None:
-            if RemoteInboxCaptureService.owns_action(action_id):
-                try:
-                    result = current_remote_inbox_capture_service().reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteInboxCaptureError as error:
-                    raise remote_inbox_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteTodoWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_todo_write_service().reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteTodoWriteError as error:
-                    raise remote_todo_error(error) from None
-                return chat_response(result, session_id)
-            project_writer = current_remote_project_write_service()
-            if project_writer.owns_session(session_id):
-                try:
-                    result = project_writer.reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteProjectWriteError as error:
-                    raise remote_project_error(error) from None
-                return chat_response(result, session_id)
-        if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
-            if RemoteInboxCaptureService.owns_action(action_id):
-                try:
-                    result = current_remote_inbox_capture_service().reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteInboxCaptureError as error:
-                    raise remote_inbox_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteCalendarWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_calendar_write_service().reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteCalendarWriteError as error:
-                    raise remote_calendar_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteActivityWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_activity_write_service().reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteActivityWriteError as error:
-                    raise remote_activity_error(error) from None
-                return chat_response(result, session_id)
-            if RemoteTodoWriteService.owns_action(action_id):
-                try:
-                    result = current_remote_todo_write_service().reject(
-                        session_id=session_id,
-                        action_id=action_id,
-                    )
-                except RemoteTodoWriteError as error:
-                    raise remote_todo_error(error) from None
-                return chat_response(result, session_id)
-            try:
-                result = current_remote_project_write_service().reject(
-                    session_id=session_id,
-                    action_id=action_id,
-                )
-            except RemoteProjectWriteError as error:
-                raise remote_project_error(error) from None
-            return chat_response(result, session_id)
-        if _settings.access_profile is AccessProfile.TAILNET_TODO_WRITE:
-            try:
-                result = current_remote_todo_write_service().reject(
-                    session_id=session_id,
-                    action_id=action_id,
-                )
-            except RemoteTodoWriteError as error:
-                raise remote_todo_error(error) from None
-            return chat_response(result, session_id)
-        try:
-            async with current_sessions().lease(session_id) as lease:
-                result = await lease.agent.reject_result(action_id)
-                return chat_response(result, lease.session_id)
-        except SessionNotFoundError:
-            raise HTTPException(status_code=404, detail="Phiên không tồn tại.") from None
-
     @app.delete("/session", dependencies=[Depends(verify_api_key)])
     async def delete_session(
         x_session_id: str | None = Header(default=None),
@@ -1635,6 +1309,45 @@ def create_app(
             verify_approval_access=verify_approval_access,
             remote_calendar_error=remote_calendar_error,
             _pending_approvals_for_http=_pending_approvals_for_http,
+        )
+    )
+
+    def approval_error_response(error: ApprovalError) -> HTTPException:
+        if isinstance(error, ContextExchangeError):
+            return context_exchange_error(error)
+        if isinstance(error, RemoteKnowledgeStorageError):
+            return remote_knowledge_error(error)
+        if isinstance(error, RemoteInboxCaptureError):
+            return remote_inbox_error(error)
+        if isinstance(error, RemoteTodoWriteError):
+            return remote_todo_error(error)
+        if isinstance(error, RemoteProjectWriteError):
+            return remote_project_error(error)
+        if isinstance(error, RemoteCalendarWriteError):
+            return remote_calendar_error(error)
+        return remote_activity_error(error)
+
+    app.include_router(
+        create_approvals_router(
+            dispatch=ApprovalDispatch(
+                profile=_settings.access_profile,
+                secretary_enabled=lambda: (
+                    getattr(app.state, "secretary_proposal_service", None) is not None
+                ),
+                context=current_context_exchange_service,
+                knowledge=current_remote_knowledge_storage_service,
+                inbox=current_remote_inbox_capture_service,
+                todo=current_remote_todo_write_service,
+                project=current_remote_project_write_service,
+                calendar=current_remote_calendar_write_service,
+                activity=current_remote_activity_write_service,
+            ),
+            current_sessions=current_sessions,
+            verify_approval_access=verify_approval_access,
+            require_session_id=require_session_id,
+            error_response=approval_error_response,
+            chat_response=chat_response,
+            pending_response=_pending_approvals_for_http,
         )
     )
     app.include_router(create_cloud_handoff_router(verify_cloud_access=verify_cloud_access))
