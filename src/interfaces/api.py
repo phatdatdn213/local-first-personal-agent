@@ -16,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from src.interfaces.resources_api import create_resources_router
 from src.interfaces.todos_api import create_todos_router
+from src.interfaces.calendar_api import create_calendar_router
 from src.interfaces.frontend_assets import FrontendAssets
 from src.interfaces.api_models import (
     ChatRequest as ChatRequest,
@@ -42,7 +43,6 @@ from src.core.access_profile import (
     AccessProfile,
     activity_action_allowed,
     build_route_matrix,
-    calendar_action_allowed,
     capability_projection,
     decide_access,
     inbox_action_allowed,
@@ -90,9 +90,6 @@ from src.services.activity_history import (
     RemoteActivityWriteService,
 )
 from src.services.calendar import (
-    MAX_CALENDAR_DAYS_AHEAD,
-    MAX_CALENDAR_EVENTS_PER_PAGE,
-    MAX_CALENDAR_OFFSET,
     CalendarService,
     RemoteCalendarWriteError,
     RemoteCalendarWriteService,
@@ -1610,66 +1607,6 @@ def create_app(
             content=note["content"],
         )
 
-    @app.get(
-        "/calendar",
-        dependencies=[Depends(verify_api_key)],
-        response_model=list[CalendarItemResponse],
-    )
-    def list_calendar(
-        days_ahead: int = Query(default=7, ge=1, le=MAX_CALENDAR_DAYS_AHEAD),
-        limit: int = Query(default=50, ge=1, le=MAX_CALENDAR_EVENTS_PER_PAGE),
-        offset: int = Query(default=0, ge=0, le=MAX_CALENDAR_OFFSET),
-    ) -> list[CalendarItemResponse]:
-        events = CalendarService(current_store(), _settings).list_local_page(
-            days_ahead=days_ahead,
-            limit=limit,
-            offset=offset,
-        )
-        return [
-            CalendarItemResponse(
-                id=event["id"],
-                title=event["title"],
-                start_at=event["start_at"],
-                source=event.get("source") or "local",
-            )
-            for event in events
-        ]
-
-    @app.post(
-        "/calendar/actions",
-        dependencies=[Depends(verify_approval_access)],
-        response_model=CalendarActionProposalResponse,
-    )
-    def propose_calendar_action(
-        body: CalendarLocalActionRequest,
-        x_session_id: str | None = Header(default=None),
-    ) -> CalendarActionProposalResponse:
-        if not calendar_action_allowed(_settings.access_profile, body.action):
-            raise HTTPException(status_code=403, detail="access_profile_denied")
-        try:
-            session_id, result = current_remote_calendar_write_service().stage(
-                action=body.action,
-                event_id=body.event_id,
-                title=body.title,
-                start_at=body.start_at,
-                end_at=body.end_at,
-                description=body.description,
-                location=body.location,
-                session_id=x_session_id,
-            )
-        except RemoteCalendarWriteError as error:
-            raise remote_calendar_error(error) from None
-        approvals = _pending_approvals_for_http(result.pending_approvals)
-        if len(approvals) != 1:
-            raise HTTPException(
-                status_code=503,
-                detail="Remote Calendar preview chưa sẵn sàng.",
-            )
-        return CalendarActionProposalResponse(
-            session_id=session_id,
-            pending_approval=approvals[0],
-        )
-
     app.include_router(
         create_resources_router(
             current_store=current_store,
@@ -1686,6 +1623,17 @@ def create_app(
             verify_api_key=verify_api_key,
             verify_approval_access=verify_approval_access,
             remote_todo_error=remote_todo_error,
+            _pending_approvals_for_http=_pending_approvals_for_http,
+        )
+    )
+    app.include_router(
+        create_calendar_router(
+            _settings=_settings,
+            current_store=current_store,
+            current_remote_calendar_write_service=current_remote_calendar_write_service,
+            verify_api_key=verify_api_key,
+            verify_approval_access=verify_approval_access,
+            remote_calendar_error=remote_calendar_error,
             _pending_approvals_for_http=_pending_approvals_for_http,
         )
     )
