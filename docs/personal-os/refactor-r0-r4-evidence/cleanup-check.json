@@ -1,0 +1,6 @@
+{
+  "command": "lsof -nP -iTCP:8779 -iTCP:8783 -sTCP:LISTEN",
+  "exit_code": 1,
+  "owned_listener_count": 0,
+  "temporary_roots_removed": "verified by each fixture finally block"
+}

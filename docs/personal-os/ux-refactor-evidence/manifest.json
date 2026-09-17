@@ -1,0 +1,1024 @@
+{
+  "baseline_head": "487bea3c1beeee2f4a051b4349d9aa78fb884a8c",
+  "committed": false,
+  "activated": false,
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "change": "modified",
+      "before_sha256": "a669d3c8aa3382bd381e0c707cfcc7b0519b8168cc251641685fc49fc8d1b1a3",
+      "after_sha256": "eaf6a89f3a21fab47c1cc208aa7a82569bed1d241b74ee4a95a93224ac4fbb40"
+    },
+    {
+      "path": "docs/personal-os/UX_REFACTOR_REVIEW.md",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "24b4f0f8a807709bbafdacda9c2e7d2991ff1d2c6846fcca2a41da74aa550667"
+    },
+    {
+      "path": "scripts/personal_os_runtime.py",
+      "change": "modified",
+      "before_sha256": "123d01ef6bd53ac9fdcf8cb55893c2883597758041cef61e5074d72bb635ee37",
+      "after_sha256": "bacdc9ae9ef2e77a399ddee811f85a7c25c2a4f36f2c2b301c48caf7313fa203"
+    },
+    {
+      "path": "src/core/access_profile.py",
+      "change": "modified",
+      "before_sha256": "967f18a265cced26d7809630b918a82f46b0e3ee3b9d051aa786d7a02ffe803d",
+      "after_sha256": "d67defe73e6690830be5e1f6c08cc1d7e6d17a6aab8843514ed4714a6f5a03c3"
+    },
+    {
+      "path": "src/core/approval_presentation.py",
+      "change": "modified",
+      "before_sha256": "4511407b269e9c7eb48244b15e2e6377043218b56c1e1251ec4a9d5df643bf49",
+      "after_sha256": "cf8b726c1397679936e6bcb450e3adcca5f3f0dfa5bcb3052ab628552e5e2e09"
+    },
+    {
+      "path": "src/integrations/personal_os_runtime.py",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "3d8af71a9eb264ca23bc07ef99b1f1b95671ae7a9e92a80363e6a8a305898fa5"
+    },
+    {
+      "path": "src/interfaces/api.py",
+      "change": "modified",
+      "before_sha256": "12956d11ff316c72333acb1b6ac9e06cf6f8fe72dec98e6e1047588e0b2c819f",
+      "after_sha256": "68c87a54c11f7bcf76b1cadff0024f92bfd8edc1c491922d397de41b2e0c47f7"
+    },
+    {
+      "path": "src/interfaces/cli.py",
+      "change": "modified",
+      "before_sha256": "b27c63403a441cd34d52a7d023781ef79b03edfefab198248c120f96d7202895",
+      "after_sha256": "7ca0a96b4f17d8445615a8fb4489b91d45ccfa5578bfe908439a1507002f0cbb"
+    },
+    {
+      "path": "src/interfaces/context_exchange_api.py",
+      "change": "modified",
+      "before_sha256": "4bffcc91cc000693e1270aedb09e01b9596f806262f6149e9705e27df48eb9f1",
+      "after_sha256": "5d58a392caa6960d713ba332d48ad7eaf7c101bfebcfed5f37cd9b90f62bc176"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-action-center.css",
+      "change": "modified",
+      "before_sha256": "d13ea6d1ff43f949f6a444d7ce12e9bfb83331a8f7db32dccbaa20b695751940",
+      "after_sha256": "0b9c3e50d9175900c213b7be1bc95fe0a3f0133cceecc4f38fcabb0e22a487a5"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-responsive.css",
+      "change": "modified",
+      "before_sha256": "7c829fc8588f9d3c90bc21693f05b11345da8f2bc9e410f65901d09c4b8f3e4f",
+      "after_sha256": "6bcd5c58643231a475db7f7da04b2dcc0ee239d5c607de9d88efcb61d7a9b812"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-shell.css",
+      "change": "modified",
+      "before_sha256": "9411514b35187d50d05445cc5a853ddd0f1e339964938b51e6e5f502adb52694",
+      "after_sha256": "4a6e213a39e051cf2e0af34fb57a2714a4efb4cb899a85523132537252dccf52"
+    },
+    {
+      "path": "src/interfaces/static/dashboard-ux.css",
+      "change": "modified",
+      "before_sha256": "66e71376806fbbc80bbc8e084507d9c3d0a8ab8765da946bce51d5cc26fa030a",
+      "after_sha256": "e6459e2ffdb7637c100f68dcb8dfa8c19338c06abe2535c09c5bb7a3054653f1"
+    },
+    {
+      "path": "src/interfaces/static/dashboard.html",
+      "change": "modified",
+      "before_sha256": "eeb0397e04d3ed426059200fc616bcc2e0dab6ef4ebc5b744c63ec959cdc4c1b",
+      "after_sha256": "c563416290cfa4a718acd5df2b0c5c2d6ea54d5869ce9503c0d308ae789f3100"
+    },
+    {
+      "path": "src/interfaces/static/js/access-capabilities.js",
+      "change": "modified",
+      "before_sha256": "017751909722bcf781a290ba284b15f8d980e0a1d084ac9140646287becda835",
+      "after_sha256": "791e9c842e948b368dd9f935f88883a69cd3135dd83a05595ad0719de41a0d3f"
+    },
+    {
+      "path": "src/interfaces/static/js/activity-history.js",
+      "change": "modified",
+      "before_sha256": "14cb3204afbb2ff3e38269def0ddb64b99488b8593322c55a3db9f053bc42617",
+      "after_sha256": "720230cc9d67e68ad263a7d2056ec433125495735c81c857895173c0367ec2a6"
+    },
+    {
+      "path": "src/interfaces/static/js/api-error.js",
+      "change": "modified",
+      "before_sha256": "310390b977c2e592c37b74090f6c2132e20cf1cd33a021c4900d3a461e94fb86",
+      "after_sha256": "1d90464a3322c544924701b90ae2c696e13decbc670f30f8119e44e7c611459b"
+    },
+    {
+      "path": "src/interfaces/static/js/api.js",
+      "change": "modified",
+      "before_sha256": "260b543ec7732a13067e9b5812910ae443c5ceb33738f0dbe16d556c755fe6de",
+      "after_sha256": "303a0160041b9cbab04008c9e7563f4adde4979533a29613cb528a9d2a065f54"
+    },
+    {
+      "path": "src/interfaces/static/js/app.js",
+      "change": "modified",
+      "before_sha256": "40ee4176f23958731311a0ed8f351eecca2fa4dbd30303e794ab509d41f80466",
+      "after_sha256": "f83b390270a48b9c38ce6e341c93e447ece84c1b284e2ebf37b68cd7774cb786"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-controller.js",
+      "change": "modified",
+      "before_sha256": "a8472199d5182dbb9419c6085afce4ae64444115dc4c7ad1dbb96e0831a8628c",
+      "after_sha256": "55caeee68b1f9b497396b23e4cd2106b280b31e65ba6761836150b76f52358c8"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-runtime.js",
+      "change": "modified",
+      "before_sha256": "282811aca24b4c46bf5ed8716b8b80aedc607c693d1c896d59b1f421ac2960ec",
+      "after_sha256": "09c5ecaf43c757b6f5b31d86ed923d87eca9a8d239d7f761bc671c7cbb3c8d59"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-view.js",
+      "change": "modified",
+      "before_sha256": "77e306e406198989f0fa6fd32e11f97b239d52aebf1d417d00e647e1c5513587",
+      "after_sha256": "0ae8977f181d689f864f48469521bd15ea5205770853c693775eec1de1f01171"
+    },
+    {
+      "path": "src/interfaces/static/js/ask-my-knowledge.js",
+      "change": "modified",
+      "before_sha256": "57911f9126aec47a68de3484ec5c67f4810b696da9aefcaee12db9248728ee8f",
+      "after_sha256": "c2c352838377760b94f6a4ddad288931313779348150a59497aadecb5de725ef"
+    },
+    {
+      "path": "src/interfaces/static/js/auth.js",
+      "change": "modified",
+      "before_sha256": "fad87d31d1e9e071db16372ced7fce2ea1f544f75f1cdcf279203983dd47fd11",
+      "after_sha256": "38b58d6f675e55642598751fec46285ec34f89fb45a79192bae12cda63b8a77c"
+    },
+    {
+      "path": "src/interfaces/static/js/cloud-handoff-view.js",
+      "change": "modified",
+      "before_sha256": "75693ea595aff3837d52fac490b3dcda4560a6520aab7af6bcd163dff2e7ecab",
+      "after_sha256": "b3f59e586530c1c85beb8ab89880a0b18c7944025033099b574c2294f572d83b"
+    },
+    {
+      "path": "src/interfaces/static/js/features/resources/index.js",
+      "change": "modified",
+      "before_sha256": "6aaa7ddb82e712999a5e1f39d39cf434e001246866a32e14e4b36dc48571a5cd",
+      "after_sha256": "24471d03dd83909273243d5cffaea5c087a1f0661af82624f9952ef05ddd3d00"
+    },
+    {
+      "path": "src/interfaces/static/js/features/tasks/index.js",
+      "change": "modified",
+      "before_sha256": "196ab327367c592ec7b84a9aa5409fa842cc31a34668ad1e6ce764d8c55a7c10",
+      "after_sha256": "2bb6313dacc5647a0cf12cd4890e07924e30d31a16267c4a6d152a63b5fc2b1d"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/actions.js",
+      "change": "modified",
+      "before_sha256": "a83f0b931f71e7e7c5496cd2064db137b434e1762b2e84425f3442debb2f68cc",
+      "after_sha256": "22aa7f1cd16b2c5841a44a0653dff438e75835616b9af053427a5a0964f1c712"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/requests.js",
+      "change": "modified",
+      "before_sha256": "746dc8ed8c59c8cfd7375bddfa078023af285e3958042e4b5ccf947b5d72cb4d",
+      "after_sha256": "412e20d11436a46f5bcbbdf3e6601cd58446e290582ceb7f355d729976cf0d74"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/view.js",
+      "change": "modified",
+      "before_sha256": "b35daccc6389801990f581f32a19e51cf548383664a71b68ba4c0bf190dcf157",
+      "after_sha256": "ff4d2652bf7c64fd8ac3d41b0a5710224883a3c2a805eac314f16d7eb8e92854"
+    },
+    {
+      "path": "src/interfaces/static/js/inbox.js",
+      "change": "modified",
+      "before_sha256": "2b9696d91e588309dd572fd02480552ebac044dac42fbd9d0427ed50999ce64c",
+      "after_sha256": "d8c5c3e5af94fa61ce56462449760c40558aff5f1baf14e062eaf41663b06ae5"
+    },
+    {
+      "path": "src/interfaces/static/js/panel-view.js",
+      "change": "modified",
+      "before_sha256": "0429b3d04972e7f386bcbc0b49489c4805ec5d40f8241c430e3541b825f39d09",
+      "after_sha256": "6f38b902cc13e0f489f2b775d70302f2c4c845b2e88ab6a9949100394f76d64a"
+    },
+    {
+      "path": "src/interfaces/static/js/panels.js",
+      "change": "modified",
+      "before_sha256": "345e55ccd3826cb84968b7072a16fd6bf0d3c7f00f1a6811bf0f361ca1bbbe59",
+      "after_sha256": "a1f2113bef108eaa01214ef6e8bbc438c222939b9b69f51d30688571975bd9d1"
+    },
+    {
+      "path": "src/interfaces/static/js/personal-os.js",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "196499dbf7166862fc31404f0c1a7cf3e5825054acc5cf392d02cb2497be2ff4"
+    },
+    {
+      "path": "src/interfaces/static/js/projects.js",
+      "change": "modified",
+      "before_sha256": "0e2ecf2507d436a71863cb4ac5338fa63d22634edfbb1b35d24a73ea5fdf2f78",
+      "after_sha256": "2547081754696abb84acf2a34b590e8011a867be936c5ffd709d826202b731f5"
+    },
+    {
+      "path": "src/interfaces/static/js/specialist-workspace.js",
+      "change": "modified",
+      "before_sha256": "b346eb58ef3e810eb79f8ad26e78ee8394383755b439b3342ed3312f4ef66e52",
+      "after_sha256": "6ca65029aed2bb439deba6d2d1113567084bc00936fa02d3bbf09c3d42145044"
+    },
+    {
+      "path": "src/interfaces/static/js/todos.js",
+      "change": "modified",
+      "before_sha256": "20479f689f9a032701b93f7dccabc5aecf5649083364e7b6592f669673b17957",
+      "after_sha256": "b9bbd2959d63658b4988891bc9775f4a6c3dad11a6259707ad69c443b16cac92"
+    },
+    {
+      "path": "src/memory/repositories/n8n_metadata.py",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "111919e3bdb6d4ba8a93a2a2e0e9ae0f68cebbccd8d938431b1c5eaff34f263b"
+    },
+    {
+      "path": "src/services/calendar.py",
+      "change": "modified",
+      "before_sha256": "bdd13ea57f3e9be4654ca1914e05ac1a681c8f66339986d7e1c83956c6c30cf2",
+      "after_sha256": "c811a692106621f4545518115973b891c1a7828f3619161905f96de63c616c00"
+    },
+    {
+      "path": "src/services/context_exchange.py",
+      "change": "modified",
+      "before_sha256": "3782562336ad9956e79608330bf8e149472aab8b0ab8920c9fb388fb31988276",
+      "after_sha256": "06b6f490322811e70307550a2693c7002c80883c4fd5fbcc564f120b4c474608"
+    },
+    {
+      "path": "src/services/personal_os.py",
+      "change": "modified",
+      "before_sha256": "c4e75a6188a91f8127878aa5ccc5538090b4b80174d5d2252d4a21b65a6c471d",
+      "after_sha256": "1e666f233846c6eba073c9e13ffdef6c06b79172e7262e50cfe16886e1287eb6"
+    },
+    {
+      "path": "src/services/remote_knowledge_storage.py",
+      "change": "modified",
+      "before_sha256": "8aa482976cd3b4602eef39bdfe282a1b914c2b454cff4c3ab606430b587b48df",
+      "after_sha256": "6383a3d72b9f173506b176b4b158b94f8b884468fb999c3780e58fd986aa5fca"
+    },
+    {
+      "path": "src/services/remote_todo_write.py",
+      "change": "modified",
+      "before_sha256": "8c52dd76a1674f6398218eeab905eeca2e3e3dd1c7aeca9a86d69a96f4af164b",
+      "after_sha256": "054fa2cf82d8c28360a01864dba24e10b99ff3901b9d459b9044a5e3ee218c41"
+    },
+    {
+      "path": "tests/fixtures/personal-os-ux-visual.cjs",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "17712e97f334bfc5550b1ed333730a4e3670edf2890f1dc20df2859d45660008"
+    },
+    {
+      "path": "tests/js/access-capabilities.test.mjs",
+      "change": "modified",
+      "before_sha256": "308d7c4b83d618f8d380dd80319147d2f73c010e458639b39f0a1c3629443a42",
+      "after_sha256": "448666c48d48cb268957715303f1cd1b48604af710c91c4d16a59f318468146c"
+    },
+    {
+      "path": "tests/js/activity-history-controller.test.mjs",
+      "change": "modified",
+      "before_sha256": "b6c5474335308f50d38a416eebba346ab269bbd873e16a4a41c6e595a714513d",
+      "after_sha256": "e1c283d0e63e3fc563a18cd9dc6fa72f56f53d07dca91df0eddd41f8a8cebe72"
+    },
+    {
+      "path": "tests/js/approval-runtime.test.mjs",
+      "change": "modified",
+      "before_sha256": "09a271338b90e63ec334e7c176f3c0d5bbd1627995873155cafe016ad70e17fe",
+      "after_sha256": "012ecbdf731392e175c1f414c056a0fbebc39dc7d6b79aaabbdf68efe46c388b"
+    },
+    {
+      "path": "tests/js/ask-my-knowledge-controller.test.mjs",
+      "change": "modified",
+      "before_sha256": "4b975ef7f854961b445567a930e7640549592683287866ef7c2793a4ef9c9d4d",
+      "after_sha256": "51e409562acd98281fd23a599a44034eda524811d51fc79fa8d7e3a411f816a7"
+    },
+    {
+      "path": "tests/js/auth-settings-boundary.test.mjs",
+      "change": "modified",
+      "before_sha256": "c94f5a13ec04de38d5b3012f7564cf88bbad471e5346379aca23401732786217",
+      "after_sha256": "d7caa21ec60d89abeaeef51d51f600647a167310a96bd6fc5066e7e513e91274"
+    },
+    {
+      "path": "tests/js/cloud-handoff-view.test.mjs",
+      "change": "modified",
+      "before_sha256": "6f0e69bca62da136b74b02c29c347c1f723cfcd98507fdc7ffdf497a9c21e093",
+      "after_sha256": "3ab0cfe43dc0996d172579c1cbf34952018ead74a3cc96c6bf6bbf4f429e783a"
+    },
+    {
+      "path": "tests/js/frontend-contract.test.mjs",
+      "change": "modified",
+      "before_sha256": "a9fb64be480ac96821268ce7df8ba2bb62d4f01aa186aa51312e3a6bd2e4f8d8",
+      "after_sha256": "cdeb9f622f3de6c8e9aba5f1cd173c24d2d184957aaf3db77ec67d63d7246aba"
+    },
+    {
+      "path": "tests/js/frontend-structure.test.mjs",
+      "change": "modified",
+      "before_sha256": "727326fa534067614aaefd565bd2dc95eacf749f8673972807531b59accd91d5",
+      "after_sha256": "17dbc881f4b30da13238050b26ed00d583393bb43d639fda7a26bdeba83db72a"
+    },
+    {
+      "path": "tests/js/frontend-style-contract.test.mjs",
+      "change": "modified",
+      "before_sha256": "3106f9c50c335b486a27b9a0f6ceeb550359f4a58e859a40b26917f8b3c4fff7",
+      "after_sha256": "eb8adba73a78660199c25e7e3ae673d76675b2f1e0f8d89bd60e3865f105dcf1"
+    },
+    {
+      "path": "tests/js/frontend-theme-contract.test.mjs",
+      "change": "modified",
+      "before_sha256": "cc0202d5f914bfe2e7a1b3209f941deddf431efed5660443faa595af2c9d8881",
+      "after_sha256": "644eb963f9012ab88bb70ee1c7aa9d6433502639002393f8d0d8b6515475764f"
+    },
+    {
+      "path": "tests/js/inbox-controller.test.mjs",
+      "change": "modified",
+      "before_sha256": "79956ab7dbdbdece5a2b6699361427e11991c4574b8161aa12f224e86ffb7f30",
+      "after_sha256": "97b5bce89a30f28a5c9af8076b576e860f915e616776027a9c7d935605325f19"
+    },
+    {
+      "path": "tests/js/local-resource-features.test.mjs",
+      "change": "modified",
+      "before_sha256": "0b91ee4b7fcf0c95c161c671530569c6a0f4a6f47747977cfdd9174c0206f53b",
+      "after_sha256": "ad6f529c3c20e057ba1723305b6c0c56ec405539b6d4f380739bbc7a1a982f1e"
+    },
+    {
+      "path": "tests/js/panel-view.test.mjs",
+      "change": "modified",
+      "before_sha256": "558e28f4f1a030f1ee4cd9db59a1d8804e211e18b576f88f4545d92f71d4a7ad",
+      "after_sha256": "98dc429d752b5400dcf6dc1ed7d38ce68b75677d9afd919cdd226e8891fc5614"
+    },
+    {
+      "path": "tests/js/panels-controller.test.mjs",
+      "change": "modified",
+      "before_sha256": "e3147e5ce9e2cbe708b50cb8ba509775206e963711f8a3f3a0cf80f83f631dc7",
+      "after_sha256": "1a461c93960e59116ad55889f1ce0bb5a86e07937029ad994e06d4470ad81ce4"
+    },
+    {
+      "path": "tests/js/personal-os.test.mjs",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "fbb0d0e49939847fa22e2dc1fc95f04dfa67d33d817adce9d0d66ff2e8694fad"
+    },
+    {
+      "path": "tests/js/projects-controller.test.mjs",
+      "change": "modified",
+      "before_sha256": "adad2bf10f5b21f76f0f0908e231d9c0f161219b824d74ae85f0eb7f32d5730c",
+      "after_sha256": "a5af6eb6f90cf65641f02afced9a971134626ccb455322198b5bebd0dad75294"
+    },
+    {
+      "path": "tests/js/specialist-workspace.test.mjs",
+      "change": "modified",
+      "before_sha256": "7ee59e0aadedc6d241e5d13c07c789d70913784094fd626e082115908e40cf01",
+      "after_sha256": "923f094f042515e9dfa7ff66f6f5fed631db882bdd7fe467aec0281e2db8d98e"
+    },
+    {
+      "path": "tests/js/tasks-controller.test.mjs",
+      "change": "modified",
+      "before_sha256": "08d367468663b6b5db731f9154a7604b381b1b0865653cc6d2d49884f1e70c01",
+      "after_sha256": "234f498d43fdc7c008bc3fdb97f7faaac6d965364732546c7bb0886df694478d"
+    },
+    {
+      "path": "tests/js/today-cockpit-actions.test.mjs",
+      "change": "modified",
+      "before_sha256": "6824e7c366b7ab0d2c1dfda626d4a3eccdf05253833bbf00e51c32cd60c75fd0",
+      "after_sha256": "82525a6fdfb39bba8a5859bd850af40e2663b7dfef53c977eed4cec9348d2f71"
+    },
+    {
+      "path": "tests/js/today-cockpit-requests.test.mjs",
+      "change": "modified",
+      "before_sha256": "8f6393b39b8b88481529f5d2bb2df0360690efe7eb1d29d71a09b9f6263d918a",
+      "after_sha256": "0e89e7e60dd50668d3066790f41858af32ca10198048e3f258d68ebbd558367b"
+    },
+    {
+      "path": "tests/js/ux-copy-contract.test.mjs",
+      "change": "modified",
+      "before_sha256": "39c7f9502bac2e2d1e8789e6d84ebff356b2edb04401666c43f84435ed9beb1d",
+      "after_sha256": "4d70380f3a439a272b5ec37d4b5cf45170ce37fdf4341389d1bc2683f22f2a40"
+    },
+    {
+      "path": "tests/test_access_profile.py",
+      "change": "modified",
+      "before_sha256": "71509a5b6227f93f23fe781cf382c3a6856d80ce5f23bd5886c98dc357389207",
+      "after_sha256": "0ab01f0a6d77254b6b585d7a9cec2385367f2e71892e2e0fe05b3da91f4d1803"
+    },
+    {
+      "path": "tests/test_api.py",
+      "change": "modified",
+      "before_sha256": "2a7f7708770b87938f8237971bd757b88ccfdf864e3c050f3c51e60ee0c173fe",
+      "after_sha256": "68396eba485ee31c3174c4e09ae35eeb1989090c7320ed7c13826e7b6ba68795"
+    },
+    {
+      "path": "tests/test_approval_presentation.py",
+      "change": "modified",
+      "before_sha256": "78cb78e1845b37b2cc9254fe30af21fe012c39e005c78055624dd983ad27cf67",
+      "after_sha256": "d217a5bc3daeaa8a8f4a745e3d1bf1d579e21b9b1fce67de15ceed2ebb3a19c8"
+    },
+    {
+      "path": "tests/test_personal_os.py",
+      "change": "modified",
+      "before_sha256": "c3490c1616c79bcd38533f41d5e4aef36a0ac042f9a80907bb1229805e4f57c2",
+      "after_sha256": "7fcaf23872bea6e296ad636b2b3e34009618bcf6dc63185106262fb8e0ec6dfd"
+    },
+    {
+      "path": "tests/test_personal_os_handover.py",
+      "change": "modified",
+      "before_sha256": "fef1078f2944bb1a4e21b99db07898ddecd37b035e3694dea5602a14454a23b6",
+      "after_sha256": "429003f6df39c0a3ee06db06f537a3c783aa30fcfdb81b43b77a944d3193506f"
+    },
+    {
+      "path": "tests/test_personal_os_runtime.py",
+      "change": "modified",
+      "before_sha256": "7ef20b774db243d6269213d3b531b29568e651ea52876c680afb8334835d0eb7",
+      "after_sha256": "d1c2bec057ec87b1d4cf1f9904f7a88728b7abd97be018b7a307c5ce355e6f65"
+    },
+    {
+      "path": "tests/test_phase17_calendar_write.py",
+      "change": "modified",
+      "before_sha256": "ac9c64e8314f25d2028055f6320d8f758a9f80c99cd3b619569d3a462efe0bb5",
+      "after_sha256": "d4f3fa760a8b92d2432fc8f9eed5a4eb7f64664e8a0ea411f774ee19317dd941"
+    },
+    {
+      "path": "tests/visual_final_qualification_app.py",
+      "change": "modified",
+      "before_sha256": "8415086515fec514771650fa3381544be70c3e4156e700cc48a6397e05e53e49",
+      "after_sha256": "a47b602785e931e70802584dac93e179f7e065d4b2f0d04484d3d369e2ce302f"
+    },
+    {
+      "path": "tests/visual_guided_empty_app.py",
+      "change": "modified",
+      "before_sha256": "00f226927dbab32b8858c9b4b749d30d5d86ec3d8c90154f58bc1ccfbddc035f",
+      "after_sha256": "16ff1c52f4fec42c7efdb9d1a155d4c9eedae6b1f81c64c6ee840937ebed2357"
+    },
+    {
+      "path": "tests/visual_personal_os_ux_app.py",
+      "change": "new",
+      "before_sha256": null,
+      "after_sha256": "d5d26fe24f93572b42e83256b473a3cae0a01116bf8f5012a0e6e4608725b951"
+    },
+    {
+      "path": "tests/visual_phase25_local_ai_app.py",
+      "change": "modified",
+      "before_sha256": "1b7557954566f8b65a88e979d6137194ef4e485e15cdabb88dbf8d199d6abb48",
+      "after_sha256": "18d6eeff02c483780fa805a3185d1e385dd7a3816927b67ff47c7f27c8a2dd00"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/attempt-1.json",
+      "sha256": "1598c6517f2db182bd94c67ab5562d28cc7fd8ad129118f887346053933007b4"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/attempt-2.json",
+      "sha256": "e573623981aea7340dcd680a82ffa4484e437ea1831977b2d8d6d72f1711414c"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/attempt-3.json",
+      "sha256": "f8b07a9052b6977f4f174877af3aec509a9141af9e300adccf56cb55a36986db"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/attempt-4.json",
+      "sha256": "0acd84e2a08540601bbed37b5feac22d99b57faf1813dda5578340b02a7fc5b1"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/attempt-5.json",
+      "sha256": "95b4e918d917ca815eb3a5c0caf1309905e4bc13ac77a8e496d11cc7ce1c318d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/attempt-6.json",
+      "sha256": "a2cfc1bfe207df42d5388c6634164c772c68799b5cabb8203df606c93c5c83f5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/business-result.json",
+      "sha256": "a646818ec7cceda98fadb1708cd63d64b0e8082d73d90be1a1d4c5ddc95ebe82"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/calendar-delete-mobile.png",
+      "sha256": "a5c652759d22845212558d4d48bb3e2fc521e0094a3030272460a268f73c435d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/calendar-deleted-mobile.png",
+      "sha256": "e902a47faba70dc5ddf75a0bd695ec3f640e09cb37470e2456e806f3d6251b46"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/calendar-form-desktop.png",
+      "sha256": "c371ded1e6088d28de3f182e35ed036b56d1f5bca28032378f69d99c7b9275ac"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-applied.png",
+      "sha256": "ae6c0c51f0164f3182afea0a1f26c2eca38dc86c90c781d76e31671635420780"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-auth_required.png",
+      "sha256": "17885ba96c51ed067d85dbcec35835b82055909fa03e7e675a255cd089837abf"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-calendar-form.png",
+      "sha256": "87e2834a876c8ac023d11782ae1a194f7aaa08f5695c108f069473c8782abcfb"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-conflict.png",
+      "sha256": "e5e11eb688a7eb78ee4d56097fe08186650d6e2a126f6f95b7fdebcbee6851fb"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-delete.png",
+      "sha256": "207a5b9bc6510ddd42d876c52b50b1968b670187cf3eb78da244ee0e3d49e995"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-empty.png",
+      "sha256": "609153ea907ccf87f1f5008a2feee0414ecad69da19dc072763934e53165997d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-expired.png",
+      "sha256": "8668a667911dd0b42f18fe0114f281df3ac839ff665c788aaf9e645ef2c26a7d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-needs_review.png",
+      "sha256": "468fa99f4070190f9aa7611287f60bce0181b32473cb08160a299b5153db2f99"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-offline.png",
+      "sha256": "d7432f4c66b2a52c4ab9b915ba37092374c02f457bfc40ce6bfc584c08e86c6d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-pending.png",
+      "sha256": "e8e58bb84bd7bfbe77171fe2f1cffd5639b5a2dbfd630680953ff22e3d62fa7b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-today.png",
+      "sha256": "12c9d7ed564014e765a5fcf1401b244177c43601fa32f0cdfb87896c7c272bb2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-todos-form.png",
+      "sha256": "c96d231fa352c06bae1a141110fb1a0d47575693e6c68cdcd65585c3fc8ca239"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-applied.png",
+      "sha256": "380c0dcd467e8cf711d9352c688c76e7e2491a8c124d9e76832417805f58cfd4"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-auth_required.png",
+      "sha256": "e34c18e483861eca532d89ca990f75726c00158d202d742dec26fb7463c1ad6b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-calendar-form.png",
+      "sha256": "1df267f3cf0e5ea621dc365aaeafe76a4a9a376c96c31c8503970ba7b6e796dd"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-conflict.png",
+      "sha256": "68907e1de8bda932ee3c3498943ca3ff188c89f0621b4b510e37ce43b5880d1a"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-delete.png",
+      "sha256": "949bf30e225d4504f69a539fefa4a5604f4d39cdf97c184e0dbe77092091bdf8"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-empty.png",
+      "sha256": "5c7c94bbb8cfc62e79322d76d102a9e53a3855ef7e56737fb7314465709390e2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-expired.png",
+      "sha256": "4a8f3736b6d4e9f8e6119952a7fc1c970290a2b0bca1a35ebd2996f2b9d2b667"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-needs_review.png",
+      "sha256": "6d3c9d8251ce0934341f5726bd4fdd01f7580f1736630645181ce2067a162752"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-offline.png",
+      "sha256": "dad1b095738012aba6868ca0af494a4f048139ebebce54e62b68fa7ea3f68662"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-pending.png",
+      "sha256": "0e6953bcef6c3d37e5bc4afd8090191e5f6cc946d2716fe6e300fc4150569c69"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-today.png",
+      "sha256": "e509f09b657bd0610be12c4e0c564431253c30c49585fe22e9423e2ac51e1519"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-todos-form.png",
+      "sha256": "1f0c559d5456eb0be3ea71802abe6d3e548d9d75e7f3e6fe766b34751a199da6"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-applied.png",
+      "sha256": "8f0ccf03e399969aa423aaf4b121eb805cd99314c6c2f66fd4958fad70fe49dd"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-auth_required.png",
+      "sha256": "c1654d739e4f7f07e39dcabe038ba101d7587164413309a8fff55fcb8cdb5fd7"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-calendar-form.png",
+      "sha256": "39c7f3291add2fbc0a7f37941d914d4098e1e5eaefa1b105ad8dbf1e906418fc"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-conflict.png",
+      "sha256": "bcfc313892173bbdb07e0ddde02c1e75c126f673df1fb754dfa8183d518493f3"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-delete.png",
+      "sha256": "01c0b3b2cf0460bdc90671698a5087a6cfee00785f68288fa2803a22dd8c160f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-empty.png",
+      "sha256": "dc1b0555ccb3f11ad1d6ee3578f75f21a1910eb4f4b6447f9810bf1c80308ab3"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-expired.png",
+      "sha256": "c89f913a12c7dcfbe98219927d49fb7c48282f160dd48e0c0aeaecdb9fdc9aa3"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-needs_review.png",
+      "sha256": "a2b7500d4d58ac78670d4636b597982e49407798115f6eda4cb15665939974c6"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-offline.png",
+      "sha256": "96737326523f06b01a9434a3ff39dab2f9ce16840f89e6b0d9101c4afdb86db0"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-pending.png",
+      "sha256": "2dd32bba80d631b8f332c81ac1c11760118b01e28fffdc3c85873e8528783ae3"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-today.png",
+      "sha256": "ec2edc718becb9fbf98868d2cdacf20a7dc0cc32659a13cff663cef061f4bcb2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-todos-form.png",
+      "sha256": "be6c5edfe00c59bc801dd94ccabe74eec5230e9f5db091e7bf7696d825b1c66f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-applied.png",
+      "sha256": "78eca21d6105758087e4cce57d267fb83cb79786ba3417c3dcc511297df54394"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-auth_required.png",
+      "sha256": "2d4e4022f56e6fcb636c2b2e368b4b0b63da6151b8de773f530c4798b14ef374"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-calendar-form.png",
+      "sha256": "9151de8062e6d5f75ab578a8734fbc2933404a25d6b25f6ce44930e6254c3138"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-conflict.png",
+      "sha256": "7320f4c74be7e10a37be5cfb34d24e50d70d72140ffebad76be7f99b367411e1"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-delete.png",
+      "sha256": "5755252c1f08fdffe42453b0d6672c011948163e0a21b3616cfcf4d95dc5b961"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-empty.png",
+      "sha256": "86a3d4d081c639eb7df5b0d72526692d88e1db248b49e21709ac70a84ceecbcc"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-expired.png",
+      "sha256": "5c403217b4dd4be3089b3c432887ef113279ee7baee941c23593311c19b2d349"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-needs_review.png",
+      "sha256": "efe6d2d79cb4075b2a40c4db94a22e40b8e90417e8ee1ab164e138bae8c4ca84"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-offline.png",
+      "sha256": "f19b9a1a186eaba7e85fa1daa56b62e07a6f8cdce8fa6666b09fcfb52fe097f4"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-pending.png",
+      "sha256": "0ea414ebff2d16d658e2838e0bb11eafa4d2fe500b72b3c3e207ff8e152de412"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-today.png",
+      "sha256": "e11896cc6a7381723d3efacaec6174d2f166393107b086c00d61e25c87e0eb08"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-todos-form.png",
+      "sha256": "10133fa52808c7373ff55bcb847e472762ccdff15ee06a31f4fcd49c6b59453c"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-applied.png",
+      "sha256": "5807b4855f8a838700ec363b4c07c98d5ffc04f11bff25098fce0a457e63093e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-auth_required.png",
+      "sha256": "b59ccb02cd59b6c90329f187bfb9fb0b6a33b0536cef985da0583f2b34952f30"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-calendar-form.png",
+      "sha256": "4c7743b773a42422746f3efd72134814b315f66ce8a29f8eb5cff0519ba3af92"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-conflict.png",
+      "sha256": "fb1de1997b0b9ecb176e0371fcdd8f1f5389ce4fdfdba55eed3d6d02a51b2336"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-delete.png",
+      "sha256": "baf845ff4b009c29fd625e3df05b23e583242a202fca4161ec2cd787818095dd"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-empty.png",
+      "sha256": "aed35e58f834413905dfa03d5d0131ae29b4d3fb1fb24ed1f000966b7908d21b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-expired.png",
+      "sha256": "9ca81699854bc820be64678b60918eab0262fb20a4d5a6b8616d5455b926c3b5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-needs_review.png",
+      "sha256": "fd0e237128232afb196c1f77dd62d43f57625dda876c2f921569ea77651ddf1b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-offline.png",
+      "sha256": "68c2013fa1e5af359694ca583b90434cdc356973005ac74a7742652a5c1a3fb1"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-pending.png",
+      "sha256": "0c041ff49622a4bb7373a96d414d5ea5c4caa57ff057e6bdfe2a4c4db9882bc5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-today.png",
+      "sha256": "60e22d464c53c2a158f2cff836d3dde94048e6923448a1f567ac4e2c499519e7"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-todos-form.png",
+      "sha256": "40eaee38c34e1e2d1c6cbefe82f9a7dc35f8ac4950a068c92fe84c3265ffc83c"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-applied.png",
+      "sha256": "ddb116cbb557b2bcc2ff67117e48968923a4897416444de6e6661e684f05790b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-auth_required.png",
+      "sha256": "d6dd36cc13f174d52d712d136e1fc1a32a89ae48a3ae38f0e0279ddb5a486d45"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-calendar-form.png",
+      "sha256": "65d2b35759fe304f208dd77a65a8d4f6037b9ae45462afe0fcba81a4cfc64aae"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-conflict.png",
+      "sha256": "46df6948c4162bce64b149c5c1b887040023bed383849a668fc27648ae5a93bf"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-delete.png",
+      "sha256": "9395e2db6a482bbd43f02e08db1acf0ee77ff56347067f8b2fb577a7bc151f64"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-empty.png",
+      "sha256": "94f2b5aa59fa4296d5aed8ab67716c88e6d5441df877d5352d09f8a77e7f69ad"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-expired.png",
+      "sha256": "88dc71a9d48d24fafbc04ee4b10e5b3461f6cfd858ed04d28827a1116e39e0be"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-needs_review.png",
+      "sha256": "69dfddabd2750f8e52eafba858265c4403a98ff7b5d8cbe4b639feff4bf66d15"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-offline.png",
+      "sha256": "0153c699ed5a876dcca116ff3f96f7c046157520c42e18b549a99de0f388d20e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-pending.png",
+      "sha256": "849b77a30299ee498d5a6f5338848ca4781a3e603d36a4d58abb6e2839238e79"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-today.png",
+      "sha256": "305a6bbee77d0b6e4da8844c8e5ea9aab5d42c950372bcd6b1a95c2fe256f54b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-todos-form.png",
+      "sha256": "94b96f3f7824cd322d7d7cf2227e39a3bca08c4f677c33723795afadc23de52f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/contrast-before.json",
+      "sha256": "4a7db0ff2755edb6eb44ce33a0d06ea99f2a3e265065395cb25650383df2ec9f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-applied.png",
+      "sha256": "7d290e8db72982edf98e7c4334efdeed60a29320b44c9c829ab780f5d924bb68"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-auth_required.png",
+      "sha256": "a427e4094c02b8e9beb9b9bbead2e9907935e9de7b84da93575f919ee80f48f2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-calendar-form.png",
+      "sha256": "a0b2f3dfe319ac17a621d1363c8d98583bb23a136aba451104da570fd6776f6d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-conflict.png",
+      "sha256": "d776c904d0fc4e4485ac53dc45fc6fe3c0cc7cd4bdfd51da1d4214b90e8b08b4"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-delete.png",
+      "sha256": "79901de119477f9f93e27e99641ed84a533998e89fcbeef8a52879d58a32524f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-empty.png",
+      "sha256": "ac5657684ab238e2afb72aaaf53a959435b18f71a91e5ca4829df9cb6f5f63f5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-expired.png",
+      "sha256": "6869d23b70beb9b9493bb1f82b3af798187505485c6cb852604fe2c0c886ad4f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-needs_review.png",
+      "sha256": "3084d457aed9985aedc2a0e982284bfb458851c13ac9bec5f51276bf62c61023"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-offline.png",
+      "sha256": "98df7d4c7eac96c72fc2d8f8d74a72bb1bb115874f1fdbfbab4aa1d201cdad39"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-pending.png",
+      "sha256": "85bc5429040635756895c7b3f7652009792ba97613d7bcf59205a2a2c7914fbf"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-today.png",
+      "sha256": "152fbab0c04128c7362defd0eb99bccedae54aeafe2e9781fd061b840f21e633"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-todos-form.png",
+      "sha256": "680f7e1a55314da9169ce924b36d22e1f31d04c55de2dc1f3ec1357c78a0e063"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-applied.png",
+      "sha256": "795b374295ad07c43e95d655bb9c4d166c69b5fefb99de0f5a25f284f8967323"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-auth_required.png",
+      "sha256": "90b42a6369e3ac0bc3f69258202770b2bc06583986fbc4dac59799a40d99d602"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-calendar-form.png",
+      "sha256": "41ac66af0ee3feb9b0624e71174261ae461fd4756b282d3720d26462f9dbc3d5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-conflict.png",
+      "sha256": "da59e11bfda51e3b0c217330cb6979d7e2fbf43a12ab0d077a92f276f45f4b86"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-delete.png",
+      "sha256": "9c353c84775f5638e600de2fe8c9c7c05d1db2ae7131fb0e99aee23d03500a0d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-empty.png",
+      "sha256": "6d56d2caac5c7eeea2047d9b2e769e67bc67021469bd5bb7c57221de8da4b4c2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-expired.png",
+      "sha256": "48f5b29e35b2a138a0c18950de377e8f41ac7a8fee09c1401dc8cf7e57b8a22f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-needs_review.png",
+      "sha256": "23da60978d5ce19f1a12608d488270b872a211d67d59471649c1d36e47c7e775"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-offline.png",
+      "sha256": "2ed2e532fe7393d1fbc99aee9a35466b8a80f4a1d4b368dc7bb8c3880789a1f9"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-pending.png",
+      "sha256": "1f35462150125ef5eaf15af4ecb9b67a9185b7c3024d9a9799917efa0f4e0d38"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-today.png",
+      "sha256": "7a82483f703c3793de6ccc84b1d440bfb0a85df6f7219b50e9e8577a003c6992"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-todos-form.png",
+      "sha256": "ef3877036f5c061bfb250e55ffde9a53ec2af4baba994b9bde8a38b594c2f14e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-applied.png",
+      "sha256": "c74ef0fe7d8d659241ffdf0ffe053b3f2770bc3fdcb25d764c44e41776504222"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-auth_required.png",
+      "sha256": "765b70f00665bb55e4cbc775f3549b1d8dc505065c0cc6bd0760926a975c3363"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-calendar-form.png",
+      "sha256": "f7fdd2dda079c415681093484f4bae6f44f84d81e0f72491bd7168f4871fe3c7"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-conflict.png",
+      "sha256": "31d0fe741f716dbe3876282ca537359bda4f40c0ac135593b786a409741f5c10"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-delete.png",
+      "sha256": "37a533857cea8789a500fa1d87bb699d34e60bb9146cc797798b4838eacfca39"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-empty.png",
+      "sha256": "71659d2300f9605844ce5d9b1df1d4fc673b11562abbfaff09e80b4f30280187"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-expired.png",
+      "sha256": "cf94ce9d52668ec3648542066353254c3df05f3bfb4c41655d1e1e8a7a24308d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-needs_review.png",
+      "sha256": "238a18279ef215d53babbb556a833d805c848979c1ade3bfd9daf8b770e5d685"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-offline.png",
+      "sha256": "5db4009801fdec8306f808285c9d444eee39065f10f44958a0fd9cf978c8527f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-pending.png",
+      "sha256": "5fc94f77ae2c6309f796a7343022f36bf82b9b020c840fa81528f361f55981f0"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-today.png",
+      "sha256": "7089c70932fa748d8381ab84f7d715487fa76ccbe624e0be265cd6cd58c95e0d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-todos-form.png",
+      "sha256": "0fa91698ddf6389c482dd88233d778b11262b0a6c85e53cb12f068edab1cc89f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/layout-before-destructive-color.json",
+      "sha256": "f8d7860e2912ffc2fd68eb0bcc4e4de1339a799e77599fa932a6a5f5815e2679"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/local-applied-mobile.png",
+      "sha256": "8fc0e525180419b54f95eb38429e12470e09c706245ae90401461f94dc88aa29"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/local-pending-desktop.png",
+      "sha256": "38783e1b103c8637a4844751095f631789995dc1967fbdedaacecf929c47f683"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/local-pending-mobile.png",
+      "sha256": "f0483e74a15df6ba7e6a6917590867ed762089245bb588fe39004ceb825cb238"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/result.json",
+      "sha256": "99fa892707e21a538a411a185add7708292d604bc285c65b1173e70e77869c9c"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/test-result.json",
+      "sha256": "75a046a26059a6086b79f9bf72a88fc38ccf1145b9b02f464dcdf13e5a4e6bda"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/todo-completed-mobile.png",
+      "sha256": "681d40fa998dc65a933fa6eab1769aafbed5addd3cf22e1034b471a0264ccac3"
+    }
+  ],
+  "preexisting_untracked_preserved": [
+    {
+      "path": "docs/personal-os/REFACTOR_UX_PLAN.md",
+      "sha256": "2b510395b7d509a47a6496f2886bdcdf8f24f7fb2ce03e6e2da36634c6f4856f"
+    },
+    {
+      "path": "docs/personal-os/visual-review/calendar-create-desktop.png",
+      "sha256": "285a9624622db5ce8bf76d21bec7a4c7f7c853fc30298932d6f268582fb7bba6"
+    },
+    {
+      "path": "docs/personal-os/visual-review/calendar-created-mobile.png",
+      "sha256": "f3df25df7c73ca8887a8767f2442446551c328bac5f0ebf2fd933ded42f46498"
+    },
+    {
+      "path": "docs/personal-os/visual-review/calendar-delete-preview-mobile.png",
+      "sha256": "68d86ba481e36255995d739051c8bce0bdd82c3a13a923066e6d4204a79cdb4d"
+    },
+    {
+      "path": "docs/personal-os/visual-review/calendar-preview-desktop.png",
+      "sha256": "fb26d4634a994ffceaeb094d639701b504030d93177f6b8199823e1572565f59"
+    },
+    {
+      "path": "docs/personal-os/visual-review/personal-applied-mobile.png",
+      "sha256": "5c32529412fe3b84fed7aaf7b9ce3f1af0e400dfb3e221322f6ca8ac1c7ff928"
+    },
+    {
+      "path": "docs/personal-os/visual-review/personal-diff-mobile.png",
+      "sha256": "5bf48daefa72c2aebb89a6e3ee7640420ce6f455229e68fcf56b1c0e13355fa9"
+    },
+    {
+      "path": "docs/personal-os/visual-review/result.json",
+      "sha256": "2350c150bd9c40f68b380ed45c9e14e40270fba82b6dfed1a10b2c6958e1cd6f"
+    },
+    {
+      "path": "docs/personal-os/visual-review/today-desktop.png",
+      "sha256": "b1ddaf5efef1528098f63d0ca1030096f23595bac6950e6cd06028fb87cd780a"
+    },
+    {
+      "path": "docs/personal-os/visual-review/today-mobile.png",
+      "sha256": "db5351925a49b89be9a379b8b5053372604f23ee992520ffce99565e442112f8"
+    },
+    {
+      "path": "docs/personal-os/visual-review/todos-390.png",
+      "sha256": "6f163333273d2d9715382b3403c114087db1b929465531e96ec896a4412cb3c3"
+    },
+    {
+      "path": "docs/personal-os/visual-review/visual-scan.json",
+      "sha256": "6957d5aa45de4d74e284b5280507bbce0b23cafb8007407dbcd850939f244c22"
+    }
+  ],
+  "exclusions": [
+    "runtime data",
+    "secrets",
+    "manifest self hash"
+  ]
+}

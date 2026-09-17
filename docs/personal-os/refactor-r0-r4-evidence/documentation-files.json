@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "workspace_path": "docs/ARCHITECTURE.md",
+      "sha256": "bd3f7d34f039f8bb598da65260ac93226d914273052864e6423d3d134add863f"
+    },
+    {
+      "workspace_path": "docs/MODULES.md",
+      "sha256": "8f10ddbb904849e20f6f0face7ad2d601e84a3b063df27802781b5a7a3633471"
+    },
+    {
+      "workspace_path": "docs/FLOWS.md",
+      "sha256": "04b8b35e18315539e8db66d224b48bd7148635b90d1b06e22b6cd198d52424bc"
+    },
+    {
+      "workspace_path": "tro-li-ca-nhan/docs/personal-os/HANDOVER.md",
+      "sha256": "5167a72901b3c0126c3e953afdf45fac618d4cbe3a37bc65ad5f8c4c7ba182fd"
+    },
+    {
+      "workspace_path": "tro-li-ca-nhan/docs/personal-os/UX_REFACTOR_REVIEW.md",
+      "sha256": "2b00cf40fbaeab6904234f8b4425ce14f70b7f4a5d76c0e6fbe513f83c28c9a4"
+    },
+    {
+      "workspace_path": "tro-li-ca-nhan/docs/personal-os/REFACTOR_R0_R4_REVIEW.md",
+      "sha256": "c72da95a3d6b6e0a280eba9de34494113e80343238cfa017558d9efb899e0d85"
+    }
+  ]
+}

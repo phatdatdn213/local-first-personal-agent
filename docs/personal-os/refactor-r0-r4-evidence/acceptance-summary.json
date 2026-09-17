@@ -1,0 +1,15 @@
+{
+  "all_implementation_hashes_match": true,
+  "browser_status": "PASS",
+  "negative_browser_status": "PASS",
+  "layout_cells": 117,
+  "keyboard_checks": 9,
+  "modules": 138,
+  "stale_cache_hits": 0,
+  "production_writes": 0,
+  "production_restarts": 0,
+  "live_inference": 0,
+  "browser_posts_all_runs": 25,
+  "synthetic_approvals_all_runs": 8,
+  "historical_evidence_restoration": "OPEN_ISSUE"
+}

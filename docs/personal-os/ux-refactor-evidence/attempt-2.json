@@ -1,0 +1,46 @@
+{
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": [],
+  "errors": [],
+  "console": [
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "cells": [],
+  "screenshots": [],
+  "journeys": [],
+  "cleanup": [
+    {
+      "profile": "local_full",
+      "server_exit": null,
+      "terminal": ""
+    }
+  ],
+  "status": "FAIL",
+  "failure": "page.waitForFunction: Timeout 15000ms exceeded.\n    at connect (/Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/tests/fixtures/personal-os-ux-visual.cjs:19:13)\n    at async run (/Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/tests/fixtures/personal-os-ux-visual.cjs:36:3)\n    at async /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/tests/fixtures/personal-os-ux-visual.cjs:124:16"
+}

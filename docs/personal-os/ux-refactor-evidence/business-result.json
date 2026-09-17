@@ -1,0 +1,59 @@
+{
+  "mode": "work-only",
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": [],
+  "errors": [],
+  "console": [
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "cells": [],
+  "screenshots": [
+    "calendar-form-desktop.png",
+    "calendar-delete-mobile.png",
+    "calendar-deleted-mobile.png",
+    "todo-completed-mobile.png"
+  ],
+  "journeys": [
+    "Calendar UI preview → create → delete; Todo UI preview → create → complete; terminal form/list equality"
+  ],
+  "cleanup": [
+    {
+      "profile": "tailnet_work_write",
+      "server_exit": null,
+      "signal": "SIGTERM",
+      "temporary_removed": true,
+      "terminal": {
+        "synthetic": true,
+        "posts": {
+          "actions:200": 2,
+          "approve:200": 4,
+          "proposals:200": 2
+        },
+        "receipt_states": [],
+        "note_contains_replacement": false
+      }
+    }
+  ],
+  "status": "PASS"
+}

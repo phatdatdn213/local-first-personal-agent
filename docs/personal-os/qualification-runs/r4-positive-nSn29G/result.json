@@ -1,0 +1,2226 @@
+{
+  "asset_urls": [
+    "/static/js/appearance-bootstrap.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/app.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/personal-os.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/api.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/auth.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/connection-recovery-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/chat.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/inbox/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/activity-history/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/morning-briefings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/projects/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/resources/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/settings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/tasks/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/focus/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/feature-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/navigation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/refresh-coordinator.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ui.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-speech-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/api-error.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/access-capabilities.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/feedback.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-approval-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-approval-bridge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/assistant-response-policy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ask-my-knowledge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-search.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-library.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-execution-channel.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-confirmation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-operation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-presentation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/manual-specialist-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-todo-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-project-execution-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-dynamic-form.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/public-research-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workflow-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/inbox.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/inbox-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/activity-history.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/morning-briefings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/projects.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/settings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todos.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/tasks/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alerts.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ask-my-knowledge-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-library-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-search-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-prompt-preview.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/public-research-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-copy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-project-execution-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-intent-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-request-builder.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/inbox/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/refresh-guard.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/activity-history/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/activity-history-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/handoff-review-center.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/morning-briefings/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/morning-briefing-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panel-loader.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/resources/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panel-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/resource-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/projects/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/project-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-reminders.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-catalog.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alert-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alert-channels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-lifecycle.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-report.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/snapshot.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-source-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-form-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/handoff-review-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance-bootstrap.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/app.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/personal-os.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/api.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/auth.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/connection-recovery-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/chat.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/inbox/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/activity-history/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/morning-briefings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/projects/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/resources/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/settings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/tasks/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/focus/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/feature-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/navigation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/refresh-coordinator.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ui.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-speech-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/api-error.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/access-capabilities.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/feedback.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-approval-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-approval-bridge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/assistant-response-policy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-confirmation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-operation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-presentation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-execution-channel.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/manual-specialist-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-todo-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-project-execution-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-dynamic-form.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/public-research-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workflow-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ask-my-knowledge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-search.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-library.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/inbox.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/inbox-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/activity-history.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/morning-briefings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/projects.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/settings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todos.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/tasks/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alerts.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-prompt-preview.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/public-research-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-copy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-project-execution-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-intent-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-request-builder.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ask-my-knowledge-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/handoff-review-center.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-search-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-library-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/activity-history/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/activity-history-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/morning-briefings/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/morning-briefing-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panel-loader.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/inbox/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/refresh-guard.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/projects/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/project-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/resources/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panel-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/resource-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-reminders.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-catalog.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alert-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alert-channels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-report.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-lifecycle.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/snapshot.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-source-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-form-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/handoff-review-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance-bootstrap.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/app.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/personal-os.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/api.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/auth.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/connection-recovery-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/chat.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/inbox/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/activity-history/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/morning-briefings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/projects/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/resources/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/settings/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/tasks/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/focus/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/feature-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/navigation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/refresh-coordinator.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/index.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ui.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-speech-runtime.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/feedback.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-approval-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/voice-approval-bridge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/api-error.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/access-capabilities.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-confirmation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-operation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-presentation.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-execution-channel.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/manual-specialist-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-todo-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-project-execution-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-dynamic-form.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/public-research-controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workflow-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workspace.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/assistant-response-policy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ask-my-knowledge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-search.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-library.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/inbox.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/inbox-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/activity-history.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/morning-briefings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/projects.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alerts.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todos.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/tasks/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/settings.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/controller.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/approval-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-prompt-preview.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/email-draft-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/public-research-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/specialist-workspace-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-project-execution-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-todo-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/mentor-plan-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-intent-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-registry.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/language-coach-request.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/cloud-handoff-copy.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/ask-my-knowledge-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/handoff-review-center.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-search-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-request-builder.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/inbox/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/refresh-guard.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/morning-briefings/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/morning-briefing-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panel-loader.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-library-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/activity-history/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/activity-history-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/projects/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/project-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alert-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-alert-channels.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-events.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/resources/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/panel-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/resource-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-lifecycle.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-storage.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-report.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-reminders.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/todo-catalog.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/appearance-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/actions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/requests.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/features/today/snapshot.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/knowledge-source-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/handoff-review-view.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/research-form-state.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/pomodoro-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/focus-session-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-normalization.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-merge.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-reporting.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+    "/static/js/daily-focus-state-transitions.js?v=f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591"
+  ],
+  "stale_cache_hits": 0,
+  "contrast": [
+    {
+      "theme": "clean",
+      "width": 1440,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 5.168555560022562
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Công việc",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 11.778477541979473
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 5.168555560022562
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 11.778477541979473
+        }
+      ]
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 10.019596426078444
+        }
+      ]
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 5.168555560022562
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Công việc",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 11.778477541979473
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 5.168555560022562
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 11.778477541979473
+        }
+      ]
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 10.019596426078444
+        }
+      ]
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 5.168555560022562
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Công việc",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 9.725949343917499
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 7.074466149283802
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 11.778477541979473
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 13.881020474474
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 5.168555560022562
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 11.778477541979473
+        }
+      ]
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 10.019596426078444
+        }
+      ]
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 8.310265275860301
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 6.552922979422552
+        },
+        {
+          "text": "Công việc",
+          "ratio": 6.552922979422552
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 6.552922979422552
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 13.091910943628756
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 8.310265275860301
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 13.091910943628756
+        }
+      ]
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 9.899787051219647
+        }
+      ]
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 8.310265275860301
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 6.584097890102294
+        },
+        {
+          "text": "Công việc",
+          "ratio": 6.584097890102294
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 6.584097890102294
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 13.091910943628756
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 8.310265275860301
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 13.091910943628756
+        }
+      ]
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 9.899787051219647
+        }
+      ]
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 8.310265275860301
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 6.584097890102294
+        },
+        {
+          "text": "Công việc",
+          "ratio": 6.584097890102294
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 6.584097890102294
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 6.036244351941322
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 13.091910943628756
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 14.330233269281292
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 8.310265275860301
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 13.091910943628756
+        }
+      ]
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 9.899787051219647
+        }
+      ]
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 4.5246704453875015
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Công việc",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 16.41543766532094
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 4.5246704453875015
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 16.41543766532094
+        }
+      ]
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 8.823367456111685
+        }
+      ]
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 4.5246704453875015
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Công việc",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 16.41543766532094
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 4.5246704453875015
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 16.41543766532094
+        }
+      ]
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 8.823367456111685
+        }
+      ]
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "measured": [
+        {
+          "text": "Hôm nay",
+          "ratio": 4.5246704453875015
+        },
+        {
+          "text": "Hộp nhận",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Công việc",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Tập trung",
+          "ratio": 10.972854406637472
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Trợ lý",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Kiến thức & Nghiên cứu",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Lịch & nhắc",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Ghi chú & ý tưởng",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Bản tin sáng",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Trợ lý chuyên môn & Xem lại",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Ký ức",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Cài đặt & Hồ sơ",
+          "ratio": 9.419544025464088
+        },
+        {
+          "text": "Đọc danh sách nguồn được phép",
+          "ratio": 16.41543766532094
+        },
+        {
+          "text": "NguồnĐọc danh sách nguồn trước",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Mục tiêu",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Tiêu chí nghiệm thu",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Chỉ đạo mới nhất",
+          "ratio": 17.943036155111134
+        },
+        {
+          "text": "Đọc nguồn và bắt đầu",
+          "ratio": 4.5246704453875015
+        },
+        {
+          "text": "Kiểm tra trạng thái yêu cầu",
+          "ratio": 16.41543766532094
+        }
+      ]
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "measured": [
+        {
+          "text": "Xóa sự kiện này",
+          "ratio": 8.823367456111685
+        }
+      ]
+    }
+  ],
+  "keyboard": [
+    {
+      "theme": "clean",
+      "width": 1440,
+      "focus_return": true
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "focus_return": true
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "focus_return": true
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "focus_return": true
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "focus_return": true
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "focus_return": true
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "focus_return": true
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "focus_return": true
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "focus_return": true
+    }
+  ],
+  "rendering_only": false,
+  "mode": "full",
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": [],
+  "errors": [],
+  "console": [
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "cells": [
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "profile",
+      "overflow": false
+    }
+  ],
+  "screenshots": [
+    "local-pending-desktop.png",
+    "local-pending-mobile.png",
+    "local-applied-mobile.png",
+    "clean-1440-today.png",
+    "clean-1440-delete.png",
+    "clean-1440-empty.png",
+    "clean-1440-pending.png",
+    "clean-1440-applied.png",
+    "clean-1440-conflict.png",
+    "clean-1440-expired.png",
+    "clean-1440-needs_review.png",
+    "clean-1440-offline.png",
+    "clean-1440-auth_required.png",
+    "clean-390-today.png",
+    "clean-390-delete.png",
+    "clean-390-empty.png",
+    "clean-390-pending.png",
+    "clean-390-applied.png",
+    "clean-390-conflict.png",
+    "clean-390-expired.png",
+    "clean-390-needs_review.png",
+    "clean-390-offline.png",
+    "clean-390-auth_required.png",
+    "clean-720-today.png",
+    "clean-720-delete.png",
+    "clean-720-empty.png",
+    "clean-720-pending.png",
+    "clean-720-applied.png",
+    "clean-720-conflict.png",
+    "clean-720-expired.png",
+    "clean-720-needs_review.png",
+    "clean-720-offline.png",
+    "clean-720-auth_required.png",
+    "cloudy-1440-today.png",
+    "cloudy-1440-delete.png",
+    "cloudy-1440-empty.png",
+    "cloudy-1440-pending.png",
+    "cloudy-1440-applied.png",
+    "cloudy-1440-conflict.png",
+    "cloudy-1440-expired.png",
+    "cloudy-1440-needs_review.png",
+    "cloudy-1440-offline.png",
+    "cloudy-1440-auth_required.png",
+    "cloudy-390-today.png",
+    "cloudy-390-delete.png",
+    "cloudy-390-empty.png",
+    "cloudy-390-pending.png",
+    "cloudy-390-applied.png",
+    "cloudy-390-conflict.png",
+    "cloudy-390-expired.png",
+    "cloudy-390-needs_review.png",
+    "cloudy-390-offline.png",
+    "cloudy-390-auth_required.png",
+    "cloudy-720-today.png",
+    "cloudy-720-delete.png",
+    "cloudy-720-empty.png",
+    "cloudy-720-pending.png",
+    "cloudy-720-applied.png",
+    "cloudy-720-conflict.png",
+    "cloudy-720-expired.png",
+    "cloudy-720-needs_review.png",
+    "cloudy-720-offline.png",
+    "cloudy-720-auth_required.png",
+    "focus-1440-today.png",
+    "focus-1440-delete.png",
+    "focus-1440-empty.png",
+    "focus-1440-pending.png",
+    "focus-1440-applied.png",
+    "focus-1440-conflict.png",
+    "focus-1440-expired.png",
+    "focus-1440-needs_review.png",
+    "focus-1440-offline.png",
+    "focus-1440-auth_required.png",
+    "focus-390-today.png",
+    "focus-390-delete.png",
+    "focus-390-empty.png",
+    "focus-390-pending.png",
+    "focus-390-applied.png",
+    "focus-390-conflict.png",
+    "focus-390-expired.png",
+    "focus-390-needs_review.png",
+    "focus-390-offline.png",
+    "focus-390-auth_required.png",
+    "focus-720-today.png",
+    "focus-720-delete.png",
+    "focus-720-empty.png",
+    "focus-720-pending.png",
+    "focus-720-applied.png",
+    "focus-720-conflict.png",
+    "focus-720-expired.png",
+    "focus-720-needs_review.png",
+    "focus-720-offline.png",
+    "focus-720-auth_required.png",
+    "calendar-form-desktop.png",
+    "calendar-delete-mobile.png",
+    "calendar-deleted-mobile.png",
+    "todo-completed-mobile.png"
+  ],
+  "journeys": [
+    "local-human UI source → context → result → diff → approve → status readback",
+    "Calendar UI preview → create → delete; Todo UI preview → create → complete; terminal form/list equality"
+  ],
+  "cleanup": [
+    {
+      "profile": "local_full",
+      "server_exit": null,
+      "signal": "SIGTERM",
+      "temporary_removed": true,
+      "terminal": {
+        "synthetic": true,
+        "posts": {
+          "search:200": 3,
+          "work:200": 1,
+          "result:200": 1,
+          "approve:200": 1
+        },
+        "receipt_states": [
+          "applied"
+        ],
+        "note_contains_replacement": true
+      }
+    },
+    {
+      "profile": "tailnet_work_write",
+      "server_exit": null,
+      "signal": "SIGTERM",
+      "temporary_removed": true,
+      "terminal": {
+        "synthetic": true,
+        "posts": {
+          "actions:200": 2,
+          "approve:200": 4,
+          "proposals:200": 2
+        },
+        "receipt_states": [],
+        "note_contains_replacement": false
+      }
+    }
+  ],
+  "status": "PASS"
+}

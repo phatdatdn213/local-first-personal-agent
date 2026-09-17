@@ -1,0 +1,13 @@
+{
+  "status": "BLOCKED_BY_SANDBOX",
+  "stage": "loopback_bind",
+  "business_posts": 0,
+  "screenshots": 0,
+  "cleanup": [
+    {
+      "profile": "local_full",
+      "server_exit": null,
+      "terminal": ""
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": 0,
+  "errors": [],
+  "posts": [],
+  "scenarios": [
+    "offline navigation: explicit offline state, no mutation"
+  ],
+  "status": "PASS",
+  "temporary_removed": true,
+  "server_stopped": true
+}

@@ -1,0 +1,878 @@
+{
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": [],
+  "errors": [],
+  "console": [
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "local_full",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "profile": "tailnet_work_write",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    }
+  ],
+  "cells": [
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 1440,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 390,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "clean",
+      "width": 720,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 1440,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 390,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "cloudy",
+      "width": 720,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 1440,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 390,
+      "route": "profile",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "today",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "todos",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "inbox",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "projects",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "pomodoro",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "chat",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "knowledge-search",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "calendar",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "notes",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "morning-briefings",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "cloud-handoff",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "memories",
+      "overflow": false
+    },
+    {
+      "theme": "focus",
+      "width": 720,
+      "route": "profile",
+      "overflow": false
+    }
+  ],
+  "screenshots": [
+    "local-pending-desktop.png",
+    "local-pending-mobile.png",
+    "local-applied-mobile.png",
+    "clean-1440-today.png",
+    "clean-1440-empty.png",
+    "clean-1440-pending.png",
+    "clean-1440-applied.png",
+    "clean-1440-conflict.png",
+    "clean-1440-expired.png",
+    "clean-1440-needs_review.png",
+    "clean-1440-offline.png",
+    "clean-1440-auth_required.png",
+    "clean-390-today.png",
+    "clean-390-empty.png",
+    "clean-390-pending.png",
+    "clean-390-applied.png",
+    "clean-390-conflict.png",
+    "clean-390-expired.png",
+    "clean-390-needs_review.png",
+    "clean-390-offline.png",
+    "clean-390-auth_required.png",
+    "clean-720-today.png",
+    "clean-720-empty.png",
+    "clean-720-pending.png",
+    "clean-720-applied.png",
+    "clean-720-conflict.png",
+    "clean-720-expired.png",
+    "clean-720-needs_review.png",
+    "clean-720-offline.png",
+    "clean-720-auth_required.png",
+    "cloudy-1440-today.png",
+    "cloudy-1440-empty.png",
+    "cloudy-1440-pending.png",
+    "cloudy-1440-applied.png",
+    "cloudy-1440-conflict.png",
+    "cloudy-1440-expired.png",
+    "cloudy-1440-needs_review.png",
+    "cloudy-1440-offline.png",
+    "cloudy-1440-auth_required.png",
+    "cloudy-390-today.png",
+    "cloudy-390-empty.png",
+    "cloudy-390-pending.png",
+    "cloudy-390-applied.png",
+    "cloudy-390-conflict.png",
+    "cloudy-390-expired.png",
+    "cloudy-390-needs_review.png",
+    "cloudy-390-offline.png",
+    "cloudy-390-auth_required.png",
+    "cloudy-720-today.png",
+    "cloudy-720-empty.png",
+    "cloudy-720-pending.png",
+    "cloudy-720-applied.png",
+    "cloudy-720-conflict.png",
+    "cloudy-720-expired.png",
+    "cloudy-720-needs_review.png",
+    "cloudy-720-offline.png",
+    "cloudy-720-auth_required.png",
+    "focus-1440-today.png",
+    "focus-1440-empty.png",
+    "focus-1440-pending.png",
+    "focus-1440-applied.png",
+    "focus-1440-conflict.png",
+    "focus-1440-expired.png",
+    "focus-1440-needs_review.png",
+    "focus-1440-offline.png",
+    "focus-1440-auth_required.png",
+    "focus-390-today.png",
+    "focus-390-empty.png",
+    "focus-390-pending.png",
+    "focus-390-applied.png",
+    "focus-390-conflict.png",
+    "focus-390-expired.png",
+    "focus-390-needs_review.png",
+    "focus-390-offline.png",
+    "focus-390-auth_required.png",
+    "focus-720-today.png",
+    "focus-720-empty.png",
+    "focus-720-pending.png",
+    "focus-720-applied.png",
+    "focus-720-conflict.png",
+    "focus-720-expired.png",
+    "focus-720-needs_review.png",
+    "focus-720-offline.png",
+    "focus-720-auth_required.png",
+    "calendar-form-desktop.png"
+  ],
+  "journeys": [
+    "local-human UI source → context → result → diff → approve → status readback"
+  ],
+  "cleanup": [
+    {
+      "profile": "local_full",
+      "server_exit": null,
+      "signal": "SIGTERM",
+      "temporary_removed": true,
+      "terminal": {
+        "synthetic": true,
+        "posts": {
+          "search:200": 2,
+          "work:200": 1,
+          "result:200": 1,
+          "approve:200": 1
+        },
+        "receipt_states": [
+          "applied"
+        ],
+        "note_contains_replacement": true
+      }
+    },
+    {
+      "profile": "tailnet_work_write",
+      "server_exit": null,
+      "signal": "SIGTERM",
+      "temporary_removed": true,
+      "terminal": {
+        "synthetic": true,
+        "posts": {},
+        "receipt_states": [],
+        "note_contains_replacement": false
+      }
+    }
+  ],
+  "status": "FAIL",
+  "failure": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-approval-decision=\"once\"]') to be visible\u001b[22m\n\n    at run (/Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/tests/fixtures/personal-os-ux-visual.cjs:98:121)\n    at async /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/tests/fixtures/personal-os-ux-visual.cjs:129:40"
+}

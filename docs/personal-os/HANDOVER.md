@@ -5,6 +5,31 @@ repository. Root PROJECT_STATUS.md and docs/PERSONAL_OS_INTEGRATION.md point her
 root has no Git repository. Private historical working papers remain local and
 are not the current acceptance ledger. No duplicate ongoing status updates.
 
+## R0–R4 current technical closeout — 2026-09-17
+
+FACT: real Chromium A-cache → leaf-only B-release transition passed (160 warm
+cache hits); one Todo-complete proposal, shared module state, no auto-approve/chat.
+Fresh positive/negative browser gates passed. Full Python **1781**, JS **668**,
+Orchestrator **534**, root **31** and static gates passed. Independent local commits
+on `refactor/personal-os-r0-r4` preserve the original worktree; no push/production
+activation. AI_INFERENCE: technical/offline plan acceptance is supported.
+RISK/OPEN_ISSUE: 44 historical artifact hash mismatches remain unrecovered; unique
+per-run output and collision tests prevent further overwrites. Production is separate.
+[Current closeout, commits, commands, counts and provenance](REFACTOR_R0_R4_CLOSEOUT.md).
+
+## Asset/API/approval refactor R0–R4 — 2026-09-16
+
+FACT: fingerprinted frontend snapshot, explicit resource/Todo/Calendar routers and
+ordered approval dispatch implemented. Full Python **1780**, JavaScript **667**,
+Orchestrator **534**, root **31** passed; static gates and OpenAPI equality passed.
+Synthetic browser journeys/negative cases passed; 117 layout cells and 9 focus checks.
+No production activation/restart, inference, commit or push. AI_INFERENCE: evidence
+supports the checked offline scope. RISK/OPEN_ISSUE: production candidate remains
+unqualified; a harness output collision overwrote historical UX screenshots/result
+and original artifact bytes have not been restored. The new evidence is in its own
+folder; do not treat colliding old-folder files as original historical evidence.
+[Review, commands, exact files, counts and incident](REFACTOR_R0_R4_REVIEW.md).
+
 ## Todo preview cache fix — 2026-09-16
 
 FACT: tái hiện dashboard online nhưng Hoàn thành không mở preview với cache

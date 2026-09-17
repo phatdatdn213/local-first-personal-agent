@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": 0,
+  "errors": [],
+  "posts": [
+    "/todos/proposals",
+    "/approvals/todo-action-ID/approve",
+    "/todos/proposals"
+  ],
+  "scenarios": [
+    "proposal accepted then response lost: one request, no auto-approve/chat/retry, canonical Todo incomplete",
+    "expired approval session: GET 404 clears session, no mutation retry",
+    "offline navigation: explicit offline state, no mutation"
+  ],
+  "status": "PASS",
+  "temporary_removed": true,
+  "server_stopped": true
+}

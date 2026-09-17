@@ -1,0 +1,232 @@
+{
+  "matching": 82,
+  "mismatching": [
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/calendar-delete-mobile.png",
+      "expected": "a5c652759d22845212558d4d48bb3e2fc521e0094a3030272460a268f73c435d",
+      "current": "db200379207c82f5f1ab71a8f7ffa4746c6e65e6ddef63f8d81091194fcc7945"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/calendar-deleted-mobile.png",
+      "expected": "e902a47faba70dc5ddf75a0bd695ec3f640e09cb37470e2456e806f3d6251b46",
+      "current": "9160868d68d671883b054e196e58a0de09ef8eca3ce03230a4cbd2c74e7f4d52"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/calendar-form-desktop.png",
+      "expected": "c371ded1e6088d28de3f182e35ed036b56d1f5bca28032378f69d99c7b9275ac",
+      "current": "5f1bcc7e3b5f7d9e332338b6e9651e315ab83fe1545c4e4491eb48cb6cf68585"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-applied.png",
+      "expected": "ae6c0c51f0164f3182afea0a1f26c2eca38dc86c90c781d76e31671635420780",
+      "current": "d97fdd4a5429e81d746422bb68aff76dc641f1e68821957bf502db9e567ac591"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-auth_required.png",
+      "expected": "17885ba96c51ed067d85dbcec35835b82055909fa03e7e675a255cd089837abf",
+      "current": "3ff6a079ccdc7c01050938045ee13fa2cea90277ef9c59929fb89b382943e229"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-conflict.png",
+      "expected": "e5e11eb688a7eb78ee4d56097fe08186650d6e2a126f6f95b7fdebcbee6851fb",
+      "current": "caebd8ab3fd5136a101aeee833d804a885213eed646f7c52adac839cda3f5df5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-delete.png",
+      "expected": "207a5b9bc6510ddd42d876c52b50b1968b670187cf3eb78da244ee0e3d49e995",
+      "current": "5201495187bf633ce9bc9353de81984c8312a4b83b275c82886ad2d835f81f0a"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-empty.png",
+      "expected": "609153ea907ccf87f1f5008a2feee0414ecad69da19dc072763934e53165997d",
+      "current": "9b1a14515710e1209b257f6ab8e010fb6ca6f34fb1d4b8910fc5cd5e8381dd4e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-expired.png",
+      "expected": "8668a667911dd0b42f18fe0114f281df3ac839ff665c788aaf9e645ef2c26a7d",
+      "current": "9e071e98544e88ce304514b54651ab975847ebf83a244d1550bce3daf8351a3e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-needs_review.png",
+      "expected": "468fa99f4070190f9aa7611287f60bce0181b32473cb08160a299b5153db2f99",
+      "current": "8297c0ea52d5f12f413cf5881378a0e8fd41b503f6d59383c0a939b6d275cad0"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-offline.png",
+      "expected": "d7432f4c66b2a52c4ab9b915ba37092374c02f457bfc40ce6bfc584c08e86c6d",
+      "current": "52d74271a3069d567358fc74e62ac07c4566a655956d4b5a7f59d79128e6e745"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-pending.png",
+      "expected": "e8e58bb84bd7bfbe77171fe2f1cffd5639b5a2dbfd630680953ff22e3d62fa7b",
+      "current": "1ad136a316e5b57e477b409460eb0162604edd6304ddd5eb903c23ddd450f5fc"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-1440-today.png",
+      "expected": "12c9d7ed564014e765a5fcf1401b244177c43601fa32f0cdfb87896c7c272bb2",
+      "current": "c3e58ffdfddea14e620cc5f72725f66de89fb4181ed7be1cf87c63c3430fde78"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-390-today.png",
+      "expected": "e509f09b657bd0610be12c4e0c564431253c30c49585fe22e9423e2ac51e1519",
+      "current": "c76236f8e264885bfd1f318613f9c9b732197ce52d9fd97bb4d99cd8a77f948b"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/clean-720-today.png",
+      "expected": "ec2edc718becb9fbf98868d2cdacf20a7dc0cc32659a13cff663cef061f4bcb2",
+      "current": "704ccac830e54da6e188038388aafcde6066ddb60a38b5e8f939fe07b29afe2a"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-applied.png",
+      "expected": "78eca21d6105758087e4cce57d267fb83cb79786ba3417c3dcc511297df54394",
+      "current": "c23776e6658639285291829c02b552602566bb53ef959b563c9517a4184cdf99"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-auth_required.png",
+      "expected": "2d4e4022f56e6fcb636c2b2e368b4b0b63da6151b8de773f530c4798b14ef374",
+      "current": "f55ae86f485e00df657d09d36488010e8bbfe28cad1916985202ae6478bab43e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-conflict.png",
+      "expected": "7320f4c74be7e10a37be5cfb34d24e50d70d72140ffebad76be7f99b367411e1",
+      "current": "60cb94e2ccb5ff7bd0d011e6c0595fa62ceb13c99496718d95dd2d2a13f99e03"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-delete.png",
+      "expected": "5755252c1f08fdffe42453b0d6672c011948163e0a21b3616cfcf4d95dc5b961",
+      "current": "fc0a988204471c01fcc88ddfebff7c2f4be8ea8398cca80a45d6311784f2b2e2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-empty.png",
+      "expected": "86a3d4d081c639eb7df5b0d72526692d88e1db248b49e21709ac70a84ceecbcc",
+      "current": "dfd795a83cf33284368688510273cb8ef0a7c0da7efe67334f0b34b88584f215"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-expired.png",
+      "expected": "5c403217b4dd4be3089b3c432887ef113279ee7baee941c23593311c19b2d349",
+      "current": "b8049f87a7adebb8c90da6e488f92150c247ae47e649d99d0e0f0bc8817e0ed9"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-needs_review.png",
+      "expected": "efe6d2d79cb4075b2a40c4db94a22e40b8e90417e8ee1ab164e138bae8c4ca84",
+      "current": "ebdf908f6c3d7b175197b7f50b6ef2ef89fa5a03500c7e33ee5810f3ec545414"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-offline.png",
+      "expected": "f19b9a1a186eaba7e85fa1daa56b62e07a6f8cdce8fa6666b09fcfb52fe097f4",
+      "current": "201749619f38d1ceabce4bb014a8cef8465ddb07947a1fb4e4a36df25352c4d4"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-pending.png",
+      "expected": "0ea414ebff2d16d658e2838e0bb11eafa4d2fe500b72b3c3e207ff8e152de412",
+      "current": "f028fac03bb709b44ba3b9830871407e2de9b63dd0de7beb5676b34784088bb2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-1440-today.png",
+      "expected": "e11896cc6a7381723d3efacaec6174d2f166393107b086c00d61e25c87e0eb08",
+      "current": "2048094d49c4df889bcdad9101223288cfb8441e670691b7cfc0ed2d12b9a7b7"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-390-today.png",
+      "expected": "60e22d464c53c2a158f2cff836d3dde94048e6923448a1f567ac4e2c499519e7",
+      "current": "a2e194876a077e1220321144a4edc519b5e9797e3c238a21edcdb21c13f204c0"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/cloudy-720-today.png",
+      "expected": "305a6bbee77d0b6e4da8844c8e5ea9aab5d42c950372bcd6b1a95c2fe256f54b",
+      "current": "0d9e38f37fb3ca38b8c8c72f69331d6ef47b021950dfdbbf537a0ca5559177bd"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-applied.png",
+      "expected": "7d290e8db72982edf98e7c4334efdeed60a29320b44c9c829ab780f5d924bb68",
+      "current": "6418b7849603ffc7a52909da9b13a088430d9cf9a8b027ac4f5b63ffeb4d75bb"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-auth_required.png",
+      "expected": "a427e4094c02b8e9beb9b9bbead2e9907935e9de7b84da93575f919ee80f48f2",
+      "current": "7a1100ee5d9815e26be681ecdcbe5df7ca46b21d3ad13efc00cc552093a9087f"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-conflict.png",
+      "expected": "d776c904d0fc4e4485ac53dc45fc6fe3c0cc7cd4bdfd51da1d4214b90e8b08b4",
+      "current": "bc71f91a7c7c82d5223f7c347e04e74fcf577de358bef5b468f06dc327fa2108"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-delete.png",
+      "expected": "79901de119477f9f93e27e99641ed84a533998e89fcbeef8a52879d58a32524f",
+      "current": "cd0b2b0edb6dda345c56fdb90fa7693501264836d5843905a9a2dc32ed5c26a2"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-empty.png",
+      "expected": "ac5657684ab238e2afb72aaaf53a959435b18f71a91e5ca4829df9cb6f5f63f5",
+      "current": "fbe78cfbfc8277d81f2a57faee060245f05cee87b75101552966f3613f8d8a68"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-expired.png",
+      "expected": "6869d23b70beb9b9493bb1f82b3af798187505485c6cb852604fe2c0c886ad4f",
+      "current": "f5ddd4a34413520d45f0a3a486a98ebb426761e3758fe38afce1f3b3c4242c63"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-needs_review.png",
+      "expected": "3084d457aed9985aedc2a0e982284bfb458851c13ac9bec5f51276bf62c61023",
+      "current": "35f2b52eebf648580aeda8b0aaced7b4391ba32c4be93e9d4b4ebcc124e09aec"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-offline.png",
+      "expected": "98df7d4c7eac96c72fc2d8f8d74a72bb1bb115874f1fdbfbab4aa1d201cdad39",
+      "current": "a1d6423edc10a714e997bf82ef3ccd1ee56f914e57bc0ebdc1bed9c454a5c7e5"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-pending.png",
+      "expected": "85bc5429040635756895c7b3f7652009792ba97613d7bcf59205a2a2c7914fbf",
+      "current": "3a7151bf6d1712476cac2766c5e8c7a8b323e83597d4ca66395f282e84773c2e"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-1440-today.png",
+      "expected": "152fbab0c04128c7362defd0eb99bccedae54aeafe2e9781fd061b840f21e633",
+      "current": "f2f88371c5d46578f2527bbc8eabb842adf590805275bbc31f76f95af9a8792c"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-390-today.png",
+      "expected": "7a82483f703c3793de6ccc84b1d440bfb0a85df6f7219b50e9e8577a003c6992",
+      "current": "897e5dc3ad091045e099589424035c1053923c9e1ecd7cbc0719d8190e5fc2e0"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/focus-720-today.png",
+      "expected": "7089c70932fa748d8381ab84f7d715487fa76ccbe624e0be265cd6cd58c95e0d",
+      "current": "1347b2b8b304dc2db62480f5546c4d93e8a32bedd037df661ed5c91f6f96942d"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/local-applied-mobile.png",
+      "expected": "8fc0e525180419b54f95eb38429e12470e09c706245ae90401461f94dc88aa29",
+      "current": "f6e0c181dfe75f3663ef41fc9448e401aef18566760b4e8ed5af5d33f8c462cf"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/local-pending-desktop.png",
+      "expected": "38783e1b103c8637a4844751095f631789995dc1967fbdedaacecf929c47f683",
+      "current": "f76dfa992dbed0ed1e7b7e616508416bf4d62104c905b5c14e9b58937802f085"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/local-pending-mobile.png",
+      "expected": "f0483e74a15df6ba7e6a6917590867ed762089245bb588fe39004ceb825cb238",
+      "current": "23d55d525f5a255a606b9c2381168f3214642294470d646aed42dc6abd599cbf"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/result.json",
+      "expected": "99fa892707e21a538a411a185add7708292d604bc285c65b1173e70e77869c9c",
+      "current": "4d5313a6c00b8dee7dc287226ae2d765a3dbe5ddd69dd98876f5e7f855f446bf"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/todo-completed-mobile.png",
+      "expected": "681d40fa998dc65a933fa6eab1769aafbed5addd3cf22e1034b471a0264ccac3",
+      "current": "9142410bcae211ddfd9ac421500040997ca97d106723454b280f9a4d96abcad2"
+    }
+  ],
+  "recovery_candidates": {},
+  "searched_synthetic_directories": [
+    "docs/personal-os/visual-review",
+    "docs/personal-os/ux-refactor-evidence",
+    "docs/personal-os/refactor-r0-r4-evidence",
+    "/private/tmp/personal-os-browser-review"
+  ]
+}

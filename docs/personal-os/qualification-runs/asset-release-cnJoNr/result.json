@@ -1,0 +1,2932 @@
+{
+  "synthetic": true,
+  "real_data": 0,
+  "model": 0,
+  "external": [],
+  "errors": [],
+  "posts": [
+    "/todos/proposals",
+    "/approvals/todo-action-ID/approve",
+    "/todos/proposals"
+  ],
+  "phases": [
+    {
+      "name": "cold-A",
+      "version": "/static/js/app.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+      "probe": {
+        "loads": 1,
+        "release": "A"
+      },
+      "responses": [
+        {
+          "url": "/static/dashboard-ux.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/assets/themes/cloudy-background.svg?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance-bootstrap.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/app.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/tokens.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/themes/focus.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/base.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/themes/cloudy.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-shell.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/components.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-local-capabilities.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-today.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-action-center.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-focus.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-responsive.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-cloud-handoff.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-projects.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-activity-history.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-inbox.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-mentor-project-execution.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-research-library.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-knowledge-workspace.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-settings.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-speech-input.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/personal-os.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-runtime.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/api.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/auth.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/connection-recovery-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/chat.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-workspace.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/inbox/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/activity-history/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/morning-briefings/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/session.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/settings/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/projects/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/resources/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/tasks/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/focus/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/feature-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/navigation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/refresh-coordinator.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ui.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-speech-runtime.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-approval-bridge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-approval-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/feedback.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/api-error.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/access-capabilities.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/assistant-response-policy.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-execution-channel.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ask-my-knowledge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-search.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-library.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-workspace-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-confirmation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/inbox-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-presentation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-operation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/inbox.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/manual-specialist-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-todo-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-project-execution-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-dynamic-form.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/public-research-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workflow-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/activity-history.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workspace.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/morning-briefings.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/settings.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panels.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todos.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/projects.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/tasks/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alerts.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ask-my-knowledge-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-search-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-request.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/inbox/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/refresh-guard.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-library-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-prompt-preview.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workspace-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/public-research-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-request.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-todo-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-copy.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-request.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-project-execution-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-intent-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-request-builder.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/activity-history/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-events.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/handoff-review-center.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/activity-history-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/morning-briefings/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/morning-briefing-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panel-loader.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/resources/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panel-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/resource-actions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-reminders.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-catalog.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/projects/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/project-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-storage.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-lifecycle.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-events.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-actions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-storage.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-report.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/actions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/snapshot.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alert-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alert-channels.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-storage.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-source-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-form-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/handoff-review-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-transitions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-reporting.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-normalization.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-merge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-merge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-normalization.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-reporting.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-transitions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-reporting.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-normalization.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-transitions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "warm-A",
+      "version": "/static/js/app.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+      "probe": {
+        "loads": 1,
+        "release": "A"
+      },
+      "responses": [
+        {
+          "url": "/static/js/appearance-bootstrap.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/dashboard-ux.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/assets/themes/cloudy-background.svg?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/app.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/tokens.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/themes/cloudy.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/themes/focus.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/base.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/components.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-shell.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-local-capabilities.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-today.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-action-center.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-focus.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-responsive.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-cloud-handoff.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-projects.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-activity-history.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-inbox.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-mentor-project-execution.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-research-library.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-knowledge-workspace.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-settings.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-speech-input.css?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/personal-os.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/api.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-runtime.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/auth.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/connection-recovery-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/chat.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-workspace.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/inbox/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/activity-history/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/morning-briefings/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/session.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/projects/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/resources/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/settings/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/tasks/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/focus/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/feature-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/navigation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/refresh-coordinator.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/index.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ui.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-speech-runtime.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/api-error.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/access-capabilities.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/feedback.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-approval-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-approval-bridge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/assistant-response-policy.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-confirmation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-operation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-presentation.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-execution-channel.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/manual-specialist-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-todo-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-project-execution-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-dynamic-form.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/public-research-controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workflow-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workspace.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ask-my-knowledge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-search.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-workspace-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-library.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/inbox.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/inbox-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/activity-history.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/morning-briefings.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/projects.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panels.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/settings.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todos.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/tasks/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alerts.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/controller.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-request.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-prompt-preview.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/public-research-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workspace-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-request.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-copy.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-request.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-todo-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-project-execution-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-intent-registry.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-request-builder.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/handoff-review-center.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ask-my-knowledge-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-search-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-library-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/inbox/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/refresh-guard.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-events.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/activity-history/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/activity-history-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/morning-briefings/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/morning-briefing-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panel-loader.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/projects/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/project-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/resources/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panel-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/resource-actions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-reminders.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-catalog.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-actions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-storage.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-report.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-events.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-lifecycle.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-storage.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alert-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alert-channels.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-storage.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/actions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/requests.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/snapshot.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-source-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-form-state.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/handoff-review-view.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-normalization.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-merge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-reporting.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-transitions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-normalization.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-reporting.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-transitions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-normalization.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-transitions.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-reporting.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-merge.js?v=389641c9dd5195946dd07e45477f903d8f98de70ff2fa12249e0dfaabb2ddc97",
+          "disk_cache": false,
+          "memory_cache": true,
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "new-B-with-A-cache",
+      "version": "/static/js/app.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+      "probe": {
+        "loads": 1,
+        "release": "B"
+      },
+      "responses": [
+        {
+          "url": "/static/dashboard-ux.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/assets/themes/cloudy-background.svg?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance-bootstrap.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/app.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/tokens.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/themes/cloudy.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/base.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-shell.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/themes/focus.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/components.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-today.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-local-capabilities.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-action-center.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-responsive.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-focus.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-cloud-handoff.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-inbox.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-activity-history.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-projects.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-research-library.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-mentor-project-execution.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-knowledge-workspace.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-settings.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/css/ux-speech-input.css?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/api.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/personal-os.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/auth.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-runtime.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/connection-recovery-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/chat.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-workspace.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/activity-history/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/inbox/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/session.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/morning-briefings/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/projects/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/resources/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/tasks/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/settings/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/focus/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/feature-registry.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/navigation.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/refresh-coordinator.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ui.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/api-error.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-speech-runtime.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/index.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/access-capabilities.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-approval-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/feedback.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/voice-approval-bridge.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/assistant-response-policy.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-confirmation.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-operation.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-presentation.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-execution-channel.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/manual-specialist-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-todo-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-project-execution-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-dynamic-form.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workflow-registry.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/public-research-controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workspace.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ask-my-knowledge.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-search.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-library.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/inbox.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-workspace-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/inbox-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/morning-briefings.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/activity-history.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/projects.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todos.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panels.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/tasks/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/settings.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alerts.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/controller.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/approval-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-request.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-prompt-preview.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/email-draft-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/public-research-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/specialist-workspace-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-request.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-todo-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/language-coach-registry.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/cloud-handoff-copy.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-project-execution-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/mentor-plan-request.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/handoff-review-center.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/ask-my-knowledge-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-intent-registry.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-request-builder.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-library-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-search-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/inbox/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/refresh-guard.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/morning-briefing-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/morning-briefings/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panel-loader.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-events.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/activity-history/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/activity-history-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/project-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/projects/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-reminders.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/todo-catalog.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/resource-actions.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/resources/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/panel-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alert-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/appearance-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-alert-channels.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-events.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-actions.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-storage.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-report.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-storage.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-storage.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-lifecycle.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/requests.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/actions.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/features/today/snapshot.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/knowledge-source-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/research-form-state.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/handoff-review-view.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-normalization.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-reporting.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-transitions.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/daily-focus-state-merge.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-normalization.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-reporting.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/pomodoro-state-transitions.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-merge.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-reporting.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-normalization.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        },
+        {
+          "url": "/static/js/focus-session-state-transitions.js?v=b251ed8edf164b377312b4b71341a9a2e1c4a1534c2d1d6946b4019423a25ee7",
+          "disk_cache": false,
+          "memory_cache": false,
+          "status": 200
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    "cached-complete-preview.png"
+  ],
+  "single_proposal_no_auto_approve": true,
+  "shared_state": true,
+  "real_cache": true,
+  "status": "PASS",
+  "temporary_removed": true
+}

@@ -1,0 +1,68 @@
+{
+  "files": [
+    {
+      "path": "src/interfaces/api.py",
+      "sha256": "3e64404ae0264b8d904f37c17b89d075a6381eab14639389b17044e16c3c1e56"
+    },
+    {
+      "path": "src/interfaces/api_models.py",
+      "sha256": "78b28c71e356df435788d87d4be431795129ea93258449cac1dcd30717479339"
+    },
+    {
+      "path": "src/interfaces/approvals_api.py",
+      "sha256": "488bdad8a02ba2e22cb3ae4c109d9e247cdc03e6966b15d5194fe7fcbb876c60"
+    },
+    {
+      "path": "src/interfaces/calendar_api.py",
+      "sha256": "15bdd85488b7d7b2de016d2f65dc3a163c2160a338bbdc81b9bf1c690eb516e7"
+    },
+    {
+      "path": "src/interfaces/frontend_assets.py",
+      "sha256": "d300a1d2ef61ee373cd3c8ff932f25ce33b741d6f248200c9527aa4199b30d5d"
+    },
+    {
+      "path": "src/interfaces/resources_api.py",
+      "sha256": "394b5aafbae0488f57756cbf49a2e7bfa4ada0cc977a3d174ae9ff8a0fd5bb6a"
+    },
+    {
+      "path": "src/interfaces/todos_api.py",
+      "sha256": "b48cb2551c5f6363ac8dafa00c90282fa4092b973b5f24091ba5e1ffe861ea4a"
+    },
+    {
+      "path": "src/services/approval_dispatch.py",
+      "sha256": "ae3a497cd5566ec67ac48ff32c2d305db3f7f56a1d685bdf3b4170c066138a7d"
+    },
+    {
+      "path": "tests/test_api.py",
+      "sha256": "1e246fb801b615d139cb143b9698ee6fd094c11a439a7af73ae4e3b50fa2f501"
+    },
+    {
+      "path": "tests/test_approval_dispatch_api.py",
+      "sha256": "fdea749e58d384c49ff5c36b6be079a55512b18fec77cc89874146c4a66b5f6a"
+    },
+    {
+      "path": "tests/test_frontend_assets.py",
+      "sha256": "123f1e5f3cedd4a18cf87035e03f41e93d2932d657081dba93d869b3ab39075c"
+    },
+    {
+      "path": "tests/visual_final_qualification_app.py",
+      "sha256": "d0f83d3b8e13176ae0ad53da4b7c887f681520cd39ff5ffd68e7c5223dda2684"
+    },
+    {
+      "path": "tests/visual_guided_empty_app.py",
+      "sha256": "68ab77ed375716f9fd51d0264b2a1109b0c2088f9a6a96eb8e577b4096a34a6b"
+    },
+    {
+      "path": "tests/visual_phase25_local_ai_app.py",
+      "sha256": "97dcabe4b6c9f0c9d32db0a2f5704d739363476815e430489236cd4edbbe86a7"
+    },
+    {
+      "path": "tests/fixtures/refactor-r0-r4-browser.cjs",
+      "sha256": "b9dda48ecf18d018fdd203f254bf111345dc14440fbe16d8e81605353d04996c"
+    },
+    {
+      "path": "tests/fixtures/refactor-negative-browser.cjs",
+      "sha256": "b46027530b249e2e82bce575ffe2a1f806ed3cd397e30f184f644ccc510e605d"
+    }
+  ]
+}

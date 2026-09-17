@@ -1,0 +1,9 @@
+{
+  "owned_ports": [
+    8779,
+    8783,
+    8784
+  ],
+  "listener_count": 0,
+  "lsof_exit": 1
+}

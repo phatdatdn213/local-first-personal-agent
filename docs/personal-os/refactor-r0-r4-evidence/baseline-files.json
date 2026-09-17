@@ -1,0 +1,463 @@
+{
+  "assistant_head": "487bea3c1beeee2f4a051b4349d9aa78fb884a8c",
+  "orchestrator_head": "5a74cf9c833b4e2dbf40ac412abf4c60efdd4c08",
+  "orchestrator_diff": false,
+  "existing_files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "scripts/personal_os_runtime.py",
+      "initial_git_status": " M",
+      "group": "personal_os_runtime_preserved"
+    },
+    {
+      "path": "src/core/access_profile.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/core/approval_presentation.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/api.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/cli.py",
+      "initial_git_status": " M",
+      "group": "personal_os_runtime_preserved"
+    },
+    {
+      "path": "src/interfaces/context_exchange_api.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-action-center.css",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-responsive.css",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/css/ux-shell.css",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/dashboard-ux.css",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/dashboard.html",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/access-capabilities.js",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/js/activity-history.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/api-error.js",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/js/api.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/app.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-controller.js",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-runtime.js",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/js/approval-view.js",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/js/ask-my-knowledge.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/auth.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/cloud-handoff-view.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/cloud-handoff.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/activity-history/index.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/inbox/index.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/projects/index.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/resources/index.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/tasks/index.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/actions.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/requests.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/view.js",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/interfaces/static/js/inbox.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/knowledge-workspace.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/panel-view.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/panels.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/projects.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/specialist-workspace.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/interfaces/static/js/todos.js",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "src/services/calendar.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/services/context_exchange.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/services/personal_os.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/services/remote_knowledge_storage.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/services/remote_todo_write.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/js/access-capabilities.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/activity-history-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/approval-runtime.test.mjs",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/js/ask-my-knowledge-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/auth-settings-boundary.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/cloud-handoff-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/cloud-handoff-view.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/frontend-contract.test.mjs",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/js/frontend-structure.test.mjs",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/js/frontend-style-contract.test.mjs",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/js/frontend-theme-contract.test.mjs",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/js/inbox-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/knowledge-workspace.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/local-resource-features.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/panel-view.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/panels-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/projects-activity-features.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/projects-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/specialist-workspace.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/tasks-controller.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/today-cockpit-actions.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/today-cockpit-requests.test.mjs",
+      "initial_git_status": " M",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/ux-copy-contract.test.mjs",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_access_profile.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_api.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_approval_presentation.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_personal_os.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_personal_os_handover.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_personal_os_runtime.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/test_phase17_calendar_write.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/visual_final_qualification_app.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/visual_guided_empty_app.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/visual_phase25_local_ai_app.py",
+      "initial_git_status": " M",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "docs/personal-os/REFACTOR_UX_PLAN.md",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "docs/personal-os/UX_REFACTOR_REVIEW.md",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "docs/personal-os/dashboard-restart-20260916.json",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "docs/personal-os/todo-preview-cache-20260916.md",
+      "initial_git_status": "??",
+      "group": "cache_fix"
+    },
+    {
+      "path": "docs/personal-os/todo-preview-cache-files.json",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "docs/personal-os/ux-refactor-evidence/",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "docs/personal-os/visual-review/",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/integrations/personal_os_runtime.py",
+      "initial_git_status": "??",
+      "group": "personal_os_runtime_preserved"
+    },
+    {
+      "path": "src/interfaces/static/js/personal-os.js",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "src/memory/repositories/n8n_metadata.py",
+      "initial_git_status": "??",
+      "group": "personal_os_runtime_preserved"
+    },
+    {
+      "path": "tests/fixtures/personal-os-ux-visual.cjs",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/fixtures/todo-preview-cache-check.cjs",
+      "initial_git_status": "??",
+      "group": "cache_fix"
+    },
+    {
+      "path": "tests/js/personal-os.test.mjs",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    },
+    {
+      "path": "tests/visual_personal_os_ux_app.py",
+      "initial_git_status": "??",
+      "group": "personal_os_ux"
+    }
+  ],
+  "note": "Classification for review, not commit authorization; full initial tracked diff retained in temporary baseline.patch. Historical UX evidence output collision separately disclosed."
+}

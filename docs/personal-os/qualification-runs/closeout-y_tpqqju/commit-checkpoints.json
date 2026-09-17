@@ -1,0 +1,71 @@
+[
+  {
+    "step": "r0",
+    "commit": "a9bbc36",
+    "passed": 92,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_api.py tests/test_personal_os.py tests/test_personal_os_handover.py tests/test_visual_final_qualification_app.py tests/test_visual_guided_empty_app.py tests/test_visual_phase25_local_ai_app.py",
+    "log": "commit-r0.log"
+  },
+  {
+    "step": "r1",
+    "commit": "73335a2",
+    "passed": 42,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_frontend_assets.py tests/test_api.py tests/test_api_refactor_contract.py tests/test_access_profile.py",
+    "log": "commit-r1.log"
+  },
+  {
+    "step": "r2-read",
+    "commit": "852dfbd",
+    "passed": 56,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_api.py tests/test_access_profile.py tests/test_private_proxy_security.py tests/test_api_refactor_contract.py",
+    "log": "commit-r2-read.log"
+  },
+  {
+    "step": "r2-todo",
+    "commit": "b4c94ea",
+    "passed": 64,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_api.py tests/test_access_profile.py tests/test_private_proxy_security.py tests/test_api_refactor_contract.py tests/test_tailnet_todo_write.py",
+    "log": "commit-r2-todo.log"
+  },
+  {
+    "step": "r2-calendar",
+    "commit": "d99f94a",
+    "passed": 78,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_api.py tests/test_access_profile.py tests/test_private_proxy_security.py tests/test_api_refactor_contract.py tests/test_tailnet_todo_write.py tests/test_phase17_calendar_write.py tests/test_phase23_mobile_daily_work.py",
+    "log": "commit-r2-calendar.log"
+  },
+  {
+    "step": "r3-before",
+    "commit": "d99f94a",
+    "passed": 34,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_approval_dispatch_api.py",
+    "log": "commit-r3-before.log"
+  },
+  {
+    "step": "r3-after",
+    "commit": "d7479cb",
+    "passed": 131,
+    "cwd": "/private/tmp/personal-os-r0-r4-closeout/review/tro-li-ca-nhan",
+    "command": "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_approval_dispatch_api.py tests/test_personal_os.py tests/test_context_exchange_api.py tests/test_secretary_proposals.py tests/test_tailnet_todo_write.py tests/test_phase17_calendar_write.py tests/test_phase23_mobile_daily_work.py tests/test_api.py tests/test_api_refactor_contract.py",
+    "log": "commit-r3-after.log"
+  },
+  {
+    "step": "r4",
+    "commit": "tip of refactor/personal-os-r0-r4",
+    "python_passed": 22,
+    "node_passed": 1,
+    "commands": [
+      "PYTHONDONTWRITEBYTECODE=1 /Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/python -m pytest -q tests/test_api_refactor_contract.py tests/test_personal_os_handover.py",
+      "node --test tests/js/evidence-output.test.mjs",
+      "/Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/ruff check src tests",
+      "/Users/myloan/cursor_project/AI-Agent/tro-li-ca-nhan/.venv/bin/ruff format --check src tests",
+      "git diff --check"
+    ]
+  }
+]

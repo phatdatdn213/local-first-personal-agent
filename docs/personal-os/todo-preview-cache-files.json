@@ -1,0 +1,173 @@
+{
+  "scope": "follow-up cache correction; preserves previous uncommitted UX work",
+  "files": [
+    {
+      "path": "docs/personal-os/HANDOVER.md",
+      "sha256": "2728b7163e56bec6d5c5dda1818fc424c5db0b4b793436d64350e91c78e5cd78"
+    },
+    {
+      "path": "docs/personal-os/todo-preview-cache-20260916.md",
+      "sha256": "2b4f0f5219b9186aa4d2da1cc12a5925476ffb30b2376ca997cfbb3228ab2d78"
+    },
+    {
+      "path": "src/interfaces/static/dashboard.html",
+      "sha256": "481e249a676de236e61b1dcbdb4ff72409d54aeccbe227557116eac0e2853522"
+    },
+    {
+      "path": "src/interfaces/static/js/activity-history.js",
+      "sha256": "74fb5da5f9b3beda75eef2b61fab654b4c544450dda0c80dee99be1212f2c3a0"
+    },
+    {
+      "path": "src/interfaces/static/js/api.js",
+      "sha256": "b5a913edbc0748dd4f2979c9a2cbd7d86b0584523ee40fdb348cc615e3c6de73"
+    },
+    {
+      "path": "src/interfaces/static/js/app.js",
+      "sha256": "3fe713823b7f4aa69b9520533d549d9b72c70cd3920263b6a7aece42c7259c00"
+    },
+    {
+      "path": "src/interfaces/static/js/ask-my-knowledge.js",
+      "sha256": "4b0d2222711b6ac7d649d3e50e59329fe1468f376a04a0e33c29c67537d47623"
+    },
+    {
+      "path": "src/interfaces/static/js/auth.js",
+      "sha256": "8566485f759cffbcd691a12d3445ab7868d6d6331f268ea1e81ecf82e779a310"
+    },
+    {
+      "path": "src/interfaces/static/js/cloud-handoff-view.js",
+      "sha256": "6e4fe26ddbb31e15f6aebe0032b48144b65a4776bf3d7f174ebbb75ae8f39e22"
+    },
+    {
+      "path": "src/interfaces/static/js/cloud-handoff.js",
+      "sha256": "70d974df8b194cecfdac51ea2689a0af6813a7e4cdd2ab28095fffa82d7b6efc"
+    },
+    {
+      "path": "src/interfaces/static/js/features/activity-history/index.js",
+      "sha256": "3d0aa1e12c7bb9fa582a411248584939550117ffdc8dd996ffd9737b7b025c92"
+    },
+    {
+      "path": "src/interfaces/static/js/features/inbox/index.js",
+      "sha256": "b8ffcfd03c4cd04c02f915dacbc667cfe8af613006da7a27ed898ff51c15a551"
+    },
+    {
+      "path": "src/interfaces/static/js/features/projects/index.js",
+      "sha256": "c4356a697d8f27f4bb8a7f70b21ce32f812b4576db25ee980338366cd978dc3a"
+    },
+    {
+      "path": "src/interfaces/static/js/features/resources/index.js",
+      "sha256": "4af182f8fb6d2a8778332047a2898c91c7609d2054e49a7b419675247db3c6f5"
+    },
+    {
+      "path": "src/interfaces/static/js/features/tasks/index.js",
+      "sha256": "7d2a68526adad9ad35d8b67cd4c757eb169a670757a18029e2ffce3dd00887d1"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/actions.js",
+      "sha256": "59d7dfea20e6d556e358ff8ef61f9731e66143010c5a8c2aee018dfedd9afc66"
+    },
+    {
+      "path": "src/interfaces/static/js/features/today/requests.js",
+      "sha256": "86604826db3be019130e62311010a83c6503ea9de6c0380de1102e205bb1b2dc"
+    },
+    {
+      "path": "src/interfaces/static/js/inbox.js",
+      "sha256": "bc4381ea0e84ccd208ec714a9fdcbaef482e00241fcee4e033e5c12652a4b65e"
+    },
+    {
+      "path": "src/interfaces/static/js/knowledge-workspace.js",
+      "sha256": "a108e4d633b1a4b2adddf7d2e7d3c867130a764f8b02341851ac419e7472e7ba"
+    },
+    {
+      "path": "src/interfaces/static/js/panel-view.js",
+      "sha256": "e1217b7e64571b7872bf465b94f9ce69d0459646ccc8a6101973282da8b49a3f"
+    },
+    {
+      "path": "src/interfaces/static/js/panels.js",
+      "sha256": "f7d87e9472421d4fa8ed2d51497d8abc9ea95ebff120257a2aa42d5ca3387026"
+    },
+    {
+      "path": "src/interfaces/static/js/projects.js",
+      "sha256": "301b107374676349ad63a71c8f6c7a11f78625bbbccd128e18291f7b5bc6fff3"
+    },
+    {
+      "path": "src/interfaces/static/js/specialist-workspace.js",
+      "sha256": "49dc4f61ccfd8c7edf9d57e89089414844e10fd2d5cc1a913e955902f2bd3a29"
+    },
+    {
+      "path": "src/interfaces/static/js/todos.js",
+      "sha256": "27ff5ff6868e319d30c1bb7fa33b71d2677df72dcdd35c5596e195021bbe02af"
+    },
+    {
+      "path": "tests/fixtures/todo-preview-cache-check.cjs",
+      "sha256": "cd078c21ef324ddbf2b9715fb41c2c41d0930af021d5cec93d17c7a98490e040"
+    },
+    {
+      "path": "tests/js/access-capabilities.test.mjs",
+      "sha256": "4d4c8beb7f118441a3866cd27b50e0448478577cf8e6be88f7ab0b4cbc10aa1f"
+    },
+    {
+      "path": "tests/js/activity-history-controller.test.mjs",
+      "sha256": "36d82bc9bf11cf955fada01756f545b5cf0214316b3fbdd0f0ec7fc25dc8a00d"
+    },
+    {
+      "path": "tests/js/ask-my-knowledge-controller.test.mjs",
+      "sha256": "ad326250d59442ce8e56e5d7137cfaa921442f069677889d45e0e8831d783e64"
+    },
+    {
+      "path": "tests/js/auth-settings-boundary.test.mjs",
+      "sha256": "04fb7dc87808d3e65c63e14ace66079dc310d024bb6448421c9a24a66031e14a"
+    },
+    {
+      "path": "tests/js/cloud-handoff-controller.test.mjs",
+      "sha256": "960b2aaddc601b13b02d47706fd791e05c6881cb32fbb617d93bf779dd5853fc"
+    },
+    {
+      "path": "tests/js/cloud-handoff-view.test.mjs",
+      "sha256": "a042e8e2f30032e80bb543db725797df7ae4faf46f7c5d783f3b23ed0768a3ef"
+    },
+    {
+      "path": "tests/js/inbox-controller.test.mjs",
+      "sha256": "8e2e505e9902f7ad5b1526011543dd06ed4dcf4e2079b299a6e8802b0854f508"
+    },
+    {
+      "path": "tests/js/knowledge-workspace.test.mjs",
+      "sha256": "e1ff144cb95351ffdbcee315f32aaa886ea2c60c62f6a403b81b866238f83ebf"
+    },
+    {
+      "path": "tests/js/local-resource-features.test.mjs",
+      "sha256": "258f31cea9943bec9b9ff38e41fa2193345a32358a255459b1a2d18a72ae0db0"
+    },
+    {
+      "path": "tests/js/panel-view.test.mjs",
+      "sha256": "9fe4f5d0c3953f943b5675f4ed69b5346ea89fe67ee9d4eb3ab4f9e01fafaaca"
+    },
+    {
+      "path": "tests/js/panels-controller.test.mjs",
+      "sha256": "e0fe4ca4bc5a711d9cf1575ba668e8e3ec67bb90f685445f249034f6de503566"
+    },
+    {
+      "path": "tests/js/projects-activity-features.test.mjs",
+      "sha256": "7aa3269777bfcbd54374e421485ac5abc4e884de42add2c43c2098a243b33929"
+    },
+    {
+      "path": "tests/js/projects-controller.test.mjs",
+      "sha256": "a1548efdac83cd1b9cafd21eae5289d8d95fe005fa06d921591010fbc62ac5d1"
+    },
+    {
+      "path": "tests/js/specialist-workspace.test.mjs",
+      "sha256": "559318ebb2b62bc4eab43afe7a9ded9ad4fe495f67998056a34275e47745ce55"
+    },
+    {
+      "path": "tests/js/tasks-controller.test.mjs",
+      "sha256": "23fced4edda24717d23690186b3068ae657610f193745154c2ba4afc71371282"
+    },
+    {
+      "path": "tests/js/today-cockpit-actions.test.mjs",
+      "sha256": "48254e7b5e12fd9e425dfae2354650dfbd75642847d5e03946e23022509762cf"
+    },
+    {
+      "path": "tests/js/today-cockpit-requests.test.mjs",
+      "sha256": "f007c01d46ddd42a3789aa86da5a85e7489c7cc744809c829c5f158e32a3a4aa"
+    }
+  ]
+}

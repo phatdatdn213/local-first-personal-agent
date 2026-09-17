@@ -1,0 +1,102 @@
+{
+  "status": "PASS",
+  "scope": "offline_synthetic_only",
+  "python": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider",
+    "passed": 1743,
+    "warnings": 1,
+    "seconds": 33.8,
+    "warning": "Starlette/httpx deprecation"
+  },
+  "javascript": {
+    "command": "node --test tests/js/*.test.mjs",
+    "passed": 665,
+    "failed": 0,
+    "seconds": 3.35250975
+  },
+  "static": [
+    {
+      "command": ".venv/bin/ruff check src tests scripts/personal_os_runtime.py",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "3060d9",
+        "wall_time_seconds": 0.041987125,
+        "exit_code": 0,
+        "original_token_count": 5,
+        "output": "All checks passed!\n"
+      }
+    },
+    {
+      "command": ".venv/bin/ruff format --check src tests",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "1f4848",
+        "wall_time_seconds": 0.021611875,
+        "exit_code": 0,
+        "original_token_count": 7,
+        "output": "306 files already formatted\n"
+      }
+    },
+    {
+      "command": ".venv/bin/mypy",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "733f7c",
+        "wall_time_seconds": 0.6569425,
+        "exit_code": 0,
+        "original_token_count": 12,
+        "output": "Success: no issues found in 169 source files\n"
+      }
+    },
+    {
+      "command": ".venv/bin/mypy scripts/personal_os_runtime.py",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "b42adf",
+        "wall_time_seconds": 0.701116333,
+        "exit_code": 0,
+        "original_token_count": 11,
+        "output": "Success: no issues found in 1 source file\n"
+      }
+    },
+    {
+      "command": ".venv/bin/python -m compileall -q src scripts/personal_os_runtime.py",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "baf30d",
+        "wall_time_seconds": 0.028056375,
+        "exit_code": 0,
+        "original_token_count": 0,
+        "output": ""
+      }
+    },
+    {
+      "command": ".venv/bin/python -m pip check",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "b6f94a",
+        "wall_time_seconds": 1.244626667,
+        "exit_code": 0,
+        "original_token_count": 76,
+        "output": "WARNING: The directory '/Users/myloan/Library/Caches/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.\nNo broken requirements found.\n"
+      }
+    },
+    {
+      "command": "git diff --check",
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "255f61",
+        "wall_time_seconds": 0.111819792,
+        "exit_code": 0,
+        "original_token_count": 0,
+        "output": ""
+      }
+    }
+  ],
+  "production_lifecycle": 0,
+  "production_business": 0,
+  "live_inference": 0,
+  "real_data_tests": 0,
+  "external_send": 0,
+  "env_keychain_reads": 0
+}

@@ -1,0 +1,21 @@
+{
+  "scope": "outside Git repositories; root canonical docs",
+  "files": [
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "bd3f7d34f039f8bb598da65260ac93226d914273052864e6423d3d134add863f"
+    },
+    {
+      "path": "docs/MODULES.md",
+      "sha256": "8f10ddbb904849e20f6f0face7ad2d601e84a3b063df27802781b5a7a3633471"
+    },
+    {
+      "path": "docs/FLOWS.md",
+      "sha256": "04b8b35e18315539e8db66d224b48bd7148635b90d1b06e22b6cd198d52424bc"
+    },
+    {
+      "path": "docs/TESTING.md",
+      "sha256": "045df82de042fd8f507188e4e12d56150ba57449e99bdce6f6869191ec82c1b0"
+    }
+  ]
+}

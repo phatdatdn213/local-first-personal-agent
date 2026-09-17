@@ -1,0 +1,193 @@
+{
+  "rows": [
+    {
+      "width": 1440,
+      "route": "today",
+      "active": "Hôm nay",
+      "overflow": false,
+      "height": 1837
+    },
+    {
+      "width": 1440,
+      "route": "inbox",
+      "active": "\n        Hộp nhận\n      ",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "todos",
+      "active": "Công việc",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "projects",
+      "active": "\n        Mục tiêu\n      ",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "pomodoro",
+      "active": "\n        Tập trung\n      ",
+      "overflow": false,
+      "height": 2612
+    },
+    {
+      "width": 1440,
+      "route": "chat",
+      "active": "Trợ lý",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "knowledge-search",
+      "active": "\n            Kiến thức & Nghiên cứu\n          ",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "calendar",
+      "active": "Lịch & nhắc",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "notes",
+      "active": "Ghi chú & ý tưởng",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "morning-briefings",
+      "active": "\n            Bản tin sáng\n          ",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "cloud-handoff",
+      "active": "\n            Trợ lý chuyên môn & Xem lại\n          ",
+      "overflow": false,
+      "height": 1663
+    },
+    {
+      "width": 1440,
+      "route": "memories",
+      "active": "Ký ức",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 1440,
+      "route": "profile",
+      "active": "Cài đặt & Hồ sơ",
+      "overflow": false,
+      "height": 1585
+    },
+    {
+      "width": 390,
+      "route": "today",
+      "active": "Hôm nay",
+      "overflow": false,
+      "height": 2555
+    },
+    {
+      "width": 390,
+      "route": "inbox",
+      "active": "\n        Hộp nhận\n      ",
+      "overflow": false,
+      "height": 1141
+    },
+    {
+      "width": 390,
+      "route": "todos",
+      "active": "Công việc",
+      "overflow": false,
+      "height": 844
+    },
+    {
+      "width": 390,
+      "route": "projects",
+      "active": "\n        Mục tiêu\n      ",
+      "overflow": false,
+      "height": 897
+    },
+    {
+      "width": 390,
+      "route": "pomodoro",
+      "active": "\n        Tập trung\n      ",
+      "overflow": false,
+      "height": 4067
+    },
+    {
+      "width": 390,
+      "route": "chat",
+      "active": "Trợ lý",
+      "overflow": false,
+      "height": 844
+    },
+    {
+      "width": 390,
+      "route": "knowledge-search",
+      "active": "\n            Kiến thức & Nghiên cứu\n          ",
+      "overflow": false,
+      "height": 844
+    },
+    {
+      "width": 390,
+      "route": "calendar",
+      "active": "Lịch & nhắc",
+      "overflow": false,
+      "height": 1000
+    },
+    {
+      "width": 390,
+      "route": "notes",
+      "active": "Ghi chú & ý tưởng",
+      "overflow": false,
+      "height": 844
+    },
+    {
+      "width": 390,
+      "route": "morning-briefings",
+      "active": "\n            Bản tin sáng\n          ",
+      "overflow": false,
+      "height": 844
+    },
+    {
+      "width": 390,
+      "route": "cloud-handoff",
+      "active": "\n            Trợ lý chuyên môn & Xem lại\n          ",
+      "overflow": false,
+      "height": 2445
+    },
+    {
+      "width": 390,
+      "route": "memories",
+      "active": "Ký ức",
+      "overflow": false,
+      "height": 844
+    },
+    {
+      "width": 390,
+      "route": "profile",
+      "active": "Cài đặt & Hồ sơ",
+      "overflow": false,
+      "height": 2918
+    }
+  ],
+  "errors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "blocked": []
+}

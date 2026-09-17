@@ -1,0 +1,91 @@
+{
+  "date": "2026-09-15",
+  "environment": "synthetic current-code Chrome headless, real FastAPI/SQLite; no mocked business result",
+  "profiles": [
+    "local_full, disabled LLM",
+    "tailnet_work_write, disabled LLM"
+  ],
+  "browser_cells": 26,
+  "themes": [
+    "clean"
+  ],
+  "horizontal_document_overflow_cells": 0,
+  "personal_os_stage_via": "local API fixture; approval via browser UI",
+  "personal_os_applied_receipts": 1,
+  "calendar_created_once_deleted_once": true,
+  "calendar_final_rows": 0,
+  "todo_created_once_completed_once": true,
+  "todo_completed_rows_before_fixture_cleanup": 1,
+  "approval_posts": 5,
+  "business_requests": [
+    {
+      "method": "POST",
+      "path": "/personal-os/local/work",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/personal-os/local/work/{id}/result",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/approvals/{id}/approve",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/actions",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/approvals/{id}/approve",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/actions",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/approvals/{id}/approve",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/todos/proposals",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/approvals/{id}/approve",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/todos/proposals",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/approvals/{id}/approve",
+      "status": 200
+    }
+  ],
+  "external_browser_requests": 0,
+  "model_calls": 0,
+  "production_writes": 0,
+  "other_apps_controlled": 0,
+  "cleanup": "Two accepted-run temporary stores removed after readback; browser contexts and owned server stopped. Scratch scripts/screenshots and an earlier interrupted synthetic fixture remain in /private/tmp/personal-os-browser-review.",
+  "limits": [
+    "No physical iPhone",
+    "No other-theme/zoom/contrast full qualification",
+    "No live ChatGPT/n8n journey",
+    "13-route scan includes profile-denied routes, not proof each feature was usable",
+    "Initial 401 and one profile 403 console resource errors; not a zero-console claim",
+    "First tool session lost during permission update; one subsequent fixture failed mkdir before business calls; corrected with fresh temporary stores",
+    "One diagnostic SQL read used status instead of completed; corrected read-only, no data change"
+  ]
+}

@@ -1,0 +1,607 @@
+{
+  "release": "f102b1cc385a18e178ce3bab68e99489ab30f3ca83025e5e3f69325d6706c591",
+  "graph": {
+    "css/base.css": [],
+    "css/components.css": [],
+    "css/themes/cloudy.css": [
+      "/static/assets/themes/cloudy-background.svg"
+    ],
+    "css/themes/focus.css": [],
+    "css/tokens.css": [],
+    "css/ux-action-center.css": [],
+    "css/ux-activity-history.css": [],
+    "css/ux-cloud-handoff.css": [],
+    "css/ux-focus.css": [],
+    "css/ux-inbox.css": [],
+    "css/ux-knowledge-workspace.css": [],
+    "css/ux-local-capabilities.css": [],
+    "css/ux-mentor-project-execution.css": [],
+    "css/ux-projects.css": [],
+    "css/ux-research-library.css": [],
+    "css/ux-responsive.css": [],
+    "css/ux-settings.css": [],
+    "css/ux-shell.css": [],
+    "css/ux-speech-input.css": [],
+    "css/ux-today.css": [],
+    "dashboard-ux.css": [
+      "/static/css/base.css",
+      "/static/css/components.css",
+      "/static/css/themes/cloudy.css",
+      "/static/css/themes/focus.css",
+      "/static/css/tokens.css",
+      "/static/css/ux-action-center.css",
+      "/static/css/ux-activity-history.css",
+      "/static/css/ux-cloud-handoff.css",
+      "/static/css/ux-focus.css",
+      "/static/css/ux-inbox.css",
+      "/static/css/ux-knowledge-workspace.css",
+      "/static/css/ux-local-capabilities.css",
+      "/static/css/ux-mentor-project-execution.css",
+      "/static/css/ux-projects.css",
+      "/static/css/ux-research-library.css",
+      "/static/css/ux-responsive.css",
+      "/static/css/ux-settings.css",
+      "/static/css/ux-shell.css",
+      "/static/css/ux-speech-input.css",
+      "/static/css/ux-today.css"
+    ],
+    "dashboard.html": [
+      "/static/assets/themes/cloudy-background.svg",
+      "/static/dashboard-ux.css",
+      "/static/js/app.js",
+      "/static/js/appearance-bootstrap.js"
+    ],
+    "js/access-capabilities.js": [],
+    "js/activity-history-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/activity-history.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/activity-history-view.js",
+      "/static/js/features/activity-history/requests.js",
+      "/static/js/focus-session-events.js",
+      "/static/js/session.js",
+      "/static/js/ui.js"
+    ],
+    "js/api-error.js": [],
+    "js/api.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/api-error.js",
+      "/static/js/state.js"
+    ],
+    "js/app.js": [
+      "/static/js/api.js",
+      "/static/js/approval-runtime.js",
+      "/static/js/auth.js",
+      "/static/js/chat.js",
+      "/static/js/cloud-handoff.js",
+      "/static/js/connection-recovery-view.js",
+      "/static/js/feature-registry.js",
+      "/static/js/features/activity-history/index.js",
+      "/static/js/features/focus/index.js",
+      "/static/js/features/inbox/index.js",
+      "/static/js/features/morning-briefings/index.js",
+      "/static/js/features/projects/index.js",
+      "/static/js/features/resources/index.js",
+      "/static/js/features/settings/index.js",
+      "/static/js/features/tasks/index.js",
+      "/static/js/features/today/index.js",
+      "/static/js/knowledge-workspace.js",
+      "/static/js/navigation.js",
+      "/static/js/personal-os.js",
+      "/static/js/refresh-coordinator.js",
+      "/static/js/session.js",
+      "/static/js/state.js",
+      "/static/js/ui.js",
+      "/static/js/voice-speech-runtime.js"
+    ],
+    "js/appearance-bootstrap.js": [],
+    "js/appearance-state.js": [],
+    "js/appearance.js": [
+      "/static/js/appearance-state.js"
+    ],
+    "js/approval-controller.js": [
+      "/static/js/approval-view.js"
+    ],
+    "js/approval-runtime.js": [
+      "/static/js/api.js",
+      "/static/js/approval-controller.js",
+      "/static/js/auth.js",
+      "/static/js/feedback.js",
+      "/static/js/session.js",
+      "/static/js/state.js",
+      "/static/js/voice-approval-bridge.js",
+      "/static/js/voice-approval-state.js"
+    ],
+    "js/approval-view.js": [],
+    "js/ask-my-knowledge-view.js": [
+      "/static/js/knowledge-source-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/ask-my-knowledge.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/api.js",
+      "/static/js/ask-my-knowledge-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/assistant-response-policy.js": [],
+    "js/auth.js": [
+      "/static/js/api.js",
+      "/static/js/state.js",
+      "/static/js/ui.js"
+    ],
+    "js/chat.js": [
+      "/static/js/api.js",
+      "/static/js/approval-runtime.js",
+      "/static/js/assistant-response-policy.js",
+      "/static/js/auth.js",
+      "/static/js/feedback.js",
+      "/static/js/navigation.js",
+      "/static/js/session.js",
+      "/static/js/state.js",
+      "/static/js/ui.js"
+    ],
+    "js/cloud-handoff-confirmation.js": [],
+    "js/cloud-handoff-copy.js": [],
+    "js/cloud-handoff-operation.js": [],
+    "js/cloud-handoff-presentation.js": [],
+    "js/cloud-handoff-request.js": [
+      "/static/js/email-draft-request.js",
+      "/static/js/language-coach-request.js",
+      "/static/js/mentor-plan-request.js",
+      "/static/js/research-request-builder.js"
+    ],
+    "js/cloud-handoff-state.js": [],
+    "js/cloud-handoff-view.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/cloud-prompt-preview.js",
+      "/static/js/email-draft-view.js",
+      "/static/js/language-coach-view.js",
+      "/static/js/mentor-plan-view.js",
+      "/static/js/public-research-view.js",
+      "/static/js/specialist-workspace-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/cloud-handoff.js": [
+      "/static/js/api.js",
+      "/static/js/cloud-handoff-confirmation.js",
+      "/static/js/cloud-handoff-operation.js",
+      "/static/js/cloud-handoff-presentation.js",
+      "/static/js/cloud-handoff-state.js",
+      "/static/js/cloud-handoff-view.js",
+      "/static/js/email-draft-controller.js",
+      "/static/js/language-coach-controller.js",
+      "/static/js/manual-specialist-controller.js",
+      "/static/js/mentor-plan-controller.js",
+      "/static/js/mentor-project-execution-controller.js",
+      "/static/js/mentor-todo-controller.js",
+      "/static/js/public-research-controller.js",
+      "/static/js/research-dynamic-form.js",
+      "/static/js/session.js",
+      "/static/js/specialist-execution-channel.js",
+      "/static/js/specialist-workflow-registry.js",
+      "/static/js/specialist-workspace.js",
+      "/static/js/ui.js"
+    ],
+    "js/cloud-prompt-preview.js": [],
+    "js/connection-recovery-view.js": [],
+    "js/daily-focus-actions.js": [
+      "/static/js/daily-focus-state.js"
+    ],
+    "js/daily-focus-report.js": [
+      "/static/js/daily-focus-state.js"
+    ],
+    "js/daily-focus-state-merge.js": [
+      "/static/js/daily-focus-state-normalization.js"
+    ],
+    "js/daily-focus-state-normalization.js": [],
+    "js/daily-focus-state-reporting.js": [
+      "/static/js/daily-focus-state-normalization.js"
+    ],
+    "js/daily-focus-state-transitions.js": [
+      "/static/js/daily-focus-state-normalization.js",
+      "/static/js/daily-focus-state-reporting.js"
+    ],
+    "js/daily-focus-state.js": [
+      "/static/js/daily-focus-state-merge.js",
+      "/static/js/daily-focus-state-normalization.js",
+      "/static/js/daily-focus-state-reporting.js",
+      "/static/js/daily-focus-state-transitions.js"
+    ],
+    "js/daily-focus-storage.js": [
+      "/static/js/daily-focus-state-merge.js",
+      "/static/js/daily-focus-state-normalization.js"
+    ],
+    "js/daily-focus-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/daily-focus.js": [
+      "/static/js/daily-focus-actions.js",
+      "/static/js/daily-focus-report.js",
+      "/static/js/daily-focus-state.js",
+      "/static/js/daily-focus-storage.js",
+      "/static/js/daily-focus-view.js",
+      "/static/js/focus-session-events.js",
+      "/static/js/pomodoro-events.js",
+      "/static/js/pomodoro-state.js"
+    ],
+    "js/email-draft-controller.js": [
+      "/static/js/email-draft-request.js",
+      "/static/js/ui.js"
+    ],
+    "js/email-draft-request.js": [],
+    "js/email-draft-view.js": [],
+    "js/feature-registry.js": [],
+    "js/features/activity-history/index.js": [
+      "/static/js/activity-history.js"
+    ],
+    "js/features/activity-history/requests.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/focus/index.js": [
+      "/static/js/daily-focus.js",
+      "/static/js/focus-session.js",
+      "/static/js/pomodoro-alerts.js",
+      "/static/js/pomodoro.js"
+    ],
+    "js/features/inbox/index.js": [
+      "/static/js/inbox-view.js",
+      "/static/js/inbox.js"
+    ],
+    "js/features/inbox/requests.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/morning-briefings/index.js": [
+      "/static/js/morning-briefings.js"
+    ],
+    "js/features/morning-briefings/requests.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/projects/index.js": [
+      "/static/js/projects.js"
+    ],
+    "js/features/projects/requests.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/resources/index.js": [
+      "/static/js/panels.js"
+    ],
+    "js/features/resources/requests.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/settings/index.js": [
+      "/static/js/appearance.js",
+      "/static/js/panels.js",
+      "/static/js/settings.js"
+    ],
+    "js/features/tasks/index.js": [
+      "/static/js/features/tasks/requests.js",
+      "/static/js/todo-view.js",
+      "/static/js/todos.js"
+    ],
+    "js/features/tasks/requests.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/today/actions.js": [
+      "/static/js/api.js"
+    ],
+    "js/features/today/controller.js": [
+      "/static/js/features/today/actions.js",
+      "/static/js/features/today/requests.js",
+      "/static/js/features/today/snapshot.js",
+      "/static/js/features/today/view.js"
+    ],
+    "js/features/today/index.js": [
+      "/static/js/features/today/controller.js"
+    ],
+    "js/features/today/requests.js": [
+      "/static/js/api.js",
+      "/static/js/features/activity-history/requests.js",
+      "/static/js/features/projects/requests.js"
+    ],
+    "js/features/today/snapshot.js": [],
+    "js/features/today/view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/feedback.js": [],
+    "js/focus-session-events.js": [],
+    "js/focus-session-lifecycle.js": [
+      "/static/js/focus-session-state.js",
+      "/static/js/pomodoro-events.js",
+      "/static/js/pomodoro-state.js"
+    ],
+    "js/focus-session-state-merge.js": [
+      "/static/js/focus-session-state-normalization.js"
+    ],
+    "js/focus-session-state-normalization.js": [],
+    "js/focus-session-state-reporting.js": [
+      "/static/js/focus-session-state-normalization.js"
+    ],
+    "js/focus-session-state-transitions.js": [
+      "/static/js/focus-session-state-normalization.js"
+    ],
+    "js/focus-session-state.js": [
+      "/static/js/focus-session-state-normalization.js",
+      "/static/js/focus-session-state-reporting.js",
+      "/static/js/focus-session-state-transitions.js"
+    ],
+    "js/focus-session-storage.js": [
+      "/static/js/focus-session-state-merge.js",
+      "/static/js/focus-session-state-normalization.js"
+    ],
+    "js/focus-session-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/focus-session.js": [
+      "/static/js/focus-session-events.js",
+      "/static/js/focus-session-lifecycle.js",
+      "/static/js/focus-session-state.js",
+      "/static/js/focus-session-storage.js",
+      "/static/js/focus-session-view.js",
+      "/static/js/pomodoro-events.js",
+      "/static/js/ui.js"
+    ],
+    "js/handoff-review-center.js": [
+      "/static/js/api.js",
+      "/static/js/handoff-review-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/handoff-review-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/inbox-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/inbox.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/features/inbox/requests.js",
+      "/static/js/inbox-view.js",
+      "/static/js/refresh-guard.js",
+      "/static/js/session.js",
+      "/static/js/ui.js"
+    ],
+    "js/knowledge-search-view.js": [
+      "/static/js/knowledge-source-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/knowledge-search.js": [
+      "/static/js/api.js",
+      "/static/js/knowledge-search-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/knowledge-source-view.js": [],
+    "js/knowledge-workspace-view.js": [],
+    "js/knowledge-workspace.js": [
+      "/static/js/ask-my-knowledge.js",
+      "/static/js/knowledge-search.js",
+      "/static/js/knowledge-workspace-view.js",
+      "/static/js/research-library.js",
+      "/static/js/specialist-execution-channel.js",
+      "/static/js/ui.js"
+    ],
+    "js/language-coach-controller.js": [
+      "/static/js/language-coach-registry.js",
+      "/static/js/language-coach-request.js",
+      "/static/js/ui.js"
+    ],
+    "js/language-coach-registry.js": [],
+    "js/language-coach-request.js": [
+      "/static/js/language-coach-registry.js"
+    ],
+    "js/language-coach-view.js": [],
+    "js/manual-specialist-controller.js": [
+      "/static/js/api.js",
+      "/static/js/cloud-handoff-copy.js",
+      "/static/js/cloud-handoff-state.js",
+      "/static/js/cloud-prompt-preview.js",
+      "/static/js/feedback.js",
+      "/static/js/specialist-execution-channel.js",
+      "/static/js/ui.js"
+    ],
+    "js/mentor-plan-controller.js": [
+      "/static/js/mentor-plan-request.js",
+      "/static/js/ui.js"
+    ],
+    "js/mentor-plan-request.js": [],
+    "js/mentor-plan-view.js": [
+      "/static/js/mentor-project-execution-view.js",
+      "/static/js/mentor-todo-view.js"
+    ],
+    "js/mentor-project-execution-controller.js": [
+      "/static/js/api.js",
+      "/static/js/mentor-project-execution-view.js",
+      "/static/js/session.js"
+    ],
+    "js/mentor-project-execution-view.js": [],
+    "js/mentor-todo-controller.js": [
+      "/static/js/api.js",
+      "/static/js/mentor-todo-view.js",
+      "/static/js/session.js"
+    ],
+    "js/mentor-todo-view.js": [],
+    "js/morning-briefing-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/morning-briefings.js": [
+      "/static/js/features/morning-briefings/requests.js",
+      "/static/js/morning-briefing-view.js",
+      "/static/js/panel-loader.js",
+      "/static/js/ui.js"
+    ],
+    "js/navigation.js": [],
+    "js/panel-loader.js": [],
+    "js/panel-view.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/resource-actions.js"
+    ],
+    "js/panels.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/api.js",
+      "/static/js/features/resources/requests.js",
+      "/static/js/panel-loader.js",
+      "/static/js/panel-view.js",
+      "/static/js/resource-actions.js",
+      "/static/js/ui.js"
+    ],
+    "js/personal-os.js": [],
+    "js/pomodoro-alert-channels.js": [
+      "/static/js/pomodoro-state.js"
+    ],
+    "js/pomodoro-alert-state.js": [],
+    "js/pomodoro-alerts.js": [
+      "/static/js/pomodoro-alert-channels.js",
+      "/static/js/pomodoro-alert-state.js",
+      "/static/js/pomodoro-events.js",
+      "/static/js/ui.js"
+    ],
+    "js/pomodoro-events.js": [],
+    "js/pomodoro-state-normalization.js": [],
+    "js/pomodoro-state-reporting.js": [
+      "/static/js/pomodoro-state-normalization.js"
+    ],
+    "js/pomodoro-state-transitions.js": [
+      "/static/js/pomodoro-state-normalization.js",
+      "/static/js/pomodoro-state-reporting.js"
+    ],
+    "js/pomodoro-state.js": [
+      "/static/js/pomodoro-state-normalization.js",
+      "/static/js/pomodoro-state-reporting.js",
+      "/static/js/pomodoro-state-transitions.js"
+    ],
+    "js/pomodoro-storage.js": [
+      "/static/js/pomodoro-state-normalization.js"
+    ],
+    "js/pomodoro-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/pomodoro.js": [
+      "/static/js/pomodoro-events.js",
+      "/static/js/pomodoro-state.js",
+      "/static/js/pomodoro-storage.js",
+      "/static/js/pomodoro-view.js"
+    ],
+    "js/project-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/projects.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/features/projects/requests.js",
+      "/static/js/project-view.js",
+      "/static/js/session.js",
+      "/static/js/ui.js"
+    ],
+    "js/public-research-controller.js": [
+      "/static/js/research-request-builder.js",
+      "/static/js/ui.js"
+    ],
+    "js/public-research-view.js": [
+      "/static/js/knowledge-source-view.js"
+    ],
+    "js/refresh-coordinator.js": [],
+    "js/refresh-guard.js": [],
+    "js/research-dynamic-form.js": [
+      "/static/js/research-intent-registry.js"
+    ],
+    "js/research-form-state.js": [
+      "/static/js/research-intent-registry.js"
+    ],
+    "js/research-intent-registry.js": [],
+    "js/research-library-view.js": [
+      "/static/js/knowledge-source-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/research-library.js": [
+      "/static/js/api.js",
+      "/static/js/research-library-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/research-request-builder.js": [
+      "/static/js/research-form-state.js",
+      "/static/js/research-intent-registry.js"
+    ],
+    "js/resource-actions.js": [],
+    "js/session.js": [
+      "/static/js/state.js",
+      "/static/js/ui.js"
+    ],
+    "js/settings.js": [],
+    "js/specialist-execution-channel.js": [],
+    "js/specialist-workflow-registry.js": [],
+    "js/specialist-workspace-view.js": [
+      "/static/js/specialist-execution-channel.js",
+      "/static/js/ui.js"
+    ],
+    "js/specialist-workspace.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/api.js",
+      "/static/js/handoff-review-center.js",
+      "/static/js/specialist-execution-channel.js",
+      "/static/js/specialist-workspace-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/speech-input-state.js": [],
+    "js/speech-input.js": [
+      "/static/js/navigation.js",
+      "/static/js/speech-input-state.js",
+      "/static/js/speech-recognition-adapter.js"
+    ],
+    "js/speech-output-state.js": [],
+    "js/speech-output.js": [
+      "/static/js/speech-output-state.js",
+      "/static/js/speech-synthesis-adapter.js"
+    ],
+    "js/speech-recognition-adapter.js": [],
+    "js/speech-synthesis-adapter.js": [],
+    "js/state.js": [],
+    "js/todo-catalog.js": [],
+    "js/todo-reminders.js": [
+      "/static/js/ui.js"
+    ],
+    "js/todo-view.js": [
+      "/static/js/ui.js"
+    ],
+    "js/todos.js": [
+      "/static/js/access-capabilities.js",
+      "/static/js/features/tasks/requests.js",
+      "/static/js/refresh-guard.js",
+      "/static/js/resource-actions.js",
+      "/static/js/session.js",
+      "/static/js/todo-catalog.js",
+      "/static/js/todo-reminders.js",
+      "/static/js/todo-view.js",
+      "/static/js/ui.js"
+    ],
+    "js/ui.js": [],
+    "js/voice-approval-bridge.js": [],
+    "js/voice-approval-state.js": [],
+    "js/voice-command-controller.js": [
+      "/static/js/speech-input-state.js",
+      "/static/js/speech-recognition-adapter.js",
+      "/static/js/voice-command-dialogue.js",
+      "/static/js/voice-command-lifecycle.js",
+      "/static/js/voice-command-parser.js",
+      "/static/js/voice-command-registry.js",
+      "/static/js/voice-command-restart-policy.js",
+      "/static/js/voice-dialogue-parser.js"
+    ],
+    "js/voice-command-dialogue.js": [],
+    "js/voice-command-execution.js": [],
+    "js/voice-command-lifecycle.js": [],
+    "js/voice-command-parser.js": [
+      "/static/js/voice-command-registry.js"
+    ],
+    "js/voice-command-registry.js": [],
+    "js/voice-command-requests.js": [],
+    "js/voice-command-restart-policy.js": [],
+    "js/voice-dialogue-parser.js": [
+      "/static/js/voice-command-registry.js"
+    ],
+    "js/voice-speech-runtime.js": [
+      "/static/js/speech-input.js",
+      "/static/js/speech-output.js",
+      "/static/js/voice-command-controller.js",
+      "/static/js/voice-command-execution.js",
+      "/static/js/voice-command-requests.js"
+    ]
+  }
+}

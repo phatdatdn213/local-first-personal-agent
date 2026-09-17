@@ -1,0 +1,12 @@
+{
+  "date": "2026-09-16",
+  "scope": "user-authorized restart of main dashboard port 8000",
+  "job": "com.troly.local.private-runtime",
+  "original_pid": 7801,
+  "diagnosis": "Live static allowlist did not include newly added personal-os.js; HTTP 403 prevented module initialization.",
+  "initial_restart": {"command": "launchctl kickstart -k", "exit_code": 0, "qualification": "FAILED", "failure_phase": "serve_preflight", "failure_code": "remote_runtime_existing_serve_config"},
+  "recovery": {"owned_orphan_group": 7820, "verified_members": [7820, 7822], "proxy_target": "http://127.0.0.1:8000", "action": "SIGTERM exact verified group, confirm Serve configuration empty, one launchctl kickstart without -k", "exit_code": 0, "global_serve_reset": false},
+  "terminal": {"backend": "online", "serve": "online", "funnel": "offline", "active_profile": "tailnet_work_write", "health_http": 200, "personal_os_js_http": 200, "dashboard_status_fresh_unauthenticated_tab": "Chưa kết nối", "javascript_errors": 0, "browser_gets": 171, "additional_verification_gets": 2, "expected_boundary_responses": [401, 403], "browser_closed": true},
+  "counts": {"launchctl_kickstart": 2, "orphan_group_sigterm": 1, "agent_business_requests": 0, "agent_note_writes": 0, "live_inference": 0},
+  "limits": ["User authenticated tab not inspected; reload and authentication remain user-side.", "Standard runtime startup performs configured settings/credential loading, encrypted backup and preflight; no manual credential inspection or output.", "Dedicated Personal OS job on 8766 was not restarted or qualified.", "No source edits or offline tests; this is lifecycle and read-only UI verification, not full UX production acceptance.", "Earlier read-only browser check while backend offline failed with connection refused; successful terminal evidence follows scoped orphan cleanup."]
+}
