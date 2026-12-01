@@ -10,7 +10,7 @@ import {
 } from "./todo-catalog.js";
 import { resourceCommand } from "./resource-actions.js";
 import { hasDirtyOrFocusedInput } from "./refresh-guard.js";
-import { TODO_VIEW_IDS, renderTodos } from "./todo-view.js?v=20260915-personal-os-ux-1";
+import { TODO_VIEW_IDS, renderTodos, selectTodoFilter } from "./todo-view.js?v=20260915-personal-os-ux-1";
 import { element } from "./ui.js";
 import {
   fetchTodos,
@@ -30,7 +30,7 @@ export function hasTodoDraft(
 ) {
   return hasDirtyOrFocusedInput(container, {
     activeElement,
-    selector: 'input[type="datetime-local"]',
+    selector: "input, textarea",
   });
 }
 
@@ -50,6 +50,10 @@ export function applyTodos(todos, { background = false } = {}) {
       allowMutations: remoteMutations || chatMutations,
     };
     if (remoteMutations) renderOptions.remoteMutations = true;
+    if (capabilities && dashboardRequestAllowed("/data-deletion") &&
+        dashboardRequestAllowed("/data-deletion", { method: "POST" })) {
+      renderOptions.allowDeleteManagement = true;
+    }
     renderTodos(todos, renderOptions);
   }
   checkTodoReminders(todos);
@@ -64,6 +68,7 @@ export function createTodosController({
   approvalPort,
   onCommand,
   onOpenCreate,
+  onOpenDeletion = () => {},
   stageProposal = stageTodoProposal,
 } = {}) {
   const queueCommand =
@@ -114,7 +119,15 @@ export function createTodosController({
   async function handleTodoClick(event) {
     const button = event.target?.closest?.("button");
     if (!button || button.disabled) return;
-    if (button.dataset.todoEmptyAction === "create") {
+    if (button.dataset.todoFilterChoice) {
+      selectTodoFilter(todoList, button.dataset.todoFilterChoice);
+      return;
+    }
+    if (button.dataset.openTodoDeletion !== undefined) {
+      onOpenDeletion();
+      return;
+    }
+    if (button.dataset.todoCreate !== undefined || button.dataset.todoEmptyAction === "create") {
       if (remoteCreateEnabled()) {
         element(TODO_VIEW_IDS.createTitle).focus();
       } else {

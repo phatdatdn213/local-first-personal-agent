@@ -35,6 +35,30 @@
   font-size: clamp(3.75rem, 11vw, 6.5rem);
 }
 
+.focus-timer-target {
+  margin-inline: auto;
+  max-width: 34rem;
+  text-align: start;
+}
+
+.focus-timer-target p {
+  margin-block-start: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.focus-timer-target:has(select:disabled) .focus-target-label {
+  display: none;
+}
+
+.focus-timer-target select,
+.pomodoro-actions .button {
+  min-height: 44px;
+}
+
+#pomodoroCycleCount {
+  margin-block-start: 0.8rem;
+}
+
 .todo-actions input {
   min-height: 44px;
 }

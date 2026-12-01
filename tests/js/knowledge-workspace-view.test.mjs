@@ -29,8 +29,12 @@ class FakeElement {
     this.listeners.set(type, callback);
   }
 
-  dispatch(type) {
-    this.listeners.get(type)?.();
+  dispatch(type, event) {
+    this.listeners.get(type)?.(event);
+  }
+
+  focus() {
+    this.focused = true;
   }
 
   setAttribute(name, value) {
@@ -80,6 +84,32 @@ test("owns one visible surface and switches without changing feature state", () 
   assert.equal(nodes.get("knowledgeSearchSurface").hidden, true);
   assert.equal(nodes.get("askKnowledgeSurface").hidden, false);
   assert.equal(tabs[1].attributes.get("aria-selected"), "true");
+});
+
+test("moves selection and focus with the keyboard", () => {
+  const { documentRef, nodes, tabs } = fixture();
+  const view = workspaceView.createKnowledgeWorkspaceView({ documentRef });
+  view.initialize();
+  let prevented = 0;
+  const press = (tab, key) => tab.dispatch("keydown", {
+    key,
+    preventDefault() { prevented += 1; },
+  });
+
+  press(tabs[0], "ArrowLeft");
+  assert.equal(view.activeSurface(), "public_research");
+  assert.equal(nodes.get("publicResearchSurface").hidden, false);
+  assert.equal(tabs[3].focused, true);
+  assert.deepEqual(tabs.map((tab) => tab.tabIndex), [-1, -1, -1, 0]);
+
+  press(tabs[3], "ArrowRight");
+  assert.equal(view.activeSurface(), "search");
+  press(tabs[0], "End");
+  assert.equal(view.activeSurface(), "public_research");
+  press(tabs[3], "Home");
+  assert.equal(view.activeSurface(), "search");
+  press(tabs[0], "Tab");
+  assert.equal(prevented, 4);
 });
 
 test("keeps Cloud unavailable while reflecting Manual Public Research status", () => {

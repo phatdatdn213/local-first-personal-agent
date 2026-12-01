@@ -85,7 +85,7 @@ test("Morning Briefing refresh preserves prior UI when optional request fails", 
   assert.equal(controller.initialize(), false);
   await controller.refresh();
   assert.equal(view.nodes.get("morningBriefingsList").innerHTML, "rendered:1");
-  assert.match(view.nodes.get("morningBriefingStatus").textContent, /Đã tải 1/u);
+  assert.equal(view.nodes.get("morningBriefingStatus").textContent, "Đã tải bản tin.");
 
   fail = true;
   const outcome = await controller.refresh({ background: true });

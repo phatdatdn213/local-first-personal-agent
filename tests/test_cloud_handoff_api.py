@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from src.config.settings import Settings
+from src.core.access_profile import AccessProfile
 from src.integrations.orchestrator_cloud import OrchestratorCloudBridgeError
 from src.interfaces.api import create_app
 
@@ -18,6 +19,7 @@ def _settings(
     *,
     api_key: str = "dashboard-key",
     api_auth_required: bool = False,
+    profile: AccessProfile = AccessProfile.LOCAL_FULL,
 ) -> Settings:
     return Settings(
         _env_file=None,
@@ -29,6 +31,10 @@ def _settings(
         scheduler_enabled=False,
         api_key=api_key,
         api_auth_required=api_auth_required,
+        access_profile=profile,
+        remote_write_backup_snapshot_id="a" * 32
+        if profile in {AccessProfile.TAILNET_TODO_WRITE, AccessProfile.TAILNET_WORK_WRITE}
+        else "",
     )
 
 
@@ -694,12 +700,14 @@ def test_generic_get_projects_manual_or_local_execution(tmp_path: Path) -> None:
     assert bridge.calls == [("get_execution", {"execution_id": "a" * 32})]
 
 
+@pytest.mark.parametrize("profile", (AccessProfile.LOCAL_FULL, AccessProfile.TAILNET_WORK_WRITE))
 def test_review_center_list_filters_and_projects_only_safe_metadata(
     tmp_path: Path,
+    profile: AccessProfile,
 ) -> None:
     bridge = FakeCloudBridge()
     app = create_app(
-        _settings(tmp_path),
+        _settings(tmp_path, api_auth_required=True, profile=profile),
         orchestrator_cloud_bridge=bridge,
     )
 
@@ -742,10 +750,14 @@ def test_review_center_list_filters_and_projects_only_safe_metadata(
     ]
 
 
-def test_review_center_detail_is_read_only_and_payload_free(tmp_path: Path) -> None:
+@pytest.mark.parametrize("profile", (AccessProfile.LOCAL_FULL, AccessProfile.TAILNET_WORK_WRITE))
+def test_review_center_detail_is_read_only_and_payload_free(
+    tmp_path: Path,
+    profile: AccessProfile,
+) -> None:
     bridge = FakeCloudBridge()
     app = create_app(
-        _settings(tmp_path),
+        _settings(tmp_path, api_auth_required=True, profile=profile),
         orchestrator_cloud_bridge=bridge,
     )
 
@@ -762,6 +774,47 @@ def test_review_center_detail_is_read_only_and_payload_free(tmp_path: Path) -> N
     assert "prompt" not in response.text
     assert "result" not in response.text
     assert bridge.calls == [("get_execution_review", {"execution_id": "a" * 32})]
+
+
+def test_tailnet_work_review_requires_auth_and_keeps_full_handoff_routes_closed(
+    tmp_path: Path,
+) -> None:
+    bridge = FakeCloudBridge()
+    settings = _settings(
+        tmp_path,
+        api_auth_required=True,
+        profile=AccessProfile.TAILNET_WORK_WRITE,
+    )
+    headers = {"X-API-Key": "dashboard-key"}
+    review = "/orchestrator/cloud/executions"
+    handoff = "/orchestrator/cloud/handoffs"
+    execution_id = "a" * 32
+    with TestClient(create_app(settings, orchestrator_cloud_bridge=bridge)) as client:
+        projection = client.get("/access-capabilities", headers=headers).json()
+        allowed = {
+            (route["method"], route["path"])
+            for route in projection["allowed_api_requests"]
+            if route["path"].startswith("/orchestrator/cloud/")
+        }
+        assert allowed == {
+            ("GET", "/orchestrator/cloud/status"),
+            ("GET", review),
+            ("GET", f"{review}/{{execution_id}}"),
+            ("POST", f"{handoff}/{{execution_id}}/knowledge-proposal"),
+        }
+        assert client.get(review).status_code == 401
+        assert (
+            client.get(f"{review}/{execution_id}", headers={"X-API-Key": "wrong"}).status_code
+            == 401
+        )
+        assert client.get(f"{review}/invalid", headers=headers).status_code == 404
+        assert client.get(f"{handoff}/{execution_id}", headers=headers).status_code == 403
+        assert client.post(handoff, headers=headers, json={}).status_code == 403
+        assert (
+            client.post(f"{handoff}/{execution_id}/result", headers=headers, json={}).status_code
+            == 403
+        )
+    assert bridge.calls == []
 
 
 def test_review_center_rejects_unbounded_pagination_before_bridge(

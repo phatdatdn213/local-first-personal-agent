@@ -87,6 +87,6 @@ test("empty rendering and CTA presentation have no request or write authority", 
 
 test("feature request failures suppress guided empty presentation", () => {
   assert.match(inboxController, /catch \(error\) \{\s*hideInboxEmptyState\(\)/u);
-  assert.match(projectsController, /catch \(error\) \{\s*hideProjectEmptyState\(\)/u);
+  assert.match(projectsController, /catch \(error\) \{\s*if \(!initialized \|\| revision !== pageRevision\) return false;\s*hideProjectEmptyState\(\)/u);
   assert.match(today, /dataReady/u);
 });

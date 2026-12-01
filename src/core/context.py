@@ -18,12 +18,15 @@ class ContextBuilder:
         long_term: LongTermMemory,
         rules_loader: RulesLoader,
         skill_loader: SkillLoader,
+        *,
+        tailnet_local_chat: bool = False,
     ) -> None:
         self._settings = settings
         self._profile = profile_store
         self._long_term = long_term
         self._rules = rules_loader
         self._skills = skill_loader
+        self._tailnet_local_chat = tailnet_local_chat
 
     async def build_system_prompt(
         self,
@@ -35,6 +38,14 @@ class ContextBuilder:
         base = template.replace("{{agent_name}}", self._settings.agent_name)
 
         sections = [base]
+
+        if self._tailnet_local_chat:
+            sections.append(
+                "## Trợ lý trên máy qua kết nối riêng\n"
+                "Chỉ dùng hội thoại và các công cụ công việc được cung cấp. "
+                "Các thay đổi cần được người dùng duyệt từng lần."
+            )
+            return "\n\n".join(sections)
 
         if not include_local_context:
             sections.append(

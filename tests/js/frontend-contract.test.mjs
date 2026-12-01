@@ -6,7 +6,7 @@ const STATIC_ROOT = new URL("../../src/interfaces/static/", import.meta.url);
 const JAVASCRIPT_ROOT = new URL("js/", STATIC_ROOT);
 const CSS_ROOT = new URL("css/", STATIC_ROOT);
 const dashboardUx = await readFile(new URL("dashboard-ux.css", STATIC_ROOT), "utf8");
-const CURRENT_JAVASCRIPT_FILE_BUDGET = 154;
+const CURRENT_JAVASCRIPT_FILE_BUDGET = 155;
 
 const BASELINE = Object.freeze({
   capturedAt: "2026-08-15",
@@ -168,6 +168,13 @@ const REQUEST_INVENTORY = Object.freeze([
     effect: "read_only_query",
     approval: "Not applicable",
   },
+  {
+    feature: "Scoped data deletion preview",
+    module: "features/settings/data-deletion.js",
+    request: "POST /data-deletion",
+    effect: "destructive_proposal",
+    approval: "Action Center approve once after verified backup",
+  },
 ]);
 
 async function namesAt(url, suffix, prefix = "") {
@@ -291,7 +298,7 @@ test("freezes the complete browser-storage key inventory", () => {
 });
 
 test("freezes every non-GET frontend request and its approval entrypoint", () => {
-  assert.equal(REQUEST_INVENTORY.length, 15);
+  assert.equal(REQUEST_INVENTORY.length, 16);
   const byModule = new Map();
   for (const item of REQUEST_INVENTORY) {
     const items = byModule.get(item.module) || [];
@@ -314,6 +321,7 @@ test("freezes every non-GET frontend request and its approval entrypoint", () =>
       "ask-my-knowledge.js": 1,
       "knowledge-search.js": 1,
       "research-library.js": 1,
+      "features/settings/data-deletion.js": 1,
     },
   );
 
@@ -342,6 +350,7 @@ test("freezes every non-GET frontend request and its approval entrypoint", () =>
     "ask-my-knowledge.js": 1,
     "knowledge-search.js": 1,
     "research-library.js": 1,
+    "features/settings/data-deletion.js": 1,
   });
 
   for (const item of REQUEST_INVENTORY) {
@@ -393,7 +402,7 @@ test("platform owns approval runtime and injects one port into feature controlle
   assert.match(app, /approvalRuntime = createApprovalRuntime\(/);
   assert.equal(
     [...app.matchAll(/approvalPort:\s*approvalRuntime/g)].length,
-    9,
+    10,
   );
 });
 

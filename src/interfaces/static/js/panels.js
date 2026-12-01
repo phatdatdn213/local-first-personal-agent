@@ -1,6 +1,7 @@
 import {
   fetchCalendarEvents,
   fetchMemories,
+  fetchNote,
   fetchNotes,
   fetchVaultHealth,
   fetchProfile,
@@ -17,6 +18,7 @@ import {
   renderScheduledTasks,
 } from "./panel-view.js?v=20260916-todo-preview-1";
 import { resourceCommand } from "./resource-actions.js";
+import { hasDirtyOrFocusedInput } from "./refresh-guard.js";
 import { element } from "./ui.js";
 import { api } from "./api.js?v=20260916-todo-preview-1";
 import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
@@ -75,6 +77,7 @@ export function createResourcePanelController({
   resources,
   statusId,
   successMessage,
+  disabledMessage = "Quyền truy cập hiện tại chưa mở mục này.",
 } = {}) {
   if (!mountId || !statusId) {
     throw new TypeError("Resource panel requires mount/status IDs.");
@@ -110,6 +113,8 @@ export function createResourcePanelController({
           "warning",
         );
         for (const failure of outcome.failures) onFailure(failure.error);
+      } else if (Object.values(outcome.values).every((value) => value === DISABLED_RESOURCE)) {
+        setPanelStatus(status, disabledMessage);
       } else {
         setPanelStatus(status, successMessage, "success");
       }
@@ -152,10 +157,10 @@ function resourceOptions(options, definitions) {
       label: definition.label,
       name: definition.name,
       present(value) {
-        if (value === DISABLED_RESOURCE) return;
+        if (value === DISABLED_RESOURCE && !definition.clearWhenDisabled) return;
         presenters[definition.name](
           elementById(definition.targetId),
-          value,
+          value === DISABLED_RESOURCE ? null : value,
           resolveOption(definition.mutable),
         );
       },
@@ -202,17 +207,25 @@ export function createCalendarPanelController(options = {}) {
   const stage = options.stageCalendarAction || stageCalendarAction;
   const rememberSession = options.rememberActiveSession || (() => {});
   const timestamp = (value) => calendarTimestamp(value, currentAccessCapabilities()?.runtimeCapabilities?.timezone);
+  let previewInFlight = false;
   async function stagePreview(payload, source) {
+    if (previewInFlight) return;
+    previewInFlight = true;
+    if (source) source.disabled = true;
+    const status = elementById("remoteCalendarStatus");
+    status.textContent = "Đang chuẩn bị bản xem trước…";
     try {
       const data = await stage(payload);
       rememberSession(data.session_id, "local_assistant");
       approvalPort?.captureSource?.("calendar", source);
       approvalPort?.render?.([data.pending_approval]);
-      approvalPort?.trackStatus?.(data.pending_approval.id, elementById("remoteCalendarStatus"));
-      elementById("remoteCalendarStatus").textContent =
-        "Preview đã vào mục Hành động; lịch chưa thay đổi.";
+      approvalPort?.trackStatus?.(data.pending_approval.id, status);
+      status.textContent = "Bản xem trước nằm trong Cần quyết định.";
     } catch (error) {
-      elementById("remoteCalendarStatus").textContent = `Không thể tạo preview: ${error.message}`;
+      status.textContent = `Không thể tạo bản xem trước: ${error.message}`;
+    } finally {
+      previewInFlight = false;
+      if (source) source.disabled = false;
     }
   }
   const controller = createResourcePanelController({
@@ -237,19 +250,21 @@ export function createCalendarPanelController(options = {}) {
         action: button.dataset.resourceAction,
         event_id: Number(button.dataset.resourceId),
       };
-      if (payload.action === "update_local_calendar_event") {
-        const card = button.closest("article");
-        for (const field of ["title", "start_at"]) {
-          const value = card.querySelector(`[data-calendar-edit="${field}"]`).value;
-          payload[field] = field === "start_at" ? timestamp(value) : value;
+      try {
+        if (payload.action === "update_local_calendar_event") {
+          const card = button.closest("article");
+          payload.title = card.querySelector('[data-calendar-edit="title"]').value;
+          payload.start_at = timestamp(card.querySelector('[data-calendar-edit="start_at"]').value);
         }
+        void stagePreview(payload, button);
+      } catch (error) {
+        elementById("remoteCalendarStatus").textContent = error.message;
       }
-      void stagePreview(payload, button);
       return true;
     },
     mountId: "calendar",
     statusId: "calendarLoadStatus",
-    successMessage: "Lịch/nhắc local đã cập nhật.",
+    successMessage: "Đã cập nhật lịch và nhắc việc.",
   });
   const baseInitialize = controller.initialize;
   const baseRefresh = controller.refresh;
@@ -278,7 +293,11 @@ export function createCalendarPanelController(options = {}) {
     refresh(value) {
       const enabled = remoteWrite();
       if (enabled && !form) form = elementById("remoteCalendarCreateForm");
-      if (form) form.hidden = !enabled;
+      if (form) {
+        form.hidden = !enabled;
+        const disclosure = form.closest?.("details");
+        if (disclosure) disclosure.hidden = !enabled;
+      }
       const timezoneLabel = elementById("remoteCalendarTimezone");
       if (timezoneLabel) timezoneLabel.textContent = `Giờ nhập và hiển thị: ${currentAccessCapabilities()?.runtimeCapabilities?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone}.`;
 
@@ -288,6 +307,9 @@ export function createCalendarPanelController(options = {}) {
       } else if (!enabled && formListening) {
         form.removeEventListener("submit", onSubmit);
         formListening = false;
+      }
+      if (value?.background && enabled && hasDirtyOrFocusedInput(elementById("calendar-list"))) {
+        return Promise.resolve(null);
       }
       return baseRefresh(value);
     },
@@ -300,24 +322,39 @@ export function createCalendarPanelController(options = {}) {
   });
 }
 
+function resourceChatAllowed() {
+  return dashboardRequestAllowed("/chat", { method: "POST" });
+}
+
 export function createMemoriesPanelController(options = {}) {
-  const enabled = dashboardRequestAllowed("/memories");
+  const enabled = () => dashboardRequestAllowed("/memories");
   return createResourcePanelController({
     ...resourceOptions(options, [
-      { label: "Ký ức", name: "memories", targetId: "memories-list", enabled },
+      {
+        label: "Ký ức", name: "memories", targetId: "memories-list", enabled,
+        clearWhenDisabled: true,
+        mutable: resourceChatAllowed,
+      },
     ]),
     mountId: "memories",
     statusId: "memoriesLoadStatus",
-    successMessage: "Ký ức local đã được cập nhật.",
+    successMessage: "",
+    disabledMessage: "Danh sách ký ức chỉ mở khi dùng trợ lý trực tiếp trên Mac.",
   });
 }
 
 export function createNotesPanelController(options = {}) {
-  const readOnly = options.readOnly ?? !dashboardRequestAllowed("/chat", { method: "POST" });
+  const readOnly = () => {
+    const profile = currentAccessCapabilities()?.profile;
+    return options.readOnly ?? (
+      Boolean(profile && profile !== "local_full") || !resourceChatAllowed()
+    );
+  };
   const apiRequest = options.apiRequest || api;
   const approvalPort = options.approvalPort;
   const rememberSession = options.rememberActiveSession || (() => {});
   const onResourceAction = (button) => {
+    if (button.dataset.resourceAction === "delete_note" && readOnly()) return true;
     if (button.dataset.resourceAction !== "review_note_metadata") return false;
     button.disabled = true;
     void apiRequest("/notes/actions", {
@@ -329,26 +366,39 @@ export function createNotesPanelController(options = {}) {
       }),
     }).then((data) => {
       rememberSession(data.session_id, "local_assistant");
+      approvalPort?.captureSource?.("notes", button);
       approvalPort?.render?.([data.pending_approval], { focus: true });
     }).catch(options.onFailure || (() => {})).finally(() => {
       button.disabled = false;
     });
     return true;
   };
-  return createResourcePanelController({
-    ...resourceOptions(options, [
+  const presenters = options.presenters || {
+    ...DEFAULT_PRESENTERS,
+    notes: (container, items, mutable) => renderNotes(container, items, mutable, fetchNote),
+  };
+  const controller = createResourcePanelController({
+    ...resourceOptions({ ...options, presenters }, [
       { label: "Trạng thái kho", name: "vault_health", targetId: "notes-vault-health", mutable: false },
-      { label: "Ghi chú", name: "notes", targetId: "notes-list", mutable: !readOnly },
+      { label: "Ghi chú", name: "notes", targetId: "notes-list", mutable: () => !readOnly() },
     ]),
     mountId: "notes",
     onResourceAction,
     statusId: "notesLoadStatus",
-    successMessage: "Ghi chú local đã được cập nhật.",
+    successMessage: "Đã cập nhật danh sách ghi chú.",
+  });
+  return Object.freeze({
+    ...controller,
+    destroy() {
+      const search = (options.elementById || element)("notesSearch");
+      if (search) search.oninput = null;
+      return controller.destroy();
+    },
   });
 }
 
 export function createProfilePanelController(options = {}) {
-  const enabled = dashboardRequestAllowed("/profile");
+  const enabled = () => dashboardRequestAllowed("/profile");
   return createResourcePanelController({
     ...resourceOptions(options, [
       { label: "Hồ sơ", name: "profile", targetId: "profile-content", enabled },

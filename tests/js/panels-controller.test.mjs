@@ -21,6 +21,7 @@ const actionsUrl = moduleUrl(
 const requestStub = moduleUrl(`
   export const fetchCalendarEvents = () => [];
   export const fetchMemories = () => [];
+  export const fetchNote = () => ({});
   export const fetchNotes = () => [];
   export const fetchVaultHealth = () => ({});
   export const fetchProfile = () => ({});
@@ -47,6 +48,10 @@ const source = rawSource
   .replace('"./panel-loader.js"', JSON.stringify(loaderUrl))
   .replace('"./panel-view.js?v=20260916-todo-preview-1"', JSON.stringify(viewStub))
   .replace('"./resource-actions.js"', JSON.stringify(actionsUrl))
+  .replace('"./refresh-guard.js"', JSON.stringify(moduleUrl(await readFile(
+    new URL("../../src/interfaces/static/js/refresh-guard.js", import.meta.url),
+    "utf8",
+  ))))
   .replace(
     '"./access-capabilities.js?v=20260916-todo-preview-1"',
     JSON.stringify(moduleUrl(`
@@ -91,6 +96,37 @@ function fixture(...ids) {
   };
 }
 
+test("Profile and Memories recheck access after mount without reporting a load failure", async (t) => {
+  t.after(() => delete globalThis.__panelRequestAllowed);
+  let allowed = true;
+  globalThis.__panelRequestAllowed = () => allowed;
+  for (const [name, target, status, create] of [
+    ["profile", "profile-content", "profileLoadStatus", panels.createProfilePanelController],
+    ["memories", "memories-list", "memoriesLoadStatus", panels.createMemoriesPanelController],
+  ]) {
+    allowed = true;
+    const view = fixture(name, target, status);
+    let requests = 0;
+    let failures = 0;
+    const controller = create({
+      elementById: view.elementById,
+      onFailure() { failures += 1; },
+      requests: { [name]() { requests += 1; return Promise.resolve({}); } },
+      presenters: { [name](container, value) { container.rendered = value; } },
+    });
+    controller.initialize();
+    allowed = false;
+    assert.deepEqual((await controller.refresh()).failures, []);
+    assert.equal(requests, 0);
+    assert.equal(failures, 0);
+    assert.equal(view.nodes.get(target).rendered, name === "memories" ? null : "existing");
+    assert.match(view.nodes.get(status).textContent, name === "memories" ? /trực tiếp trên Mac/u : /Quyền truy cập hiện tại/u);
+    allowed = true;
+    await controller.refresh();
+    assert.equal(requests, 1);
+  }
+});
+
 test("Calendar partial refresh keeps failed data and presents successful lane", async () => {
   const view = fixture(
     "calendar",
@@ -130,7 +166,7 @@ test("Calendar partial refresh keeps failed data and presents successful lane", 
 });
 
 test("Notes refresh deduplicates requests and resource action stays code-owned", async () => {
-  const view = fixture("notes", "notes-vault-health", "notes-list", "notesLoadStatus");
+  const view = fixture("notes", "notes-vault-health", "notes-list", "notesLoadStatus", "notesSearch");
   const commands = [];
   let calls = 0;
   let release;

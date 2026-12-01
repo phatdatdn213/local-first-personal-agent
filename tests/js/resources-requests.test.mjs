@@ -26,6 +26,7 @@ test("resource request adapter keeps five exact reads and one Calendar proposal"
   requests.fetchScheduledTasks();
   requests.fetchMemories();
   await requests.fetchNotes();
+  await requests.fetchNote("mục ghi chú");
   requests.fetchProfile();
   requests.stageCalendarAction({ action: "delete_local_calendar_event", event_id: 7 });
   assert.deepEqual(globalThis.__resourceRequestCalls, [
@@ -33,11 +34,13 @@ test("resource request adapter keeps five exact reads and one Calendar proposal"
     ["/scheduled"],
     ["/memories"],
     ["/notes?limit=25&offset=0"],
+    ["/notes/m%E1%BB%A5c%20ghi%20ch%C3%BA"],
     ["/profile"],
     [
       "/calendar/actions",
       {
         method: "POST",
+        isolatedProposal: true,
         body: JSON.stringify({ action: "delete_local_calendar_event", event_id: 7 }),
       },
     ],

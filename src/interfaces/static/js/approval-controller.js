@@ -7,7 +7,10 @@ function requiredElement(value, name) {
 
 export function createApprovalController({
   container,
+  conversationBadge,
+  conversationTrigger,
   countBadge,
+  todayBadge,
   closeButton,
   documentRef = globalThis.document,
   drawer,
@@ -42,6 +45,7 @@ export function createApprovalController({
   function open({ focus = false } = {}) {
     drawer.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
+    conversationTrigger?.setAttribute("aria-expanded", "true");
     if (focus) heading.focus();
   }
 
@@ -65,6 +69,7 @@ export function createApprovalController({
   function close({ restore = true } = {}) {
     drawer.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
+    conversationTrigger?.setAttribute("aria-expanded", "false");
     if (restore) restoreFocus();
   }
 
@@ -74,12 +79,15 @@ export function createApprovalController({
 
   function updateCount(count) {
     pendingCount = Math.max(0, Number(count) || 0);
-    countBadge.textContent = String(pendingCount);
-    countBadge.hidden = pendingCount === 0;
+    for (const badge of [countBadge, conversationBadge, todayBadge]) {
+      if (!badge) continue;
+      badge.textContent = String(pendingCount);
+      badge.hidden = pendingCount === 0;
+    }
     trigger.classList.toggle("has-pending-action", pendingCount > 0);
   }
 
-  function render(items, { focus = true } = {}) {
+  function render(items, { focus = true, preserveEmpty = false } = {}) {
     const approvals = Array.isArray(items) ? items : [];
     pendingIds = approvals
       .map((item) =>
@@ -95,7 +103,7 @@ export function createApprovalController({
       open({ focus });
     } else {
       setStatus("");
-      close({ restore: false });
+      if (!preserveEmpty) close({ restore: false });
     }
     return approvals.length;
   }
@@ -113,6 +121,13 @@ export function createApprovalController({
       close();
     }
   });
+  if (conversationTrigger) {
+    listen(conversationTrigger, "click", () => {
+      captureSource("chat", conversationTrigger);
+      if (drawer.hidden) open({ focus: true });
+      else close();
+    });
+  }
   listen(closeButton, "click", () => close());
   listen(drawer, "keydown", (event) => {
     if (event.key === "Escape") close();

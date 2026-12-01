@@ -19,7 +19,11 @@ from src.memory.activity_migrations import migrate_activity_history_v1
 from src.memory.project_migrations import migrate_projects_v1
 from src.memory.session import SessionMemory
 from src.services.activity_history import ActivityHistoryService
-from src.tools.builtin.activity_tools import RecordFocusSessionTool, SetDailyFocusTargetTool
+from src.tools.builtin.activity_tools import (
+    ClearDailyFocusTargetTool,
+    RecordFocusSessionTool,
+    SetDailyFocusTargetTool,
+)
 from src.tools.registry import ToolRegistry, create_store
 
 
@@ -80,6 +84,7 @@ def _client(
     registry = ToolRegistry()
     registry.register(RecordFocusSessionTool(service))
     registry.register(SetDailyFocusTargetTool(service))
+    registry.register(ClearDailyFocusTargetTool(service))
     llm = NeverCalledLLM()
     agent = Agent(
         llm=llm,
@@ -159,9 +164,11 @@ def test_focus_and_daily_target_write_only_after_exact_approval(
                 "period": "daily",
                 "anchor_date": "2026-08-12",
                 "timezone": "Asia/Ho_Chi_Minh",
+                "focus_session_id": "phase-api-1",
             },
         ).json()
         assert before["focus"]["completed_sessions"] == 0
+        assert before["focus_session_recorded"] is False
         _approve(client, proposal)
 
         target = client.post(
@@ -185,10 +192,12 @@ def test_focus_and_daily_target_write_only_after_exact_approval(
                 "period": "daily",
                 "anchor_date": "2026-08-12",
                 "timezone": "Asia/Ho_Chi_Minh",
+                "focus_session_id": "phase-api-1",
             },
         )
         assert review.status_code == 200
         assert review.json()["focus"]["completed_sessions"] == 1
+        assert review.json()["focus_session_recorded"] is True
         assert review.json()["daily_goals"][0]["status"] == "met"
         assert review.json()["narrative"] is None
 
@@ -198,6 +207,26 @@ def test_focus_and_daily_target_write_only_after_exact_approval(
             json=focus_payload,
         )
         assert duplicate.status_code == 409
+        clear = client.post(
+            "/activity-history/actions",
+            headers=_headers(),
+            json={
+                "action": "clear_daily_focus_target",
+                "local_date": "2026-08-12",
+                "timezone": "Asia/Ho_Chi_Minh",
+            },
+        )
+        assert clear.status_code == 200, clear.text
+        assert (
+            client.get(review.request.url, headers=_headers()).json()["daily_goals"][0][
+                "target_sessions"
+            ]
+            == 1
+        )
+        _approve(client, clear.json())
+        after = client.get(review.request.url, headers=_headers()).json()
+        assert after["daily_goals"][0]["status"] == "not_recorded"
+        assert after["focus"]["completed_sessions"] == 1
     assert llm.call_count == 0
 
 

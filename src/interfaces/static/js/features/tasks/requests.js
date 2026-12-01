@@ -7,6 +7,7 @@ export function fetchTodos() {
 export function stageTodoProposal(payload) {
   return api("/todos/proposals", {
     method: "POST",
+    isolatedProposal: true,
     body: JSON.stringify(payload),
     omitSession: true,
   });

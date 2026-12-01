@@ -41,8 +41,7 @@ export function mountInboxView(mountElement) {
   });
   const headingCopy = staticNode(documentRef, "div");
   headingCopy.append(
-    staticNode(documentRef, "p", { className: "eyebrow", text: "Hộp nhận trên máy" }),
-    staticNode(documentRef, "h2", { text: "Tiếp nhận nhanh, phân loại sau" }),
+    staticNode(documentRef, "h2", { text: "Hộp nhận" }),
     staticNode(documentRef, "p", {
       className: "meta",
       text: "Không tự đọc vùng sao chép, email, tệp hoặc thư mục trên máy.",
@@ -69,6 +68,7 @@ export function mountInboxView(mountElement) {
     className: "card inbox-capture-card",
     id: INBOX_VIEW_IDS.captureForm,
   });
+  captureForm.hidden = true;
   const inputTypeLabel = staticNode(documentRef, "label", { text: "Cách nhập" });
   inputTypeLabel.setAttribute("for", INBOX_VIEW_IDS.inputType);
   const inputType = staticNode(documentRef, "select", {
@@ -85,7 +85,7 @@ export function mountInboxView(mountElement) {
   });
   content.dataset.speechInput = "true";
   content.maxLength = 1200;
-  content.rows = 6;
+  content.rows = 4;
   content.required = true;
   content.placeholder = "Ghi nhanh điều bạn muốn xử lý sau";
   const captureButton = staticNode(documentRef, "button", {
@@ -95,10 +95,10 @@ export function mountInboxView(mountElement) {
   captureButton.type = "submit";
   captureForm.append(
     staticNode(documentRef, "h3", { text: "Ghi nhanh" }),
-    inputTypeLabel,
-    inputType,
     contentLabel,
     content,
+    inputTypeLabel,
+    inputType,
     captureButton,
   );
 
@@ -114,7 +114,7 @@ export function mountInboxView(mountElement) {
     id: INBOX_VIEW_IDS.stateFilter,
   });
   stateFilter.append(
-    staticOption(documentRef, "", "Mới + đã xem"),
+    staticOption(documentRef, "", "Cần xử lý"),
     staticOption(documentRef, "new", "Mới"),
     staticOption(documentRef, "reviewed", "Đã xem"),
     staticOption(documentRef, "converted", "Đã chuyển"),
@@ -122,7 +122,7 @@ export function mountInboxView(mountElement) {
   );
   stateLabel.append(stateFilter);
   listToolbar.append(
-    staticNode(documentRef, "h3", { text: "Nội dung cần xử lý" }),
+    staticNode(documentRef, "h3", { text: "Danh sách đã lưu" }),
     stateLabel,
   );
   const list = staticNode(documentRef, "div", { id: INBOX_VIEW_IDS.list });
@@ -308,14 +308,17 @@ function renderItem(item, projects, options = {}) {
     todoEnabled = true,
     noteEnabled = true,
     projectEnabled = true,
+    conversionOpen = false,
   } = options;
   const article = document.createElement("article");
   article.className = "inbox-item";
   const heading = document.createElement("div");
   heading.className = "inbox-item-heading";
+  const badge = textNode("span", STATE_LABELS[item.state] || item.state, "inbox-state-badge");
+  badge.dataset.state = item.state;
   heading.append(
-    textNode("strong", item.input_type === "voice_transcript" ? "Bản ghi giọng nói" : "Văn bản"),
-    textNode("span", STATE_LABELS[item.state] || item.state, "inbox-state-badge"),
+    badge,
+    textNode("span", item.input_type === "voice_transcript" ? "Bản ghi giọng nói" : "Văn bản", "meta"),
   );
   const content = textNode("p", item.content, "inbox-item-content");
   const metadata = textNode(
@@ -338,13 +341,17 @@ function renderItem(item, projects, options = {}) {
     item.state === "reviewed" &&
     (todoEnabled || noteEnabled || projectEnabled || !remoteInbox)
   ) {
-    article.append(renderConversions(
+    const menu = textNode("details", "", "inbox-conversion-menu");
+    menu.dataset.itemId = String(item.id);
+    menu.open = conversionOpen;
+    menu.append(textNode("summary", "Chọn cách xử lý"), renderConversions(
       item, projects, {
         todoEnabled,
         noteEnabled: remoteInbox ? noteEnabled : true,
         projectEnabled: remoteInbox ? projectEnabled : true,
       },
     ));
+    article.append(menu);
   }
   if (item.state === "converted" && item.conversion_type) {
     article.append(
@@ -372,10 +379,11 @@ export function renderInboxPage(
   } = {},
 ) {
   const container = element("inboxList");
+  const openConversions = new Set(
+    Array.from(container.querySelectorAll(".inbox-conversion-menu[open]"), (menu) => menu.dataset.itemId),
+  );
   clear(container);
   const items = Array.isArray(page?.items) ? page.items : [];
-  element("inboxCaptureForm").hidden = remoteInbox && triageEnabled
-    && items.some((item) => item.state === "reviewed");
   if (!items.length) {
     if (guidedEmpty) {
       renderGuidedInboxEmpty(container);
@@ -393,6 +401,7 @@ export function renderInboxPage(
         todoEnabled,
         noteEnabled,
         projectEnabled,
+        conversionOpen: openConversions.has(String(item.id)),
       }),
     );
   }
@@ -428,7 +437,9 @@ export function renderInboxPage(
     onAction(payload);
   };
   const offset = Number(page?.offset) || 0;
-  element("inboxPageStatus").textContent = `Mục ${items.length ? offset + 1 : 0}–${offset + items.length}`;
+  element("inboxPageStatus").textContent = items.length
+    ? `Mục ${offset + 1}–${offset + items.length}`
+    : "Không có mục";
   element("inboxPreviousButton").disabled = offset === 0;
   element("inboxNextButton").disabled = page?.has_more !== true;
   return { hasMore: page?.has_more === true };
@@ -445,6 +456,7 @@ export function setInboxPermissions({
     control.disabled = !readEnabled;
   }
   const captureForm = element("inboxCaptureForm");
+  captureForm.hidden = !captureEnabled;
   for (const control of captureForm.querySelectorAll("input, textarea, select, button")) {
     control.disabled = !captureEnabled;
   }

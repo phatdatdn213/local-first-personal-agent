@@ -20,6 +20,7 @@ from src.core.access_profile import (
     capability_projection,
 )
 from src.interfaces.api import STATIC_DIR, create_app
+from src.core.types import Message, ToolCall
 from src.memory.project_migrations import migrate_projects_v1
 from src.tools.registry import create_store
 
@@ -322,6 +323,100 @@ def test_work_profile_opens_only_local_ai_status_reads() -> None:
     } <= allowed
     assert ("POST", "/orchestrator/cloud/handoffs") not in allowed
     assert ("POST", "/ask-my-knowledge/answers") not in allowed
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"llm_provider": "disabled"},
+        {"ollama_base_url": "https://model.invalid/v1"},
+        {"allow_remote_llm": True},
+    ],
+)
+def test_tailnet_chat_stays_closed_without_local_only_configuration(
+    tmp_path: Path, overrides: dict[str, object]
+) -> None:
+    settings = _settings(tmp_path, profile=AccessProfile.TAILNET_WORK_WRITE).model_copy(
+        update={"llm_provider": "ollama", **overrides}
+    )
+    with TestClient(create_app(settings, enable_tailnet_local_chat=True)) as client:
+        headers = {"X-API-Key": settings.api_key}
+        projection = client.get("/access-capabilities", headers=headers).json()
+        assert projection["runtime_capabilities"]["chat"] is False
+        assert (
+            client.post("/chat", headers=headers, json={"message": "Xin chào"}).status_code == 403
+        )
+
+
+def test_tailnet_local_chat_and_todo_require_session_bound_approval(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[list[Message]] = []
+
+    class SyntheticModel:
+        async def chat(
+            self, messages: list[Message], tools: list[dict] | None = None
+        ) -> tuple[str, list[ToolCall]]:
+            calls.append(messages)
+            assert {tool["function"]["name"] for tool in tools or []} <= {
+                "get_time",
+                "list_todos",
+                "add_todo",
+                "list_calendar_events",
+                "create_calendar_event",
+            }
+            return "Phản hồi mô phỏng từ mô hình local.", []
+
+    monkeypatch.setattr("src.core.agent.create_llm_provider", lambda _settings: SyntheticModel())
+    settings = _settings(tmp_path, profile=AccessProfile.TAILNET_WORK_WRITE).model_copy(
+        update={"llm_provider": "ollama", "ollama_base_url": "http://127.0.0.1:11434/v1"}
+    )
+    with TestClient(create_app(settings, enable_tailnet_local_chat=True)) as client:
+        key = {"X-API-Key": settings.api_key}
+        projection = client.get("/access-capabilities", headers=key).json()
+        assert projection["runtime_capabilities"]["chat"] is True
+        assert {"method": "POST", "path": "/chat"} in projection["allowed_api_requests"]
+        assert {"method": "DELETE", "path": "/session"} in projection["allowed_api_requests"]
+        assert projection["persistent_approval_allowed"] is False
+        assert client.post("/chat", json={"message": "Xin chào"}).status_code == 401
+        assert (
+            client.post(
+                "/chat",
+                headers=key,
+                json={"message": "Xin chào", "session_mode": "public_research"},
+            ).status_code
+            == 403
+        )
+        assert not calls
+        reply = client.post("/chat", headers=key, json={"message": "Xin chào bạn"})
+        assert reply.status_code == 200
+        assert reply.json()["response"] == "Phản hồi mô phỏng từ mô hình local."
+        assert reply.json()["session_mode"] == "local_assistant"
+        assert len(calls) == 1
+        session = {**key, "X-Session-ID": reply.json()["session_id"]}
+        proposal = client.post(
+            "/chat", headers=session, json={"message": "Thêm việc cần làm mua sữa"}
+        )
+        assert proposal.status_code == 200
+        [pending] = proposal.json()["pending_approvals"]
+        assert pending["allow_always"] is False
+        assert client.get("/todos", headers=key).json() == []
+        assert client.get("/approvals", headers=session).json()[0]["id"] == pending["id"]
+        approval_path = f"/approvals/{pending['id']}/approve"
+        denied = client.post(approval_path, headers=session, json={"always_allow": True})
+        assert denied.status_code == 200
+        assert denied.json()["pending_approvals"][0]["id"] == pending["id"]
+        assert client.get("/todos", headers=key).json() == []
+        approved = client.post(approval_path, headers=session, json={"always_allow": False})
+        assert approved.status_code == 200
+        assert client.get("/todos", headers=key).json()[0]["title"] == "mua sữa"
+        assert client.delete("/session", headers=session).json() == {"deleted": True}
+        assert (
+            client.post(
+                "/chat", headers=session, json={"message": "Tin nhắn tiếp theo"}
+            ).status_code
+            == 404
+        )
 
 
 def test_local_full_keeps_existing_known_route_behavior(tmp_path: Path) -> None:

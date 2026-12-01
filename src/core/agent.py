@@ -86,6 +86,7 @@ from src.tools.registry import (
     create_default_registry,
     create_mcp_manager,
     create_services,
+    create_tailnet_chat_registry,
 )
 from src.tools.base import Tool
 from src.tools.validation import ToolArgumentValidationError
@@ -279,7 +280,11 @@ class Agent:
                 return self._stage_code_owned_approvals_unlocked(
                     (tool_call,),
                     allowed_tool_names=frozenset(
-                        {"record_focus_session", "set_daily_focus_target"}
+                        {
+                            "record_focus_session",
+                            "set_daily_focus_target",
+                            "clear_daily_focus_target",
+                        }
                     ),
                     maximum=1,
                     error_prefix="activity_action",
@@ -1590,15 +1595,20 @@ async def create_agent(
     settings: Settings | None = None,
     *,
     connector_registry: AgentConnectorRegistry | None = None,
+    tailnet_local_chat: bool = False,
 ) -> Agent:
     settings = settings or Settings()
     store, profile_store, long_term = create_services(settings)
 
     llm = create_llm_provider(settings)
-    tools = create_default_registry(settings, store, long_term, profile_store)
+    tools = (
+        create_tailnet_chat_registry(settings, store)
+        if tailnet_local_chat
+        else create_default_registry(settings, store, long_term, profile_store)
+    )
 
-    mcp_manager = await create_mcp_manager(settings)
-    if mcp_manager.tools:
+    mcp_manager = None if tailnet_local_chat else await create_mcp_manager(settings)
+    if mcp_manager is not None and mcp_manager.tools:
         try:
             register_mcp_tools(tools, mcp_manager)
         except Exception:
@@ -1608,7 +1618,7 @@ async def create_agent(
     delegation_gateway: DelegationGateway | None = None
     tool_router: ToolRouter | None = None
     try:
-        if connector_registry is not None:
+        if not tailnet_local_chat and connector_registry is not None:
             delegation_gateway = DelegationGateway(connector_registry)
             for delegation_tool in build_delegation_tools(delegation_gateway):
                 tools.register(delegation_tool)
@@ -1629,6 +1639,7 @@ async def create_agent(
             long_term=long_term,
             rules_loader=RulesLoader(settings.rules_dir),
             skill_loader=SkillLoader(settings.skills_dir),
+            tailnet_local_chat=tailnet_local_chat,
         )
 
         return Agent(
@@ -1641,6 +1652,7 @@ async def create_agent(
             execution_policy=ToolExecutionPolicy(
                 settings.approval_grants_path,
                 remote_model=not settings.llm_is_local,
+                allow_persistent=not tailnet_local_chat,
             ),
             tool_router=tool_router,
             delegation_gateway=delegation_gateway,
@@ -1652,10 +1664,11 @@ async def create_agent(
                 await delegation_gateway.close()
             except Exception:
                 cleanup_failures += 1
-        try:
-            await mcp_manager.disconnect_all()
-        except Exception:
-            cleanup_failures += 1
+        if mcp_manager is not None:
+            try:
+                await mcp_manager.disconnect_all()
+            except Exception:
+                cleanup_failures += 1
         if cleanup_failures:
             emit_event(
                 "agent.connector_setup_cleanup",

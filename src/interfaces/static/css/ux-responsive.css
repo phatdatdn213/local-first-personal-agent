@@ -1,3 +1,9 @@
+@media (max-width: 38.75rem) {
+  .app-mark {
+    display: none;
+  }
+}
+
 @media (max-width: 48rem) {
   body {
     padding-bottom: 5.75rem;
@@ -5,6 +11,7 @@
 
   .app-header {
     align-items: flex-start;
+    gap: 0.5rem;
     padding: 0.85rem 1rem;
   }
 
@@ -12,14 +19,20 @@
     display: none;
   }
 
-  .header-actions {
-    align-items: flex-end;
-    flex-direction: column;
-    gap: 0.2rem;
+  .app-brand h1 {
+    font-size: 1.05rem;
   }
 
-  .status {
+  .header-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.2rem 0.35rem;
+  }
+
+  .header-actions .status {
     font-size: 0.75rem;
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 
   .action-center-trigger {
@@ -72,7 +85,7 @@
     display: grid;
     flex: 1 1 auto;
     gap: 0.2rem;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     min-width: 0;
     overflow: visible;
     width: 100%;
@@ -84,7 +97,7 @@
 
   .nav-more {
     bottom: auto;
-    flex: 0 0 3rem;
+    flex: 0 0 44px;
     margin-left: 0;
     position: relative;
     right: auto;
@@ -94,14 +107,13 @@
     flex-direction: column;
     gap: 0.15rem;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
+    white-space: normal;
     width: 100%;
   }
 
-  .nav-primary-tabs > button,
+  #primaryNavigation .nav-primary-tabs > button,
   .nav-more > summary {
-    font-size: 0.66rem;
+    font-size: 0.72rem;
     min-height: 54px;
     padding: 0.3rem 0.1rem;
   }
@@ -109,7 +121,7 @@
   .nav-more > summary {
     min-width: 0;
     white-space: nowrap;
-    width: 3rem;
+    width: 44px;
   }
 
   .nav-more-menu {
@@ -133,16 +145,8 @@
     text-align: left;
   }
 
-  .today-grid {
-    grid-template-columns: 1fr;
-  }
-
   .today-cockpit {
     grid-template-columns: 1fr;
-  }
-
-  .today-grid > .card {
-    min-height: auto;
   }
 
   .chat-box {

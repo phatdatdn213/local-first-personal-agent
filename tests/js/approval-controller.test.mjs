@@ -152,4 +152,7 @@ test("empty rendering closes the drawer while keeping the trigger usable", () =>
   assert.equal(elements.countBadge.hidden, true);
   assert.equal(elements.trigger.attributes.get("aria-expanded"), "false");
   assert.match(elements.container.innerHTML, /Không có hành động nào/);
+  elements.trigger.dispatch("click");
+  controller.render([], { preserveEmpty: true });
+  assert.equal(elements.drawer.hidden, false);
 });

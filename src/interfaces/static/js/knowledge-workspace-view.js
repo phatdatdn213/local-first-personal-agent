@@ -29,11 +29,25 @@ export function createKnowledgeWorkspaceView({ documentRef = document } = {}) {
   function initialize() {
     if (initialized) return false;
     initialized = true;
-    for (const button of documentRef.querySelectorAll(
+    const tabs = Array.from(documentRef.querySelectorAll(
       "[data-knowledge-workspace-tab]",
-    )) {
+    ));
+    for (const [index, button] of tabs.entries()) {
       button.addEventListener("click", () => {
         showSurface(button.dataset.knowledgeWorkspaceTab);
+      });
+      button.addEventListener("keydown", (event) => {
+        const next = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (!Number.isInteger(next)) return;
+        event.preventDefault();
+        const tab = tabs[next];
+        showSurface(tab.dataset.knowledgeWorkspaceTab);
+        tab.focus();
       });
     }
     showSurface(activeSurface);

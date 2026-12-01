@@ -129,8 +129,13 @@ export function createTodayCockpitView({
       const action = documentRef.createElement("button");
       action.type = "button";
       action.className = "button";
-      action.dataset.openPanel = "todos";
-      action.textContent = "Chọn việc quan trọng";
+      if (snapshot.todos.length) {
+        action.dataset.chooseTodayPriority = "";
+        action.textContent = "Chọn việc quan trọng";
+      } else {
+        action.dataset.openPanel = "todos";
+        action.textContent = "Mở Công việc";
+      }
       empty.append(action);
       container.append(empty);
       return;
@@ -243,6 +248,9 @@ export function createTodayCockpitView({
         : `Mục tiêu hôm nay: ${target.completedSessions}/${target.targetSessions} phiên · ${statusLabel(target.status)}`;
   }
 
+  let secretaryFailed = false;
+  let automationFailed = false;
+
   function renderSecretary(snapshot) {
     const suggestions = elementById("todaySecretarySuggestions");
     const decisions = elementById("todaySecretaryDecisions");
@@ -281,7 +289,7 @@ export function createTodayCockpitView({
       }
       container.append(list);
     };
-    renderItems(decisions, decisionItems, "Không có đề xuất nào đang chờ quyết định.");
+    renderItems(decisions, decisionItems, "Thư ký chưa báo đề xuất nào.");
     renderItems(suggestions, proposalItems, "Chưa có nhắc việc hoặc đề xuất mới.");
     renderItems(
       workResults,
@@ -294,12 +302,15 @@ export function createTodayCockpitView({
       "Không có kết quả nghiên cứu nào cần xem lại.",
     );
     const freshness = elementById("todaySecretaryFreshness");
-    freshness.textContent = snapshot.briefingFreshness === "fresh"
+    freshness.textContent = secretaryFailed
+      ? "Bản tin đang offline; dữ liệu cũ được giữ nhưng không còn được coi là mới."
+      : snapshot.briefingFreshness === "fresh"
       ? "Bản tin vừa được đọc trực tiếp từ dữ liệu trên máy."
       : snapshot.briefingFreshness === "stale"
         ? "Bản tin đã cũ; hãy làm mới trước khi dựa vào nội dung."
         : "Bản tin đang offline; dữ liệu cũ không được coi là mới.";
-    freshness.dataset.kind = snapshot.briefingFreshness === "fresh" ? "success" : "warning";
+    freshness.dataset.kind =
+      !secretaryFailed && snapshot.briefingFreshness === "fresh" ? "success" : "warning";
 
     if (!snapshot.automation.length) {
       workflowStatus.append(textNode(
@@ -310,11 +321,19 @@ export function createTodayCockpitView({
       list.className = "today-secretary-list today-workflow-list";
       for (const item of snapshot.automation) {
         const row = documentRef.createElement("li");
-        row.dataset.freshness = item.freshness;
+        const freshness = automationFailed ? "offline" : item.freshness;
+        row.dataset.freshness = freshness;
         row.append(
           textNode(documentRef, "strong", WORKFLOW_LABELS[item.workflow] || item.workflow),
-          textNode(documentRef, "span", FRESHNESS_LABELS[item.freshness], "meta"),
+          textNode(documentRef, "span", FRESHNESS_LABELS[freshness], "meta"),
         );
+        if (Number.isFinite(item.lastFinishedAt) || item.outcomeCode) {
+          const details = [
+            Number.isFinite(item.lastFinishedAt) && `Hoàn tất: ${new Date(item.lastFinishedAt).toLocaleString("vi-VN")}`,
+            item.outcomeCode && `Mã kết quả: ${item.outcomeCode}`,
+          ].filter(Boolean);
+          row.append(textNode(documentRef, "span", details.join(" · "), "meta"));
+        }
         list.append(row);
       }
       workflowStatus.append(list);
@@ -329,6 +348,16 @@ export function createTodayCockpitView({
     renderFocus(snapshot);
     renderDailyTarget(snapshot.dailyTarget);
     renderSecretary(snapshot);
+    const priority = documentRef?.getElementById?.("chatBriefPriority");
+    if (priority) {
+      priority.textContent = snapshot.selectedTodo?.title ??
+        (options.dataReady ? "Bạn chưa chọn việc ưu tiên." : "");
+    }
+    const calendar = documentRef?.getElementById?.("chatBriefCalendar");
+    const event = snapshot.calendar;
+    if (calendar) {
+      calendar.textContent = event ? `${event.title} · ${event.ongoing ? "Đang diễn ra" : timeLabel(event.startAt)}` : "";
+    }
     elementById("todayDate").textContent = new Intl.DateTimeFormat("vi-VN", {
       dateStyle: "full",
       timeZone: snapshot.timezone,
@@ -347,9 +376,13 @@ export function createTodayCockpitView({
     activityFailed = false,
     projectsAvailable = true,
     projectsFailed = false,
-    secretaryFailed = false,
-    automationFailed = false,
+    secretaryFailed: briefingReadFailed = false,
+    automationFailed: automationReadFailed = false,
+    secretaryAvailable = true,
+    automationAvailable = true,
   } = {}) {
+    secretaryFailed = briefingReadFailed;
+    automationFailed = automationReadFailed;
     const failures = [
       activityFailed ? "Lịch sử hoạt động" : "",
       projectsFailed ? "Mục tiêu" : "",
@@ -360,6 +393,8 @@ export function createTodayCockpitView({
     const unavailable = [
       activityAvailable ? "" : "Lịch sử hoạt động",
       projectsAvailable ? "" : "Mục tiêu",
+      secretaryAvailable ? "" : "Bản tin thư ký",
+      automationAvailable ? "" : "Trạng thái tự động hóa",
     ].filter(Boolean);
     status.textContent = failures.length
       ? `${failures.join(" và ")} chưa cập nhật; dữ liệu Tổng quan hôm nay cũ được giữ.`

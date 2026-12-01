@@ -282,7 +282,8 @@ async function prepareCloudPrompt(event) {
     });
     validatedSnapshotChannel(value, executionChannel);
     rememberSpecialistExecution(value.execution_id, executionChannel);
-    applyHandoffSnapshot(value, executionChannel);
+    const state = applyHandoffSnapshot(value, executionChannel);
+    if (state === "prepared") element("cloudPromptHeading").focus();
     setRequestLocked(true);
   } catch (error) {
     handleFailure(error, presentation.failureMessage);

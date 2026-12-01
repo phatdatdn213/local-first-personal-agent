@@ -25,9 +25,13 @@ export function createPomodoroView({ elementById = element } = {}) {
 
   function render(model) {
     elementById("pomodoroModeLabel").textContent = model.modeLabel;
-    const timer = elementById("pomodoroTimer");
-    timer.textContent = model.formattedRemaining;
-    timer.dateTime = `PT${model.remainingSeconds}S`;
+    for (const id of ["pomodoroTimer", "dashboardFocusTime"]) {
+      const timer = elementById(id);
+      timer.textContent = model.formattedRemaining;
+      timer.dateTime = `PT${model.remainingSeconds}S`;
+    }
+    elementById("dashboardFocusPhase").textContent = model.modeLabel;
+    elementById("dashboardFocusClock").dataset.running = String(model.running);
     const progress = elementById("pomodoroProgress");
     progress.max = model.durationSeconds;
     progress.value = Math.max(

@@ -1,6 +1,7 @@
 import { createPersonalOsWorkspace } from "./personal-os.js";
 import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260916-todo-preview-1";
 import { createApprovalRuntime } from "./approval-runtime.js";
+import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 import {
   CONNECTION_STATES,
   getConnectionState,
@@ -21,7 +22,7 @@ import { initializeKnowledgeWorkspace } from "./knowledge-workspace.js?v=2026091
 import { createInboxFeature } from "./features/inbox/index.js?v=20260916-todo-preview-1";
 import { createActivityHistoryFeature } from "./features/activity-history/index.js?v=20260916-todo-preview-1";
 import { createMorningBriefingsFeature } from "./features/morning-briefings/index.js";
-import { rememberActiveSession } from "./session.js";
+import { lockSessionToLocal, rememberActiveSession } from "./session.js";
 import { createProjectsFeature } from "./features/projects/index.js?v=20260916-todo-preview-1";
 import {
   createCalendarFeature,
@@ -29,6 +30,7 @@ import {
   createNotesFeature,
 } from "./features/resources/index.js?v=20260916-todo-preview-1";
 import { createSettingsFeature } from "./features/settings/index.js?v=20260901-ux-refresh-2";
+import { stageTodoProposal } from "./features/tasks/requests.js";
 import {
   createTasksFeature,
   fetchTodos,
@@ -76,6 +78,13 @@ function markTodayRefreshIssue() {
 function handleReadableAssistantResponse(value) {
   latestReadableAssistantResponse = String(value ?? "");
   optionalVoiceRuntime?.setResponse(latestReadableAssistantResponse);
+  renderChatVoiceSettings();
+}
+
+function renderChatVoiceSettings() {
+  const voiceStatus = optionalVoiceRuntime?.getStatus();
+  element("chatVoiceSettings").hidden = !latestReadableAssistantResponse ||
+    voiceStatus?.state !== "disabled";
 }
 
 function openTodoCreateSurface() {
@@ -84,12 +93,44 @@ function openTodoCreateSurface() {
   return true;
 }
 
+function openFocusSurface() {
+  showPanel("pomodoro");
+  element("focusDestinationHeading").focus();
+}
+
+async function requestFocusedTodoCompletion(todoId) {
+  const capabilities = currentAccessCapabilities();
+  if (capabilities?.profile === "local_full") return queueAgentCommand(`complete_todo #${todoId}`);
+  if (capabilities?.remoteWriteCapabilities?.todoComplete !== true ||
+      !dashboardRequestAllowed("/todos/proposals", { method: "POST" })) {
+    return { submitted: false };
+  }
+  const proposal = await stageTodoProposal({ action: "complete_todo", todo_id: todoId });
+  rememberActiveSession(proposal.session_id, "local_assistant");
+  approvalRuntime.captureSource("pomodoro", element("requestTodoCompletionButton"));
+  approvalRuntime.render([proposal.pending_approval]);
+  return { submitted: true };
+}
+
+function openTodoDeletionSurface() {
+  const panel = element("dataDeletionSettings");
+  if (panel.hidden) return;
+  showPanel("profile");
+  const group = element("dataDeletionGroup");
+  if (!group.disabled && group.value !== "todos") {
+    group.value = "todos";
+    group.dispatchEvent(new Event("change"));
+  }
+  panel.open = true;
+  panel.querySelector("summary").focus();
+}
+
 async function fetchDashboardSnapshot() {
   await api("/health");
   const capabilities = await loadAccessCapabilities();
   personalOsWorkspace?.refresh(capabilities);
   const todos = await fetchTodos();
-  return { todos };
+  return { capabilities, todos };
 }
 
 function handlePartialFailure(error) {
@@ -101,6 +142,16 @@ function handlePartialFailure(error) {
 }
 
 function applyDashboardSnapshot(snapshot, { background }) {
+  const chatAvailable = snapshot.capabilities.runtimeCapabilities.chat &&
+    dashboardRequestAllowed("/chat", { method: "POST" });
+  if (chatAvailable && snapshot.capabilities.profile === "tailnet_work_write") lockSessionToLocal();
+  element("chatSessionControls").hidden = !chatAvailable;
+  element("chatComposer").hidden = !chatAvailable;
+  const chatAvailability = element("chatAvailability");
+  chatAvailability.hidden = chatAvailable;
+  chatAvailability.textContent = chatAvailable
+    ? ""
+    : "Trò chuyện chưa khả dụng qua kết nối này. Bạn vẫn có thể mở Hôm nay để xem công việc và lịch.";
   const todoResult = featureRegistry.refresh("tasks", {
     background,
     todos: snapshot.todos,
@@ -277,7 +328,17 @@ async function reloadAfterAuthChange() {
 
 function initializeDashboard() {
   initializeSession();
-  initializeNavigation({ defaultPanel: "today" });
+  initializeNavigation({
+    defaultPanel: "today",
+    verticalLayout: window.matchMedia?.("(min-width: 58rem)"),
+  });
+  element("chatOpenToday").addEventListener("click", () => showPanel("today", { focus: true }));
+  element("chatOpenCalendar").addEventListener("click", () => showPanel("calendar", { focus: true }));
+  element("dashboardFocusClock").addEventListener("click", openFocusSurface);
+  element("chatVoiceSettings").addEventListener("click", () => {
+    showPanel("profile");
+    element("enableSpeechFeaturesButton").focus();
+  });
   connectionRecoveryView = createConnectionRecoveryView({
     onOpenSettings: () => {
       showPanel("profile");
@@ -290,6 +351,7 @@ function initializeDashboard() {
     reloadAll: reloadAfterAuthChange,
   });
   approvalRuntime = createApprovalRuntime({
+    requestAllowed: dashboardRequestAllowed,
     onAssistantResponse(message) {
       chatController?.setResponse(message);
     },
@@ -297,8 +359,7 @@ function initializeDashboard() {
   });
   personalOsWorkspace = createPersonalOsWorkspace({ apiRequest: api, approvalPort: approvalRuntime });
   focusFeature = createFocusFeature({
-    onRequestTodoCompletion: (todoId) =>
-      queueAgentCommand(`complete_todo #${todoId}`),
+    onRequestTodoCompletion: requestFocusedTodoCompletion,
   });
   optionalVoiceRuntime = createOptionalVoiceSpeechRuntime({
     focusStarter: () => focusFeature?.startFocusPomodoro() ?? {
@@ -313,11 +374,19 @@ function initializeDashboard() {
     queueAgentCommand,
   });
   optionalVoiceRuntime.setResponse(latestReadableAssistantResponse);
+  optionalVoiceRuntime.subscribeStatus(renderChatVoiceSettings);
   featureRegistry = createFeatureRegistry({
     features: [
       createTodayFeature({
         onOpenPanel: showPanel,
-        onOpenDecisions: () => element("actionCenterButton").click(),
+        onOpenFocus: (todoId) => {
+          if (todoId !== null) focusFeature.selectFocusTodoForNextSession(todoId);
+          openFocusSurface();
+        },
+        onOpenDecisions: (button) => {
+          approvalRuntime.captureSource("today", button);
+          element("actionCenterButton").click();
+        },
         onProposalStaged: () => approvalRuntime.loadPendingApprovals(),
         onFailure(error) {
           if (!handlePartialFailure(error)) markTodayRefreshIssue();
@@ -327,6 +396,7 @@ function initializeDashboard() {
         approvalPort: approvalRuntime,
         onCommand: queueAgentCommand,
         onOpenCreate: openTodoCreateSurface,
+        onOpenDeletion: openTodoDeletionSurface,
       }),
       focusFeature,
       createInboxFeature({
@@ -370,6 +440,7 @@ function initializeDashboard() {
         },
       }),
       createSettingsFeature({
+        approvalPort: approvalRuntime,
         onFailure(error) {
           if (!handlePartialFailure(error)) markTodayRefreshIssue();
         },

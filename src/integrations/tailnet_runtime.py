@@ -20,6 +20,8 @@ import urllib.request
 
 import uvicorn
 
+from src.config.model_baseline import REFERENCE_LOCAL_CHAT_MODEL
+
 from src.config.settings import Settings, get_settings
 from src.core.access_profile import AccessProfile, is_tailnet_api_key
 from src.core.remote_runtime_plan import RemoteRuntimePlan
@@ -297,6 +299,12 @@ def _tailnet_api_hosts(settings: Settings) -> str:
 class LocalTailnetRuntimeHost:
     """Real one-shot host adapter. Raw subprocess and HTTP bodies never escape."""
 
+    def __init__(
+        self, *, enable_data_deletion: bool = False, enable_local_chat: bool = False
+    ) -> None:
+        self._enable_data_deletion = enable_data_deletion
+        self._enable_local_chat = enable_local_chat
+
     def port_available(self, port: int) -> bool:
         probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
@@ -308,7 +316,7 @@ class LocalTailnetRuntimeHost:
         return True
 
     @staticmethod
-    def _port_has_no_listener(port: int) -> bool:
+    def port_has_no_listener(port: int) -> bool:
         probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         probe.settimeout(0.25)
         try:
@@ -389,13 +397,29 @@ class LocalTailnetRuntimeHost:
                 "api_allowed_hosts": _tailnet_api_hosts(context.settings),
                 "api_host": "127.0.0.1",
                 "google_calendar_enabled": False,
-                "llm_model": "",
-                "llm_provider": "disabled",
+                "llm_model": REFERENCE_LOCAL_CHAT_MODEL if self._enable_local_chat else "",
+                "llm_provider": "ollama" if self._enable_local_chat else "disabled",
+                "llm_max_retries": 0,
+                "ollama_base_url": "http://127.0.0.1:11434/v1",
                 "remote_write_backup_snapshot_id": backup_receipt.metadata.snapshot_id,
                 "scheduler_enabled": False,
             }
         )
-        app = create_app(settings)
+        backup_directory = backup_receipt.path.parent
+
+        def deletion_backup() -> str:
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+            archive = backup_directory / f"before-data-deletion-{stamp}.tlbackup"
+            created = context.backup_service.create_online_consistent(archive, context.passphrase)
+            if context.backup_service.verify(archive, context.passphrase) != created:
+                raise RemoteRuntimeHostError("remote_runtime_backup_verify_failed")
+            return created.snapshot_id
+
+        app = create_app(
+            settings,
+            data_deletion_backup=deletion_backup if self._enable_data_deletion else None,
+            enable_tailnet_local_chat=self._enable_local_chat,
+        )
         counting_app = _CountingApp(app)
         server = uvicorn.Server(
             uvicorn.Config(
@@ -496,8 +520,6 @@ class LocalTailnetRuntimeHost:
         if process.poll() is not None or _status_has_no_config("serve"):
             _stop_owned_process_group(process)
             drain_thread.join(timeout=2)
-            if not _status_has_no_config("serve"):
-                _safe_process(_tailscale_arguments("serve", "reset"))
             raise RemoteRuntimeHostError(
                 _safe_serve_failure_code(process.returncode, bytes(startup_output))
             )
@@ -565,9 +587,6 @@ class LocalTailnetRuntimeHost:
             serve_clean = _stop_owned_process_group(serve.process)
             serve.drain_thread.join(timeout=2)
             serve_clean = serve_clean and not serve.drain_thread.is_alive()
-            if not _status_has_no_config("serve"):
-                reset = _safe_process(_tailscale_arguments("serve", "reset"))
-                serve_clean = serve_clean and reset.returncode == 0
         backend_clean = backend is None
         if isinstance(backend, _BackendHandle):
             backend.server.should_exit = True
@@ -579,6 +598,6 @@ class LocalTailnetRuntimeHost:
         return RuntimeCleanup(
             backend_clean=backend_clean,
             serve_clean=serve_clean,
-            port_clean=True if backend is None else self._port_has_no_listener(port),
+            port_clean=True if backend is None else self.port_has_no_listener(port),
             config_clean=config_clean,
         )

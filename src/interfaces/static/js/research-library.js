@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 import {
   closeResearchDetail,
   renderResearchDetail,
@@ -33,11 +34,22 @@ function handleFailure(error, fallbackMessage) {
 
 export async function refreshResearchLibrary({ background = false } = {}) {
   const revision = ++listRevision;
+  const searchRequest = { method: "POST" };
+  if (!dashboardRequestAllowed("/research-notes/search", searchRequest)) {
+    detailRevision += 1;
+    currentItems = [];
+    selectedId = null;
+    closeResearchDetail();
+    renderResearchList(currentItems);
+    setResearchBusy(false);
+    setResearchStatus("Quyền truy cập hiện tại chưa mở kho nghiên cứu.");
+    return currentItems;
+  }
   if (!background) setResearchStatus("Đang tải kho nghiên cứu…");
   setResearchBusy(true);
   try {
     const value = await api("/research-notes/search", {
-      method: "POST",
+      ...searchRequest,
       body: JSON.stringify({ query: currentQuery(), limit: 50, offset: 0 }),
     });
     if (revision !== listRevision) return [];

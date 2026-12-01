@@ -23,11 +23,13 @@ const activityUrl = dataModule(`
   export const fetchActivityReview = () => {};
 `);
 const apiUrl = dataModule("export async function api() { return {}; }");
+const accessUrl = dataModule("export const dashboardRequestAllowed = () => true;");
 const requests = await import(dataModule(
   rawSource
     .replace('"../projects/requests.js"', JSON.stringify(projectUrl))
     .replace('"../activity-history/requests.js"', JSON.stringify(activityUrl))
-    .replace('"../../api.js?v=20260916-todo-preview-1"', JSON.stringify(apiUrl)),
+    .replace('"../../api.js?v=20260916-todo-preview-1"', JSON.stringify(apiUrl))
+    .replace('"../../access-capabilities.js?v=20260916-todo-preview-1"', JSON.stringify(accessUrl)),
 ));
 
 test("Today read port uses only bounded current endpoints", async () => {
@@ -88,6 +90,17 @@ test("Today read port uses only bounded current endpoints", async () => {
   ]);
   assert.equal((rawSource.match(/method:\s*["']POST["']/gu) || []).length, 0);
   assert.doesNotMatch(rawSource, /cloud|ollama|model/iu);
+});
+
+test("Today does not request sources excluded by the current profile", async () => {
+  const context = await requests.loadTodayCockpitContext(
+    { localDate: "2026-08-17", timezone: "UTC" },
+    { requestAllowed: () => false },
+  );
+  assert.deepEqual(context.activity, { available: false });
+  assert.deepEqual(context.projects, { available: false });
+  assert.deepEqual(context.secretary.briefing, { available: false });
+  assert.deepEqual(context.secretary.automationStatus, { available: false });
 });
 
 test("Today read lanes fail independently without fallback", async () => {

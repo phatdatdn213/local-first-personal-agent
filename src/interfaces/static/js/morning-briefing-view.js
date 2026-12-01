@@ -66,7 +66,8 @@ function normalizedBriefings(payload) {
       (item) =>
         item &&
         typeof item === "object" &&
-        typeof item.local_date === "string",
+        typeof item.local_date === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/u.test(item.local_date),
     )
     .map((item) => {
       const events = Array.isArray(item.events)
@@ -91,32 +92,54 @@ function normalizedBriefings(payload) {
     .sort((left, right) => right.localDate.localeCompare(left.localDate));
 }
 
-export function renderMorningBriefings(payload, now = Date.now()) {
+export function renderMorningBriefings(payload, now = Date.now(), openSections = new Set()) {
   const briefings = normalizedBriefings(payload);
   if (!briefings.length) {
     return '<div class="empty">Chưa có bản tin sáng.</div>';
   }
   const nowTimestamp = Number.isFinite(Number(now)) ? Number(now) : Date.now();
   return briefings
-    .map((briefing) => {
+    .map((briefing, index) => {
+      if (index && !briefing.eventCount && !briefing.events.length) return "";
+      const date = briefing.localDate;
+      const dateMarkup = `<time datetime="${date}">${date.split("-").reverse().join("/")}</time>`;
       const deliveryLabel =
         DELIVERY_LABELS[briefing.notificationStatus] || "Trạng thái không xác định";
       const generated = briefing.generatedAt
         ? ` · Tạo lúc ${escapeHtml(formatLocalTime(briefing.generatedAt))}`
         : "";
-      const events = briefing.events.length
-        ? briefing.events
-            .map((event) => renderEvent(event, nowTimestamp))
-            .join("")
-        : '<div class="empty morning-briefing-empty">Hôm nay không có lịch.</div>';
+      const eventMarkup = (events) => events.map((event) => renderEvent(event, nowTimestamp)).join("");
+      const noEvents = '<p class="meta morning-briefing-empty">Bản tin này không có lịch.</p>';
+      const meta = `<p class="meta">${deliveryLabel}${generated}</p>`;
+      if (index > 0) {
+        return `
+          <details class="card morning-briefing-card" data-briefing-disclosure="${date}"${openSections.has(date) ? " open" : ""}>
+            <summary class="morning-briefing-heading">${dateMarkup}<strong>${briefing.eventCount} sự kiện</strong></summary>
+            ${meta}
+            <div class="morning-briefing-events">${eventMarkup(briefing.events) || noEvents}</div>
+          </details>
+        `;
+      }
+      const upcoming = briefing.events.filter((event) => eventState(event, nowTimestamp)[1] !== "past");
+      const past = briefing.events.filter((event) => eventState(event, nowTimestamp)[1] === "past");
+      const key = `past-${date}`;
+      const currentEvents = eventMarkup(upcoming) || (past.length
+        ? '<p class="meta morning-briefing-empty">Không còn lịch sắp tới trong bản tin.</p>'
+        : noEvents);
       return `
         <article class="card morning-briefing-card">
           <div class="morning-briefing-heading">
-            <h3>${escapeHtml(briefing.localDate)}</h3>
-            <strong>${briefing.eventCount} lịch</strong>
+            <h3>Bản tin gần nhất ${dateMarkup}</h3>
+            <strong>${briefing.eventCount} sự kiện</strong>
           </div>
-          <p class="meta">${deliveryLabel}${generated}</p>
-          <div class="morning-briefing-events">${events}</div>
+          ${meta}
+          <div class="morning-briefing-events">${currentEvents}</div>
+          ${past.length ? `
+            <details class="morning-briefing-past" data-briefing-disclosure="${key}"${openSections.has(key) ? " open" : ""}>
+              <summary>Lịch đã qua (${past.length})</summary>
+              ${eventMarkup(past)}
+            </details>
+          ` : ""}
         </article>
       `;
     })

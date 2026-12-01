@@ -4,6 +4,126 @@
  * design-system modules.
  */
 
+.calendar-event {
+  display: grid;
+  gap: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.calendar-event-time {
+  color: var(--info-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-event-actions summary,
+#calendar > details > summary {
+  align-content: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.calendar-edit-fields,
+.calendar-edit-fields label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.calendar-edit-fields {
+  margin-block-start: 0.9rem;
+}
+
+.calendar-edit-fields input {
+  min-height: 44px;
+  padding-inline: 0.7rem;
+  width: 100%;
+}
+
+.calendar-action-status:not(:empty) {
+  margin-block-end: 0.8rem;
+}
+
+.conversation-layout {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.conversation-main,
+.conversation-brief {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.conversation-main,
+.conversation-brief,
+.conversation-brief > div {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.conversation-identity,
+.conversation-playback {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.conversation-identity img {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  object-position: center 36%;
+}
+
+.conversation-message {
+  background: var(--accent-hover);
+  border-radius: var(--radius-medium);
+  color: var(--on-accent);
+  justify-self: end;
+  max-width: 92%;
+  overflow-wrap: anywhere;
+  padding: 0.75rem 1rem;
+}
+
+.conversation-voice-settings {
+  justify-self: start;
+}
+
+.conversation-main #chat-response:not(:empty) {
+  background: var(--transparent-surface);
+  border-inline-start: 2px solid var(--accent);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0.75rem 1rem;
+}
+
+.conversation-main #chat-response:empty {
+  margin: 0;
+  position: absolute;
+}
+
+.conversation-brief {
+  align-self: start;
+  justify-items: start;
+}
+
+.conversation-brief > div {
+  border-block-start: 1px solid var(--border);
+  gap: 0.4rem;
+  justify-items: start;
+  overflow-wrap: anywhere;
+  padding-block-start: 0.8rem;
+  width: 100%;
+}
+
+@media (min-width: 67rem) {
+  .conversation-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 28%);
+  }
+}
+
 .chat-box {
   display: flex;
   gap: 0.5rem;
@@ -56,13 +176,43 @@
   margin-bottom: 1rem;
 }
 
+.todo-filters,
+.todo-list-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.todo-list-header {
+  display: grid;
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+
+.todo-filters .button,
+.todo-list-actions .button,
+.todo-actions button {
+  min-height: 44px;
+}
+
+.todo-filters .button[aria-pressed="true"] {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+.todo-filters span {
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 0.25rem;
+}
+
 .todo-card {
   background: var(--todo-surface);
   border-color: var(--todo-border);
   box-shadow: var(--card-shadow), var(--todo-stripe-shadow);
 }
 
-.todo-card h3 {
+.todo-card h4 {
   font-size: 1rem;
 }
 
@@ -72,14 +222,12 @@
 }
 
 .todo-card-details,
-.todo-edit-details,
-.todo-group-collapsible {
+.todo-edit-details {
   margin-top: 0.65rem;
 }
 
 .todo-card-details > summary,
-.todo-edit-details > summary,
-.todo-group-collapsible > summary {
+.todo-edit-details > summary {
   color: var(--muted);
   cursor: pointer;
   font-weight: 650;
@@ -101,11 +249,6 @@
 .todo-edit-fields textarea {
   padding: 0.65rem 0.75rem;
   width: 100%;
-}
-
-.todo-group-collapsible {
-  border-top: 1px solid var(--border);
-  padding-top: 0.35rem;
 }
 
 .todo-toolbar button,
@@ -135,11 +278,8 @@
 }
 
 .todo-group-title {
-  color: var(--muted);
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-  margin: 1rem 0 0.6rem;
-  text-transform: uppercase;
+  font-size: 1rem;
+  margin-block: 1.1rem 0.6rem;
 }
 
 .reminder-alert {
@@ -172,11 +312,6 @@
   margin-bottom: 0.75rem;
 }
 
-.morning-briefing-toolbar h2 {
-  font-size: 1.05rem;
-  margin-bottom: 0.25rem;
-}
-
 .morning-briefing-status {
   min-height: 1.2rem;
   margin-bottom: 0.75rem;
@@ -184,6 +319,36 @@
 
 .morning-briefing-heading {
   gap: 1rem;
+}
+
+.morning-briefing-heading h3 time {
+  display: block;
+  margin-block-start: 0.25rem;
+}
+
+.morning-briefing-card > summary {
+  display: list-item;
+}
+
+.morning-briefing-card summary {
+  align-content: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.morning-briefing-card summary strong {
+  margin-inline-start: 0.5rem;
+}
+
+.morning-briefing-toolbar .button,
+.morning-briefing-today {
+  min-height: 44px;
+}
+
+.morning-briefing-today {
+  align-items: center;
+  display: inline-flex;
+  text-decoration: none;
 }
 
 .morning-briefing-heading strong {
@@ -197,7 +362,9 @@
 
 .morning-briefing-event {
   border-top: 1px solid var(--border);
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
   padding: 0.75rem 0;
 }
 
@@ -228,12 +395,11 @@
 }
 
 .morning-briefing-empty {
-  padding: 1rem 0;
+  padding-block: 0.5rem;
 }
 
 .pomodoro-card,
 .pomodoro-config-card,
-.focus-session-card,
 .focus-history-card,
 .daily-focus-card,
 .focus-check-in-card,
@@ -381,7 +547,6 @@
   width: 100%;
 }
 
-.focus-session-card > p:not(.meta),
 .focus-history-card > p:not(.meta) {
   color: var(--text);
   font-size: 0.9rem;
@@ -585,9 +750,53 @@
   margin-top: 1rem;
 }
 
+.notes-browser label,
+.memories-browser label {
+  display: block;
+  margin-block-end: 0.4rem;
+}
+
+#notesSearch,
+#memorySearch {
+  font-size: 1rem;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  width: 100%;
+}
+
+#notesSearchStatus:not(:empty),
+#memorySearchStatus:not(:empty) {
+  margin-block-start: 0.5rem;
+}
+
+.notes-entry summary {
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.notes-entry[open] summary {
+  margin-block-end: 0.5rem;
+}
+
+.note-content,
+.memory-content {
+  font: inherit;
+  line-height: 1.6;
+  margin-block-start: 0.65rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#memoryDeleteHelp {
+  margin-block: 0.75rem;
+}
+
 .vault-health-card {
   border-inline-start: 0.3rem solid var(--border);
-  margin-bottom: 1rem;
+  padding-inline-start: 0.75rem;
 }
 
 .vault-health-card[data-vault-health="healthy"] {

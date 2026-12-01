@@ -106,11 +106,18 @@ export function createActivityHistoryController({
 
   async function loadReview() {
     if (!initialized || !ready) return false;
+    const draft = pendingDraft;
     const report = await requests.fetchReview({
       period: element("activityReviewPeriod").value,
       anchorDate: element("activityReviewAnchor").value,
       timezone,
+      ...(draft ? { focusSessionId: draft.id } : {}),
     });
+    if (draft && pendingDraft === draft && report.focus_session_recorded === true) {
+      pendingDraft = null;
+      element("activityReflection").value = "";
+      renderActivityFocusDraft(null);
+    }
     renderActivityReview(report);
     return true;
   }
@@ -206,11 +213,20 @@ export function createActivityHistoryController({
     });
   }
 
+  function handleClearDailyTarget() {
+    void stageAction({
+      action: "clear_daily_focus_target",
+      local_date: element("dailyTargetDate").value,
+      timezone,
+    });
+  }
+
   function initialize() {
     if (initialized) return false;
     if (writeAllowed) {
       listen(element("saveActivityFocusButton"), "click", handleSaveFocus);
       listen(element("saveDailyTargetButton"), "click", handleSaveDailyTarget);
+      listen(element("clearDailyTargetButton"), "click", handleClearDailyTarget);
     }
     listen(element("refreshActivityReviewButton"), "click", handleReviewRefresh);
     listen(element("activityReviewPeriod"), "change", handleReviewRefresh);

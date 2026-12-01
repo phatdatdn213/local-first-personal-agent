@@ -83,6 +83,29 @@ class ActivityRepository(Repository):
             )
         return True
 
+    def get_daily_target(self, local_date: str, timezone: str) -> tuple[int, str] | None:
+        with self._connect() as connection:
+            self._require_schema(connection)
+            row = connection.execute(
+                """SELECT target_sessions, updated_at FROM daily_focus_targets
+                   WHERE local_date = ? AND timezone = ?""",
+                (local_date, timezone),
+            ).fetchone()
+        return (int(row["target_sessions"]), str(row["updated_at"])) if row is not None else None
+
+    def clear_daily_target(
+        self, local_date: str, timezone: str, target_sessions: int, updated_at: str
+    ) -> bool:
+        with self._connect() as connection:
+            self._require_schema(connection)
+            cursor = connection.execute(
+                """DELETE FROM daily_focus_targets
+                   WHERE local_date = ? AND timezone = ?
+                     AND target_sessions = ? AND updated_at = ?""",
+                (local_date, timezone, target_sessions, updated_at),
+            )
+            return cursor.rowcount == 1
+
     def review_inputs(
         self,
         *,

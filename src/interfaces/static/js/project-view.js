@@ -132,7 +132,7 @@ export function renderProjectPage(
 function renderProgress(progress) {
   const container = element("projectProgress");
   clear(container);
-  const heading = textNode("strong", "Tiến độ tự động tính từ dữ liệu");
+  const heading = textNode("strong", "Tiến độ");
   const grid = document.createElement("div");
   grid.className = "project-progress-grid";
   const labels = projectProgressText(progress);
@@ -168,7 +168,7 @@ function renderMilestones(project, allowMutations) {
     copy.append(
       textNode(
         "p",
-        `${STATUS_LABELS[milestone.status] || milestone.status} · ` +
+        `${milestone.status === "pending" ? "Chưa hoàn thành" : STATUS_LABELS[milestone.status] || milestone.status} · ` +
           `${milestone.todo_completed}/${milestone.todo_total} việc · ` +
           `Hạn: ${optionalDate(milestone.due_at)}`,
         "meta",
@@ -229,9 +229,8 @@ export function renderProjectDetail(project, { allowMutations = true } = {}) {
   element("projectDetailStatus").textContent = STATUS_LABELS[project.status] || project.status;
   element("projectDetailTitle").textContent = project.title;
   element("projectDetailGoal").textContent = project.goal;
-  element("projectDetailDescription").textContent = project.description || "Không có mô tả.";
-  element("projectDetailDates").textContent =
-    `Tạo: ${optionalDate(project.created_at)} · Cập nhật: ${optionalDate(project.updated_at)} · Hạn: ${optionalDate(project.due_at)}`;
+  element("projectDetailDescription").textContent = project.description || "";
+  element("projectDetailDates").textContent = project.due_at ? `Hạn: ${optionalDate(project.due_at)}` : "";
   element("updateProjectTitle").value = project.title;
   element("updateProjectGoal").value = project.goal;
   element("updateProjectDescription").value = project.description || "";
@@ -240,8 +239,14 @@ export function renderProjectDetail(project, { allowMutations = true } = {}) {
   const mutable = ["active", "paused"].includes(project.status);
   element("updateProjectForm").hidden = !mutable || !allowMutations;
   element("changeProjectDataClassForm").hidden = !mutable || !allowMutations;
-  element("createMilestoneForm").hidden = !mutable || !allowMutations;
-  element("linkProjectTodoForm").hidden = !mutable || !allowMutations;
+  for (const id of ["createMilestoneForm", "linkProjectTodoForm"]) {
+    const form = element(id);
+    form.hidden = !mutable || !allowMutations;
+    const disclosure = form.closest?.(".project-subsection-actions");
+    if (disclosure) disclosure.hidden = form.hidden;
+  }
+  const management = container.querySelector?.(".project-management");
+  if (management) management.hidden = !allowMutations || project.status === "archived";
   renderProgress(project.progress);
   renderStatusActions(project, allowMutations);
   renderMilestones(project, allowMutations);
@@ -275,6 +280,8 @@ export function hideProjectDetail() {
 }
 
 export function setProjectsEnabled(enabled) {
+  const composer = document.getElementById("createProjectComposer");
+  if (composer) composer.hidden = !enabled;
   for (const formId of [
     "createProjectForm",
     "updateProjectForm",

@@ -8,10 +8,12 @@ import {
   fetchActivitySchema,
 } from "../activity-history/requests.js";
 import { api } from "../../api.js?v=20260916-todo-preview-1";
+import { dashboardRequestAllowed } from "../../access-capabilities.js?v=20260916-todo-preview-1";
 
 export const TODAY_PROJECT_LIMIT = 6;
 
 const DEFAULT_REQUESTS = Object.freeze({
+  requestAllowed: dashboardRequestAllowed,
   fetchActivityReview,
   fetchActivitySchema,
   fetchProjectDetail,
@@ -95,11 +97,16 @@ export async function loadTodayCockpitContext(
   { localDate, timezone },
   requests = DEFAULT_REQUESTS,
 ) {
+  const allowed = requests.requestAllowed ?? (() => true);
+  const unavailable = Object.freeze({ available: false });
   const [projects, activity, briefing, automationStatus] = await Promise.allSettled([
-    loadProjectContext(requests),
-    loadActivityContext(requests, { localDate, timezone }),
-    requests.fetchDailyBriefing({ localDate, timezone }),
-    requests.fetchAutomationStatus(),
+    allowed("/projects/schema-status") && allowed("/projects")
+      ? loadProjectContext(requests) : unavailable,
+    allowed("/activity-history/schema-status") && allowed("/activity-history/review")
+      ? loadActivityContext(requests, { localDate, timezone }) : unavailable,
+    allowed("/secretary/automation/daily-briefing")
+      ? requests.fetchDailyBriefing({ localDate, timezone }) : unavailable,
+    allowed("/secretary/automation/status") ? requests.fetchAutomationStatus() : unavailable,
   ]);
   const briefingLane = laneResult(briefing, {
     suggestions: [], work_results: [], categories: { research_needs_review: [] },

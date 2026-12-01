@@ -641,6 +641,18 @@ Ví dụ trong chat:
   Chỉ lịch sử `cancelled` / `completed` / `failed` mới có thể xóa vĩnh viễn.
 - Mọi nút xóa/hủy chỉ tạo command canonical và chờ **Cho phép lần này**;
   dashboard không có mutation API trực tiếp.
+- **Cài đặt → Quản lý dữ liệu** cho phép xóa từng mục hoặc xóa cả nhóm
+  Công việc, Dự án hay Hộp nhận trên runtime private có sao lưu mã hóa.
+  Xóa cả nhóm cần xem trước số mục và duyệt một lần trong **Cần quyết định**.
+  Backend chỉ xóa sau khi xác minh bản sao lưu và kiểm tra phạm vi vẫn khớp.
+  Xóa Dự án gỡ liên kết và xóa cột mốc của dự án, giữ các Công việc.
+  Xóa Hộp nhận giữ các bản ghi đã tạo từ mục đó. Tệp Obsidian và các nhóm
+  ngoài phạm vi được giữ nguyên. Bản sao lưu vẫn có thể chứa dữ liệu đã xóa.
+  **Lịch sử xóa gần đây** cho tra cứu 20 kết quả duyệt gần nhất, kể cả sau khi
+  runtime khởi động lại. Trạng thái chưa xác nhận cần được kiểm tra trước khi
+  thao tác lại. Biên nhận riêng chỉ lưu nhóm, ID, số mục, thời gian, trạng thái và
+  mã bản sao lưu, không lưu nội dung bị xóa. Khôi phục dữ liệu từ bản sao lưu
+  không thay đổi kết quả đã ghi tại thời điểm xóa.
 - Chat trực tiếp trên web
 - API dữ liệu mặc định yêu cầu `API_KEY`; nhập cùng key trên dashboard
 - Dashboard lưu `API_KEY` trong `sessionStorage` của đúng tab: refresh không

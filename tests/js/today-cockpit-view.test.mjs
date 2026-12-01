@@ -99,8 +99,8 @@ function snapshot() {
       title: "Project <A>",
     }],
     automation: [{
-      freshness: "stale", lastFinishedAt: null,
-      outcomeCode: "", workflow: "daily_review",
+      freshness: "stale", lastFinishedAt: Date.parse("2026-08-16T10:00:00Z"),
+      outcomeCode: "completed", workflow: "daily_review",
     }],
     briefingFreshness: "stale",
     researchResults: [],
@@ -134,6 +134,8 @@ test("Today Cockpit view renders local context text-only and keeps selection", (
       .children[0].children[0].textContent,
     "Báo cáo ngày",
   );
+  const workflow = testView.elements.get("todaySecretaryWorkflowStatus").children[0].children[0];
+  assert.match(workflow.children[2].textContent, /Hoàn tất: .*Mã kết quả: completed/u);
   assert.equal(rawSource.includes("innerHTML"), false);
 });
 
@@ -142,7 +144,10 @@ test("Today marks retained briefing offline after a failed refresh", () => {
   const view = createTodayCockpitView(testView);
   view.render(snapshot());
   view.setReady({ secretaryFailed: true, automationFailed: true });
+  view.render(snapshot());
   assert.match(testView.elements.get("todaySecretaryFreshness").textContent, /offline/u);
+  const workflow = testView.elements.get("todaySecretaryWorkflowStatus").children[0].children[0];
+  assert.equal(workflow.dataset.freshness, "offline");
   assert.equal(testView.elements.get("todayCockpitStatus").dataset.kind, "warning");
 });
 

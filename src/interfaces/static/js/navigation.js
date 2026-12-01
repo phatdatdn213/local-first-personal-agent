@@ -1,6 +1,8 @@
 const NAVIGATION_KEYS = new Set([
   "ArrowLeft",
   "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
   "Home",
   "End",
 ]);
@@ -146,6 +148,7 @@ export function createNavigationController({
   defaultPanel = "",
   tablistLabel = "Điều hướng dashboard",
   revealActiveTab = revealPrimaryTab,
+  verticalLayout = null,
 } = {}) {
   if (!documentRef) {
     throw new Error("Navigation requires a document.");
@@ -220,12 +223,13 @@ export function createNavigationController({
   function keyboardTargetIndex(event, currentIndex) {
     if (event.key === "Home") return 0;
     if (event.key === "End") return tabs.length - 1;
-    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1;
     return (currentIndex + direction + tabs.length) % tabs.length;
   }
 
   function handleTabKeydown(event) {
     if (!NAVIGATION_KEYS.has(event.key)) return;
+    if (["ArrowUp", "ArrowDown"].includes(event.key) && !verticalLayout?.matches) return;
     const currentIndex = tabs.indexOf(event.currentTarget);
     if (currentIndex < 0) return;
 
@@ -236,7 +240,11 @@ export function createNavigationController({
 
   function setupSemantics() {
     root.setAttribute("role", "tablist");
-    root.setAttribute("aria-orientation", "horizontal");
+    const updateOrientation = () => {
+      root.setAttribute("aria-orientation", verticalLayout?.matches ? "vertical" : "horizontal");
+    };
+    updateOrientation();
+    if (verticalLayout) listen(verticalLayout, "change", updateOrientation);
     if (!hasAccessibleLabel(root) && tablistLabel) {
       root.setAttribute("aria-label", tablistLabel);
     }

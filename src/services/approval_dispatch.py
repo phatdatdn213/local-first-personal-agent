@@ -8,6 +8,7 @@ Domain services retain session validation, expiry, receipts and write semantics.
 
 from __future__ import annotations
 
+from asyncio import to_thread
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, TypeAlias
@@ -15,6 +16,7 @@ from typing import Any, TypeAlias
 from src.core.access_profile import AccessProfile
 from src.core.types import AgentInteractionResult
 from src.services.context_exchange import ContextExchangeService
+from src.services.data_deletion import DataDeletionService
 from src.services.remote_knowledge_storage import RemoteKnowledgeStorageService
 from src.services.remote_inbox_capture import RemoteInboxCaptureService
 from src.services.remote_todo_write import RemoteTodoWriteService
@@ -30,6 +32,7 @@ ApprovalOwner: TypeAlias = (
     | RemoteProjectWriteService
     | RemoteCalendarWriteService
     | RemoteActivityWriteService
+    | DataDeletionService
 )
 
 
@@ -44,8 +47,18 @@ class ApprovalDispatch:
     project: Callable[[], RemoteProjectWriteService]
     calendar: Callable[[], RemoteCalendarWriteService]
     activity: Callable[[], RemoteActivityWriteService]
+    deletion: Callable[[], DataDeletionService] | None = None
+    tailnet_local_chat: bool = False
 
     def owner(self, session_id: str, action_id: str | None = None) -> ApprovalOwner | None:
+        if self.deletion is not None:
+            deletion = self.deletion()
+            if (
+                deletion.owns_session(session_id)
+                if action_id is None
+                else deletion.owns_action(action_id)
+            ):
+                return deletion
         context = self.context()
         if (
             context.owns_session(session_id)
@@ -101,7 +114,10 @@ class ApprovalDispatch:
                 else RemoteTodoWriteService.owns_action(action_id)
             ):
                 return self.todo()
-            return self.project()
+            project = self.project()
+            if self.tailnet_local_chat and not project.owns_session(session_id):
+                return None
+            return project
         if self.profile is AccessProfile.TAILNET_TODO_WRITE:
             return self.todo()
         return None
@@ -118,7 +134,11 @@ class ApprovalDispatch:
             return None
         if not approve:
             return owner.reject(session_id=session_id, action_id=action_id)
-        # Knowledge alone has asynchronous persistence. No retry or fallback on errors.
+        if isinstance(owner, DataDeletionService):
+            return await to_thread(
+                owner.approve, session_id=session_id, action_id=action_id, always_allow=always_allow
+            )
+        # No retry or fallback on errors.
         if isinstance(owner, RemoteKnowledgeStorageService):
             return await owner.approve(
                 session_id=session_id, action_id=action_id, always_allow=always_allow

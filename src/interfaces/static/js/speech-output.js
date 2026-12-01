@@ -59,6 +59,10 @@ export function createSpeechOutputController({
   const stopButton = documentRef?.getElementById?.(
     "stopSpeechOutputButton",
   );
+  const chatPlayback = documentRef?.getElementById?.("chatPlayback");
+  const chatListen = documentRef?.getElementById?.("chatListenButton");
+  const chatStop = documentRef?.getElementById?.("chatStopListeningButton");
+  const chatStatus = documentRef?.getElementById?.("chatPlaybackStatus");
   const effectiveChunkTimeoutMilliseconds =
     Number.isFinite(Number(chunkTimeoutMilliseconds)) &&
     Number(chunkTimeoutMilliseconds) > 0
@@ -87,9 +91,11 @@ export function createSpeechOutputController({
   }
 
   function setStatus(message, kind = "ready") {
-    if (!status) return;
-    status.textContent = message;
-    status.dataset.kind = STATUS_KIND[kind] ?? STATUS_KIND.ready;
+    for (const node of [status, chatStatus]) {
+      if (!node) continue;
+      node.textContent = message;
+      node.dataset.kind = STATUS_KIND[kind] ?? STATUS_KIND.ready;
+    }
   }
 
   function selectedLanguage() {
@@ -117,6 +123,9 @@ export function createSpeechOutputController({
       stopButton.hidden = !speaking;
       stopButton.disabled = destroyed || !speaking;
     }
+    if (chatPlayback) chatPlayback.hidden = destroyed || !hasResponse;
+    if (chatListen) chatListen.disabled = destroyed || speaking || !hasResponse || !hasVoice;
+    if (chatStop) chatStop.hidden = destroyed || !speaking;
     if (autoReadControl) autoReadControl.disabled = destroyed || !hasVoice;
     if (languageControl) languageControl.disabled = destroyed || !adapter.supported;
     if (rateControl) rateControl.disabled = destroyed || !adapter.supported;
@@ -496,6 +505,8 @@ export function createSpeechOutputController({
     if (autoReadControl) autoReadControl.checked = false;
     readButton?.addEventListener?.("click", speakPreparedResponse);
     stopButton?.addEventListener?.("click", handleStopClick);
+    chatListen?.addEventListener?.("click", speakPreparedResponse);
+    chatStop?.addEventListener?.("click", handleStopClick);
     languageControl?.addEventListener?.("change", handleConfigurationChange);
     inputLanguageControl?.addEventListener?.(
       "change",
@@ -518,6 +529,8 @@ export function createSpeechOutputController({
     unsubscribeVoices();
     readButton?.removeEventListener?.("click", speakPreparedResponse);
     stopButton?.removeEventListener?.("click", handleStopClick);
+    chatListen?.removeEventListener?.("click", speakPreparedResponse);
+    chatStop?.removeEventListener?.("click", handleStopClick);
     languageControl?.removeEventListener?.(
       "change",
       handleConfigurationChange,

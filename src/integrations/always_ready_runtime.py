@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -181,23 +182,50 @@ def start_private_runtime(
     raise AlwaysReadyRuntimeError("always_ready_start_timeout")
 
 
-def stop_private_runtime(*, state_path: Path) -> None:
-    if _loaded(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL):
-        result = _safe_run(
-            ["launchctl", "bootout", _service_target(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL)]
-        )
+def _private_owner_running() -> bool:
+    result = _safe_run(["launchctl", "print", _service_target(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL)])
+    return (
+        result.returncode == 0
+        and re.search(rb"(?m)^\tpid = [1-9][0-9]*\s*$", result.stdout) is not None
+    )
+
+
+def stop_private_runtime(
+    *, state_path: Path, cleanup_timeout: float = 30.0, poll_interval: float = 0.25
+) -> None:
+    if cleanup_timeout <= 0 or poll_interval <= 0:
+        raise AlwaysReadyRuntimeError("always_ready_cleanup_timeout_invalid")
+    target = _service_target(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL)
+    if _private_owner_running():
+        result = _safe_run(["launchctl", "kill", "SIGTERM", target])
+        if result.returncode != 0 and _private_owner_running():
+            raise AlwaysReadyRuntimeError("always_ready_stop_failed")
+    host = LocalTailnetRuntimeHost()
+    deadline = time.monotonic() + cleanup_timeout
+    while True:
+        port_clear = host.port_has_no_listener(8000)
+        try:
+            config_clean = (
+                port_clear and not _private_owner_running() and host.private_serve_available()
+            )
+        except RemoteRuntimeHostError:
+            config_clean = False
+        if config_clean or time.monotonic() >= deadline:
+            break
+        time.sleep(min(poll_interval, max(0.0, deadline - time.monotonic())))
+    if config_clean and _loaded(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL):
+        result = _safe_run(["launchctl", "bootout", target])
         if result.returncode != 0:
             raise AlwaysReadyRuntimeError("always_ready_stop_failed")
-    config_clean = LocalTailnetRuntimeHost().private_serve_available()
     _write_state(
         state_path,
         {
             "active_profile": "offline",
-            "backend": "offline",
+            "backend": "offline" if port_clear else "unknown",
             "cleanup": "clean" if config_clean else "unknown",
             "funnel": "offline" if config_clean else "unknown",
             "incident": "none" if config_clean else "required",
-            "serve": "offline",
+            "serve": "offline" if config_clean else "unknown",
         },
     )
     if not config_clean:
@@ -335,7 +363,7 @@ def _write_state(path: Path, document: dict[str, str]) -> None:
 def run_private_runtime(*, port: int, state_path: Path) -> None:
     """Run backend + foreground private Serve until launchd requests shutdown."""
 
-    host = LocalTailnetRuntimeHost()
+    host = LocalTailnetRuntimeHost(enable_data_deletion=True, enable_local_chat=True)
     plan = replace(
         build_remote_runtime_plan(now=datetime.now(timezone.utc), ttl_seconds=3600),
         port=port,
@@ -390,7 +418,7 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
         )
         phase = "running"
         while not stopping:
-            outcome = host.wait_for_completion(60, serve)
+            outcome = host.wait_for_completion(1, serve)
             if outcome == "serve_stopped":
                 raise RemoteRuntimeHostError("remote_runtime_serve_stopped")
     except RemoteRuntimeHostError as error:
@@ -415,11 +443,11 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
             state_path,
             {
                 "active_profile": "offline",
-                "backend": "offline",
+                "backend": "offline" if cleanup.backend_clean and cleanup.port_clean else "unknown",
                 "cleanup": "clean" if cleanup.complete else "unknown",
                 "funnel": "offline" if cleanup.config_clean else "unknown",
-                "incident": "none",
-                "serve": "offline",
+                "incident": "none" if cleanup.complete else "required",
+                "serve": "offline" if cleanup.serve_clean and cleanup.config_clean else "unknown",
                 **failure,
             },
         )

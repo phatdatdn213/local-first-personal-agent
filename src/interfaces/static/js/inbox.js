@@ -113,10 +113,11 @@ export function createInboxController({
     try {
       const data = await requests.stageAction(payload);
       rememberActiveSession(data.session_id, "local_assistant");
-      approvalPort.captureSource?.("inbox");
+      approvalPort.captureSource?.("inbox", document.activeElement);
       approvalPort.render([data.pending_approval]);
+      approvalPort.trackStatus?.(data.pending_approval.id, element("inboxStatus"));
       setStatus(
-        "Bản xem trước đã vào Hành động; chỉ lưu khi bạn cho phép.",
+        "Bản xem trước nằm trong Cần quyết định.",
         "success",
       );
       return true;
@@ -176,7 +177,7 @@ export function createInboxController({
         projects,
         (payload) => void stageAction(payload),
         {
-          guidedEmpty: state === "",
+          guidedEmpty: state === "" && currentPermissions.captureEnabled,
           remoteInbox: currentPermissions.remoteInbox,
           triageEnabled: currentPermissions.triageEnabled,
           todoEnabled: currentPermissions.todoEnabled,
@@ -184,10 +185,9 @@ export function createInboxController({
           projectEnabled: currentPermissions.projectEnabled,
         },
       ).hasMore;
-      setInboxPermissions(currentPermissions);
       setStatus(
         currentPermissions.captureEnabled
-          ? "Hộp nhận đã được tải. Gợi ý được tạo theo quy tắc trên máy."
+          ? ""
           : "Hộp nhận đã tải ở chế độ chỉ xem. Bạn có thể đọc và làm mới; tạo mới đang bị khóa.",
         currentPermissions.captureEnabled ? "success" : "warning",
       );

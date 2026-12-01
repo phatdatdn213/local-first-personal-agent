@@ -89,7 +89,7 @@ test("renders untrusted content as text and exposes a canonical action", () => {
     },
   ]);
 
-  assert.equal(descendants(target, "h3")[0].textContent, "<img src=x onerror=alert(1)>");
+  assert.equal(descendants(target, "summary")[0].textContent, "<img src=x onerror=alert(1)>");
   const buttons = descendants(target, "button");
   assert.equal(buttons.length, 1);
   assert.equal(buttons[0].dataset.resourceAction, "delete_note");
@@ -103,6 +103,46 @@ test("does not create an action for an unsafe resource ID", () => {
   ]);
 
   assert.equal(descendants(target, "button").length, 0);
+});
+
+test("filters memories locally, preserves the filter on refresh, and clears denied content", () => {
+  const target = container();
+  const search = { value: "so thich" };
+  const status = { textContent: "" };
+  const browser = {
+    hidden: true,
+    querySelector: (selector) => ({ "#memorySearch": search, "#memorySearchStatus": status })[selector],
+  };
+  target.parentElement = browser;
+  target.querySelectorAll = () => descendants(target, "article");
+  const items = [
+    { id: 7, category: "preference", content: "<b>Cà phê</b>\nÍt đường", created_at: "2026-12-01T08:00:00Z" },
+    { id: 8, category: "work", content: "Chuẩn bị báo cáo" },
+  ];
+
+  view.renderMemories(target, items);
+  assert.equal(browser.hidden, false);
+  assert.deepEqual(target.children.map((card) => card.hidden), [false, true]);
+  assert.equal(target.children[0].children[0].textContent, "Sở thích · 01/12/2026 · #7");
+  assert.equal(target.children[0].children[1].textContent, "<b>Cà phê</b>\nÍt đường");
+  assert.equal(descendants(target, "button")[0].dataset.resourceAction, "delete_memory");
+  assert.equal(status.textContent, "1 / 2 ký ức");
+
+  search.value = "#8";
+  view.renderMemories(target, items);
+  assert.deepEqual(target.children.map((card) => card.hidden), [true, false]);
+  search.value = "không khớp";
+  search.oninput();
+  assert.equal(status.textContent, "Không tìm thấy ký ức phù hợp.");
+
+  view.renderMemories(target, items, false);
+  assert.equal(descendants(target, "button").length, 0);
+  view.renderMemories(target, null);
+  assert.equal(browser.hidden, true);
+  assert.deepEqual(target.children, []);
+  assert.equal(search.value, "");
+  assert.equal(search.oninput, null);
+  assert.equal(status.textContent, "");
 });
 
 test("read-only Notes renders canonical content without edit or delete controls", () => {
@@ -136,6 +176,24 @@ test("read-only Calendar renders local events without deletion", () => {
   assert.equal(descendants(target, "button").length, 0);
 });
 
+test("notes read details only after opening and display literal text", async () => {
+  const target = container();
+  const read = [];
+  view.renderNotes(target, [{ id: 9, title: "Ghi chú", slug: "ghi-chu" }], false, async (slug) => {
+    read.push(slug);
+    return { content: "<img src=x onerror=alert(1)>" };
+  });
+  const entry = target.children[0];
+  assert.equal(entry.open, false);
+  assert.equal(descendants(target, "button").length, 0);
+  assert.deepEqual(read, []);
+  entry.open = true;
+  await entry.ontoggle();
+  await entry.ontoggle();
+  assert.deepEqual(read, ["ghi-chu"]);
+  assert.equal(descendants(target, "pre")[0].textContent, "<img src=x onerror=alert(1)>");
+});
+
 test("Phase 23 Calendar renders update/delete but scheduled state stays read-only", () => {
   const calendar = container();
   view.renderCalendarEvents(
@@ -147,6 +205,11 @@ test("Phase 23 Calendar renders update/delete but scheduled state stays read-onl
     descendants(calendar, "button").map((button) => button.dataset.resourceAction),
     ["delete_local_calendar_event", "update_local_calendar_event"],
   );
+  const event = descendants(calendar, "article")[0];
+  assert.equal(event.children[0].className, "calendar-event-time");
+  const disclosure = descendants(calendar, "details")[0];
+  assert.equal(disclosure.open, false);
+  assert.equal(disclosure.children[0].textContent, "Sửa hoặc xóa");
   const instant = new Date("2026-08-29T10:00:00Z");
   const expectedLocal = new Date(
     instant.getTime() - instant.getTimezoneOffset() * 60_000,

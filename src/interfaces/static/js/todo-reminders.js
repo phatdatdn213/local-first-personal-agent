@@ -66,7 +66,8 @@ function reminderReceiptKey(todo) {
 function updateTodoReminderBadge() {
   const count = document.querySelectorAll(".reminder-alert").length;
   const navigation = element("todos-nav");
-  navigation.textContent = count
+  const label = document.getElementById("todosNavLabel") ?? navigation;
+  label.textContent = count
     ? `Công việc · ${count} nhắc`
     : "Công việc";
   navigation.classList.toggle("reminder-pending", count > 0);

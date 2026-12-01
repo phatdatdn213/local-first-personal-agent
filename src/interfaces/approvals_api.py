@@ -12,6 +12,7 @@ from src.core.types import AgentInteractionResult
 from src.interfaces.api_models import ApprovalRequest, ChatResponse
 from src.services.approval_dispatch import ApprovalDispatch
 from src.services.context_exchange import ContextExchangeError
+from src.services.data_deletion import DataDeletionError
 from src.services.remote_knowledge_storage import RemoteKnowledgeStorageError
 from src.services.remote_inbox_capture import RemoteInboxCaptureError
 from src.services.remote_todo_write import RemoteTodoWriteError
@@ -27,6 +28,7 @@ ApprovalError = (
     | RemoteProjectWriteError
     | RemoteCalendarWriteError
     | RemoteActivityWriteError
+    | DataDeletionError
 )
 DOMAIN_ERRORS = (
     ContextExchangeError,
@@ -36,6 +38,7 @@ DOMAIN_ERRORS = (
     RemoteProjectWriteError,
     RemoteCalendarWriteError,
     RemoteActivityWriteError,
+    DataDeletionError,
 )
 
 

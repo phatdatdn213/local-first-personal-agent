@@ -17,21 +17,21 @@ const [dashboard, todoView, inboxView, reviewView, responsiveCss] =
     source("css/ux-responsive.css"),
   ]);
 
-test("daily destinations with four primary tabs use stable Vietnamese presentation copy", () => {
+test("daily destinations with five primary tabs use stable Vietnamese presentation copy", () => {
   for (const [panel, label] of [
     ["today", "Hôm nay"],
     ["inbox", "Hộp nhận"],
     ["todos", "Công việc"],
     ["projects", "Mục tiêu"],
     ["pomodoro", "Tập trung"],
-    ["chat", "Trợ lý"],
+    ["chat", "Trò chuyện"],
   ]) {
     assert.match(
       dashboard,
       new RegExp(`data-panel="${panel}"[\\s\\S]{0,400}>${label}<`, "u"),
     );
   }
-  assert.match(responsiveCss, /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/u);
+  assert.match(responsiveCss, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/u);
   assert.doesNotMatch(dashboard, />Review</u);
   assert.doesNotMatch(dashboard, />Public Research</u);
   assert.doesNotMatch(dashboard, />NEEDS_REVIEW</u);

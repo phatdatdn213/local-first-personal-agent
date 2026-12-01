@@ -14,12 +14,26 @@ main {
 
 .app-header {
   align-items: center;
+  background: var(--page-background-color);
   border-bottom: 1px solid var(--border);
   display: flex;
   gap: 1rem;
   justify-content: space-between;
   padding-inline: 2rem;
   padding-block: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+html {
+  scroll-padding-block-start: 6rem;
+}
+
+@media (48rem < width < 58rem) {
+  html {
+    scroll-padding-block-start: 10rem;
+  }
 }
 
 .app-brand,
@@ -27,6 +41,32 @@ main {
   align-items: center;
   display: flex;
   justify-content: space-between;
+}
+
+.dashboard-focus-clock {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  min-height: 44px;
+  min-width: 4.25rem;
+  padding: 0.25rem 0.5rem;
+  place-content: center;
+  white-space: nowrap;
+}
+
+.dashboard-focus-clock[data-running="true"] {
+  border-color: var(--accent);
+}
+
+.dashboard-focus-clock time {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .app-brand {
@@ -163,7 +203,7 @@ main {
   min-width: 0;
   padding: 1rem 2rem;
   position: sticky;
-  top: 0;
+  top: 5rem;
   z-index: 20;
 }
 
@@ -299,4 +339,48 @@ main {
 
 main {
   padding: 1.5rem 2rem 3rem;
+}
+
+@media (min-width: 58rem) {
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    margin-inline: auto;
+    max-width: var(--shell-width);
+  }
+
+  #primaryNavigation {
+    align-items: stretch;
+    align-self: start;
+    background: var(--transparent-surface);
+    border: 0;
+    border-inline-end: 1px solid var(--border);
+    flex-direction: column;
+    padding: 1.25rem 0.75rem;
+  }
+
+  .nav-primary-tabs {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nav-primary-tabs > button,
+  .nav-more > summary {
+    justify-content: flex-start;
+  }
+
+  .nav-more {
+    margin-inline-start: 0;
+  }
+
+  .nav-more-menu {
+    inset-inline: calc(100% + 0.75rem) auto;
+    top: 0;
+    max-height: min(25rem, 50vh);
+    overflow-y: auto;
+  }
+
+  .dashboard-workspace {
+    min-width: 0;
+  }
 }

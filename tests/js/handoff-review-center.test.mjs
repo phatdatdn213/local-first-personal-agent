@@ -19,6 +19,10 @@ const rawControllerSource = await readFile(
 );
 const controllerSource = rawControllerSource
   .replace(
+    '"./access-capabilities.js?v=20260916-todo-preview-1"',
+    stub("export const dashboardRequestAllowed = () => globalThis.__reviewTest.allowed !== false;"),
+  )
+  .replace(
     '"./api.js"',
     stub("export const api = (...args) => globalThis.__reviewTest.api(...args);"),
   )
@@ -92,6 +96,14 @@ function installDocument() {
 function flush() {
   return new Promise((resolve) => setImmediate(resolve));
 }
+
+test("a profile-blocked review does not call the API or report a refresh failure", async () => {
+  installDocument();
+  const calls = [];
+  globalThis.__reviewTest = { allowed: false, calls, api: () => assert.fail("Unexpected request") };
+  assert.deepEqual(await controller.refreshHandoffReviewCenter({ background: true }), []);
+  assert.ok(calls.some(([kind, message]) => kind === "status" && /Quyền truy cập/u.test(message)));
+});
 
 test("loads bounded pages, filters current states, and fetches safe detail", async () => {
   const nodes = installDocument();

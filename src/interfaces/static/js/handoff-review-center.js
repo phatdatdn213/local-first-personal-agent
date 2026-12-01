@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
 import {
   closeHandoffReviewDetail,
   renderHandoffReviewDetail,
@@ -67,10 +68,24 @@ export async function refreshHandoffReviewCenter({
       ? offset
       : 0;
   const revision = ++listRevision;
+  const path = listPath(boundedOffset);
+  if (!dashboardRequestAllowed(path)) {
+    detailRevision += 1;
+    currentItems = [];
+    selectedId = null;
+    nextOffset = null;
+    currentOffset = 0;
+    closeHandoffReviewDetail();
+    renderHandoffReviewList([]);
+    setHandoffReviewBusy(false);
+    renderHandoffReviewPagination({ offset: 0, count: 0, nextOffset });
+    setHandoffReviewStatus("Quyền truy cập hiện tại chưa mở lịch sử chuyên môn.");
+    return currentItems;
+  }
   if (!background) setHandoffReviewStatus("Đang tải lịch sử specialist…");
   setHandoffReviewBusy(true);
   try {
-    const value = await api(listPath(boundedOffset));
+    const value = await api(path);
     if (revision !== listRevision) return [];
     currentItems = Array.isArray(value?.items) ? value.items : [];
     currentOffset = boundedOffset;

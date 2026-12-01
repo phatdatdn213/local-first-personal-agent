@@ -18,6 +18,11 @@
   display: flex;
   gap: 1rem;
   justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--approval-surface);
+  padding-block-end: 0.5rem;
+  z-index: 1;
 }
 
 .action-center-header h2 {
@@ -62,6 +67,39 @@
   margin-top: 0.45rem;
 }
 
+.approval-impact,
+.approval-result {
+  background: var(--approval-card-background);
+  border-inline-start: 3px solid var(--accent);
+  overflow-wrap: anywhere;
+  padding: 0.6rem 0.85rem;
+  margin-block-start: 0.85rem;
+}
+
+.approval-impact-destructive {
+  border-inline-start-color: var(--danger-strong);
+}
+
+.approval-impact p,
+.approval-result p {
+  margin-block-start: 0.25rem;
+}
+
+.approval-result h3 {
+  font-size: 1rem;
+}
+
+.approval-detail {
+  margin-block-start: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.approval-detail summary {
+  align-content: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+
 .approval-actions {
   display: flex;
   flex-wrap: wrap;
@@ -71,6 +109,12 @@
 
 .approval-actions .approval-button {
   margin: 0;
+  min-height: 44px;
+}
+
+.approval-button[data-approval-decision="once"]:not(.button-danger) {
+  background: var(--accent-hover);
+  color: var(--on-accent);
 }
 
 .approval-fields {
@@ -84,6 +128,12 @@
 .approval-fields > div {
   display: grid;
   gap: 0.2rem;
+}
+
+@media (min-width: 40rem) {
+  .approval-fields > div:not(:has(.approval-diff)) {
+    grid-template-columns: minmax(8rem, 32%) minmax(0, 1fr);
+  }
 }
 
 .approval-fields dt {
@@ -144,5 +194,6 @@
 }
 
 .approval-button.button-danger {
+  background: var(--danger-strong);
   color: var(--on-accent);
 }

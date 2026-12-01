@@ -62,6 +62,19 @@ test("offers the same approval-backed deletion for every Todo status", () => {
   assert.doesNotMatch(todoList.innerHTML, /delete_completed_todo/);
 });
 
+test("status filters show counts and deletion management appears only when enabled", () => {
+  const items = [
+    { id: 1, title: "Việc mới", status: "active" },
+    { id: 2, title: "Việc cũ", status: "archived" },
+  ];
+  view.renderTodos(items);
+  assert.doesNotMatch(todoList.innerHTML, /data-open-todo-deletion/u);
+  view.renderTodos(items, { allowDeleteManagement: true });
+  assert.match(todoList.innerHTML, /data-todo-filter-choice="all"[^>]*>Tất cả <span>2</u);
+  assert.match(todoList.innerHTML, /data-todo-filter-choice="completed"[^>]*>Đã hoàn thành <span>0</u);
+  assert.match(todoList.innerHTML, /data-open-todo-deletion/u);
+});
+
 test("escapes Todo content in the generated cards", () => {
   view.renderTodos([
     {

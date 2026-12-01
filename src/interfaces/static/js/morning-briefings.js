@@ -23,7 +23,12 @@ export function createMorningBriefingsController({
 
   function present(value) {
     const items = normalizedItems(value);
-    elementById("morningBriefingsList").innerHTML = renderer(items);
+    const list = elementById("morningBriefingsList");
+    const openSections = new Set(Array.from(
+      list.querySelectorAll?.("details[data-briefing-disclosure][open]") || [],
+      (node) => node.dataset.briefingDisclosure,
+    ));
+    list.innerHTML = renderer(items, Date.now(), openSections);
   }
 
   const loader = createPanelLoader({
@@ -39,7 +44,7 @@ export function createMorningBriefingsController({
 
   async function performRefresh({ background = false } = {}) {
     const status = elementById("morningBriefingStatus");
-    if (!background) setStatus(status, "Đang tải bản tin local…");
+    if (!background) setStatus(status, "Đang tải bản tin…");
     status.setAttribute("aria-busy", "true");
     try {
       const outcome = await loader.load();
@@ -55,7 +60,7 @@ export function createMorningBriefingsController({
         setStatus(
           status,
           items.length
-            ? `Đã tải ${items.length} bản tin gần nhất.`
+            ? "Đã tải bản tin."
             : "Bản tin đầu tiên sẽ xuất hiện sau lần chạy buổi sáng.",
           "success",
         );

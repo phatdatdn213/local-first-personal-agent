@@ -250,6 +250,11 @@ class ActivityHistoryService:
             raise ValueError("focus_session_duplicate")
         return normalized
 
+    def focus_is_recorded(self, session_id: str) -> bool:
+        if _SESSION_ID_RE.fullmatch(session_id) is None:
+            raise ValueError("focus_session_id_invalid")
+        return self._store.activity_focus_exists(session_id)
+
     def record_focus(self, **values: object) -> bool:
         normalized = self.normalize_focus_values(**values)
         return self._store.insert_focus_session(normalized)
@@ -277,6 +282,31 @@ class ActivityHistoryService:
             normalized["local_date"],
             normalized["timezone"],
             normalized["target_sessions"],
+        )
+
+    def prepare_clear_daily_target(
+        self, *, local_date: object, timezone_name: object
+    ) -> dict[str, Any]:
+        day = _date(local_date, field="local_date").isoformat()
+        timezone_value, _ = _timezone(timezone_name)
+        current = self._store.get_daily_focus_target(day, timezone_value)
+        if current is None:
+            raise ValueError("daily_target_not_recorded")
+        return {
+            "local_date": day,
+            "timezone_name": timezone_value,
+            "target_sessions": current[0],
+            "updated_at": current[1],
+        }
+
+    def clear_daily_target(
+        self, *, local_date: object, timezone_name: object, target_sessions: object, updated_at: str
+    ) -> bool:
+        values = self.normalize_daily_target(
+            local_date=local_date, timezone_name=timezone_name, target_sessions=target_sessions
+        )
+        return self._store.clear_daily_focus_target(
+            values["local_date"], values["timezone"], values["target_sessions"], updated_at
         )
 
     def review(
@@ -538,7 +568,11 @@ class RemoteActivityWriteService:
     def stage(
         self, tool_call: ToolCall, *, session_id: str | None = None
     ) -> tuple[str, AgentInteractionResult]:
-        if tool_call.name not in {"record_focus_session", "set_daily_focus_target"}:
+        if tool_call.name not in {
+            "record_focus_session",
+            "set_daily_focus_target",
+            "clear_daily_focus_target",
+        }:
             raise RemoteActivityWriteError("remote_activity_action_denied", 403)
         if tool_call.name == "record_focus_session":
             values = self._activity.validate_new_focus(
@@ -565,6 +599,13 @@ class RemoteActivityWriteService:
                 "end_status": values["end_status"],
                 "reflection": values["reflection"],
             }
+        elif tool_call.name == "clear_daily_focus_target":
+            arguments = self._activity.prepare_clear_daily_target(
+                local_date=tool_call.arguments.get("local_date"),
+                timezone_name=tool_call.arguments.get("timezone_name"),
+            )
+            if arguments != tool_call.arguments:
+                raise ValueError("daily_target_changed")
         else:
             values = self._activity.normalize_daily_target(
                 local_date=tool_call.arguments.get("local_date"),
@@ -639,6 +680,8 @@ class RemoteActivityWriteService:
                     end_status=arguments["end_status"],
                     reflection=arguments.get("reflection", ""),
                 )
+            elif pending.tool_call.name == "clear_daily_focus_target":
+                ok = self._activity.clear_daily_target(**arguments)
             else:
                 ok = self._activity.set_daily_target(
                     local_date=arguments["local_date"],

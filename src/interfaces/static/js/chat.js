@@ -16,6 +16,13 @@ let reloadDashboard = async () => {};
 let approvalPort = null;
 let readableAssistantResponseListener = () => {};
 
+function showLastMessage(text) {
+  const message = document.getElementById("chatLastMessage");
+  if (!message) return;
+  message.textContent = text;
+  message.hidden = !text;
+}
+
 function notifyReadableAssistantResponse(value) {
   try {
     readableAssistantResponseListener(value);
@@ -61,6 +68,10 @@ async function submitMessage(message, { source = "chat" } = {}) {
   }
 
   const mode = requestedSessionMode();
+  if (!actionSource) {
+    showLastMessage(normalizedMessage);
+    element("chatEmptyState").hidden = true;
+  }
   output.textContent =
     actionSource ? "Đang chuẩn bị hành động…" : "Đang suy nghĩ…";
   if (actionSource) approvalPort.open();
@@ -126,6 +137,7 @@ async function submitMessage(message, { source = "chat" } = {}) {
   } catch (error) {
     if (error?.status === 404 && state.sessionId) {
       resetActiveSession();
+      showLastMessage("");
       renderApprovals([]);
       output.textContent =
         "Phiên trước đã hết hạn. Hãy kiểm tra chế độ rồi gửi lại yêu cầu.";
@@ -186,6 +198,7 @@ async function newSession() {
       }
     }
     resetActiveSession();
+    showLastMessage("");
     output.textContent = previousSessionWasMissing
       ? "Phiên trước không còn trên server; đã bắt đầu phiên mới."
       : "Đã bắt đầu phiên mới.";

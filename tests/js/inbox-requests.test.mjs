@@ -42,6 +42,7 @@ test("Inbox request adapter preserves exact read and staging contracts", async (
       "/inbox/actions",
       {
         method: "POST",
+        isolatedProposal: true,
         body: JSON.stringify({ action: "archive_inbox_item", item_id: 7 }),
       },
     ],

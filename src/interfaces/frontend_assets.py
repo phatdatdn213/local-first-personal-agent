@@ -16,7 +16,7 @@ from starlette.types import Scope
 
 # Literal local URLs cover static/dynamic ES imports, HTML attributes and CSS url/import.
 _REFERENCE = re.compile(
-    r"""(?P<quote>["'])(?P<url>(?:\.{1,2}/|/static/)[^"'\s?#]+\.(?:js|css|svg)(?:\?v=[A-Za-z0-9._-]+)?)(?P=quote)"""
+    r"""(?P<quote>["'])(?P<url>(?:\.{1,2}/|/static/)[^"'\s?#]+\.(?:js|css|svg|jpg)(?:\?v=[A-Za-z0-9._-]+)?)(?P=quote)"""
 )
 _TEXT_SUFFIXES = {".html", ".js", ".css"}
 

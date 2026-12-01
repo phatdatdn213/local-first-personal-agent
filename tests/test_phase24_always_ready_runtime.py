@@ -218,24 +218,55 @@ def test_stop_projects_cleanup_only_after_actual_serve_probe(
     config_clean: bool,
 ) -> None:
     class FakeHost:
+        def port_has_no_listener(self, port: int) -> bool:
+            return port == 8000
+
         def private_serve_available(self) -> bool:
             return config_clean
 
     state = tmp_path / "state.json"
     monkeypatch.setattr(runtime, "_loaded", lambda _label: False)
+    monkeypatch.setattr(runtime, "_private_owner_running", lambda: False)
     monkeypatch.setattr(runtime, "LocalTailnetRuntimeHost", FakeHost)
 
     if config_clean:
         runtime.stop_private_runtime(state_path=state)
     else:
         with pytest.raises(runtime.AlwaysReadyRuntimeError, match="cleanup_required"):
-            runtime.stop_private_runtime(state_path=state)
+            runtime.stop_private_runtime(state_path=state, cleanup_timeout=0.01)
 
     document = json.loads(state.read_text(encoding="utf-8"))
     assert document["backend"] == "offline"
-    assert document["serve"] == "offline"
+    assert document["serve"] == ("offline" if config_clean else "unknown")
     assert document["cleanup"] == ("clean" if config_clean else "unknown")
     assert document["incident"] == ("none" if config_clean else "required")
+
+
+def test_stop_gives_owned_runtime_time_to_close_serve_before_bootout(tmp_path, monkeypatch):
+    calls = []
+    owner_running = iter([True, False, False])
+    serve_clear = iter([False, True])
+
+    class FakeHost:
+        def port_has_no_listener(self, port):
+            assert port == 8000
+            return True
+
+        def private_serve_available(self):
+            calls.append("serve_probe")
+            return next(serve_clear)
+
+    def launchctl(args):
+        assert args[-1].endswith("/" + PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL)
+        calls.append(args[1])
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    monkeypatch.setattr(runtime, "LocalTailnetRuntimeHost", FakeHost)
+    monkeypatch.setattr(runtime, "_private_owner_running", lambda: next(owner_running))
+    monkeypatch.setattr(runtime, "_loaded", lambda _label: True)
+    monkeypatch.setattr(runtime, "_safe_run", launchctl)
+    runtime.stop_private_runtime(state_path=tmp_path / "state.json", poll_interval=0.001)
+    assert calls == ["kill", "serve_probe", "serve_probe", "bootout"]
 
 
 def test_scheduled_backup_verifies_before_bounded_retention(
@@ -285,6 +316,10 @@ def test_private_runtime_exact_order_and_signal_cleanup_no_replay(
     calls: list[str] = []
 
     class FakeHost:
+        def __init__(self, *, enable_data_deletion: bool, enable_local_chat: bool) -> None:
+            assert enable_data_deletion is True
+            assert enable_local_chat is True
+
         def port_available(self, port: int) -> bool:
             calls.append("port")
             return port == 8000
@@ -358,14 +393,15 @@ def test_private_runtime_preserves_failure_after_cleanup(tmp_path, monkeypatch, 
     host.cleanup.return_value = RuntimeCleanup(
         cleanup_complete, cleanup_complete, cleanup_complete, cleanup_complete
     )
-    monkeypatch.setattr(runtime, "LocalTailnetRuntimeHost", lambda: host)
+    monkeypatch.setattr(runtime, "LocalTailnetRuntimeHost", lambda **_kwargs: host)
     state = tmp_path / "state.json"
     with pytest.raises(runtime.AlwaysReadyRuntimeError, match="backend_start_failed"):
         runtime.run_private_runtime(port=8000, state_path=state)
     result = json.loads(state.read_text())
     assert result["failure_code"] == "remote_runtime_backend_start_failed"
     assert result["failure_phase"] == "backend_start"
-    assert result["backend"] == "offline"
+    assert result["backend"] == ("offline" if cleanup_complete else "unknown")
+    assert result["incident"] == ("none" if cleanup_complete else "required")
     assert result["cleanup"] == ("clean" if cleanup_complete else "unknown")
     host.start_backend.assert_called_once()
     host.cleanup.assert_called_once()

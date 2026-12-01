@@ -8,12 +8,12 @@
 }
 
 .cloud-handoff-heading {
+  flex-wrap: wrap;
   justify-content: space-between;
 }
 
-.cloud-handoff-heading .meta {
-  margin-top: 0.35rem;
-  max-width: 720px;
+.specialist-channel-details {
+  margin: 0.75rem 0 1rem;
 }
 
 .cloud-status-grid {
@@ -44,6 +44,11 @@
   color: var(--muted);
   min-height: 1.5rem;
   padding: 0.75rem 0;
+}
+
+#cloudWorkflowStatus:empty {
+  min-height: 0;
+  padding: 0;
 }
 
 .cloud-workflow-status[data-kind="error"] {
@@ -367,6 +372,7 @@
 
 .handoff-review-center {
   margin-top: 1rem;
+  scroll-margin-block-start: 1rem;
 }
 
 .handoff-review-heading,
@@ -484,11 +490,6 @@
   .cloud-handoff-grid,
   .cloud-status-grid {
     grid-template-columns: 1fr;
-  }
-
-  .cloud-handoff-heading {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .handoff-review-heading {

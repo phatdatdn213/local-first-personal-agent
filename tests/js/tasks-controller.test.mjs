@@ -54,6 +54,7 @@ const source = rawSource
         createStatus: "remoteTodoCreateStatus",
       });
       export const renderTodos = (items, options) => globalThis.__tasksTest.renders.push({items, options});
+      export const selectTodoFilter = () => {};
     `),
   )
   .replace(
@@ -262,7 +263,7 @@ test("foreground Tasks refresh renders and request path stays read-only", async 
   );
   assert.deepEqual(globalThis.__tasksTest.renders, [{
     items,
-    options: { allowCreate: true, allowMutations: true },
+    options: { allowCreate: true, allowMutations: true, allowDeleteManagement: true },
   }]);
   const requestSource = await readFile(
     new URL("../../src/interfaces/static/js/features/tasks/requests.js", import.meta.url),

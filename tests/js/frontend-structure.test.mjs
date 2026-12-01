@@ -44,12 +44,11 @@ const EXPECTED_PANELS = Object.freeze([
 ]);
 
 const PRIMARY_NAVIGATION = Object.freeze([
+  ["chat", "Trò chuyện"],
   ["today", "Hôm nay"],
   ["inbox", "Hộp nhận"],
   ["todos", "Công việc"],
-  ["projects", "Mục tiêu"],
   ["pomodoro", "Tập trung"],
-  ["chat", "Trợ lý"],
 ]);
 
 const SECONDARY_GROUPS = Object.freeze({
@@ -170,7 +169,7 @@ test("every navigation target resolves to one valid dashboard panel", () => {
   assert.equal(new Set(navigationTargets).size, navigationTargets.length);
 });
 
-test("navigation keeps four primary capabilities and four bounded groups", () => {
+test("navigation exposes conversation with the primary capabilities and keeps four bounded groups", () => {
   const primaryMarkup = dashboard.match(
     /<div class="nav-primary-tabs"[^>]*>([\s\S]*?)<\/div>/,
   )?.[1];
@@ -182,9 +181,9 @@ test("navigation keeps four primary capabilities and four bounded groups", () =>
   const primaryTargets = captures(primaryMarkup, /\bdata-panel="([^"]+)"/g);
   assert.deepEqual(
     primaryTargets,
-    PRIMARY_NAVIGATION.filter(([panel]) => !["projects", "chat"].includes(panel)).map(([panel]) => panel),
+    PRIMARY_NAVIGATION.map(([panel]) => panel),
   );
-  for (const [panel, label] of PRIMARY_NAVIGATION.filter(([panel]) => !["projects", "chat"].includes(panel))) {
+  for (const [panel, label] of PRIMARY_NAVIGATION) {
     assert.match(
       primaryMarkup,
       new RegExp(
@@ -251,6 +250,9 @@ test("Today Cockpit is the sole Today surface with explicit local action destina
   assert.ok(todayPanel);
   assert.equal((todayPanel.match(/data-today-legacy-summary/gu) || []).length, 0);
   assert.equal((todayPanel.match(/data-today-cockpit/gu) || []).length, 1);
+  const dailyOrder = ["todayPriorityHeading", "todayCalendarHeading", "todayDecisionsHeading", "todayFocusHeading", "todayProjectHeading", "personalOsWorkspace"];
+  const positions = dailyOrder.map((id) => todayPanel.indexOf(`id="${id}"`));
+  assert.ok(positions.every((position, index) => position >= 0 && (!index || position > positions[index - 1])));
   for (const id of [
     "todayPriorityTodo",
     "todayPlanSummary",
@@ -386,7 +388,7 @@ test("Focus is one explicit feature destination with a stable legacy panel ID", 
   );
   assert.match(
     dashboard,
-    /<h2 id="focusDestinationHeading">Tập trung<\/h2>/u,
+    /<h2 id="focusDestinationHeading" tabindex="-1">Tập trung<\/h2>/u,
   );
   const app = controllers.find((item) => item.name === "app.js")?.source || "";
   assert.match(app, /createFocusFeature/u);

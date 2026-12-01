@@ -124,6 +124,7 @@ test("remote capture-only rendering omits review, archive, and conversions", () 
 });
 
 test("remote triage renders review/archive and Todo only", () => {
+  view.setInboxPermissions({ readEnabled: true, captureEnabled: true, remoteInbox: true });
   view.renderInboxPage(
     {
       items: [
@@ -158,7 +159,11 @@ test("remote triage renders review/archive and Todo only", () => {
   assert.match(rendered, /Lưu trữ/u);
   assert.match(rendered, /Chuyển thành công việc/u);
   assert.doesNotMatch(rendered, /Chuyển thành ghi chú|Gắn vào mục tiêu|Must not render/u);
-  assert.equal(nodes.get("inboxCaptureForm").hidden, true);
+  assert.equal(nodes.get("inboxCaptureForm").hidden, false);
+  const conversion = nodes.get("inboxList").children[1].children.at(-1);
+  assert.equal(conversion.tagName, "details");
+  assert.equal(conversion.open, false);
+  assert.equal(conversion.children[0].textContent, "Chọn cách xử lý");
 });
 
 test("review/archive and one-shot conversion emit exact controller payloads", () => {

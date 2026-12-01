@@ -3,7 +3,7 @@ import { mountTodoView } from "../../todo-view.js?v=20260915-personal-os-ux-1";
 
 export { fetchTodos } from "./requests.js";
 
-export function createTasksFeature({ approvalPort, onCommand, onOpenCreate } = {}) {
+export function createTasksFeature({ approvalPort, onCommand, onOpenCreate, onOpenDeletion } = {}) {
   let controller = null;
   let mountedView = null;
 
@@ -12,7 +12,7 @@ export function createTasksFeature({ approvalPort, onCommand, onOpenCreate } = {
     mountPoint: "#todos",
     initialize({ mountElement } = {}) {
       mountedView = mountTodoView(mountElement);
-      controller = createTodosController({ approvalPort, onCommand, onOpenCreate });
+      controller = createTodosController({ approvalPort, onCommand, onOpenCreate, onOpenDeletion });
       controller.initialize();
     },
     refresh({ background = false, todos = [] } = {}) {

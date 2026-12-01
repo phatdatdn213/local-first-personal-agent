@@ -85,7 +85,7 @@ class FakeElement {
 function installDocument() {
   const ids = [
     "activityHistoryStatus", "saveActivityFocusButton", "dailyTargetDate",
-    "dailyTargetSessions", "saveDailyTargetButton", "activityReviewPeriod",
+    "dailyTargetSessions", "saveDailyTargetButton", "clearDailyTargetButton", "activityReviewPeriod",
     "activityReviewAnchor", "refreshActivityReviewButton", "activityProjectSelect",
     "activityReflection",
   ];
@@ -266,13 +266,51 @@ test("daily target keeps exact deterministic action payload", async () => {
   nodes.get("dailyTargetSessions").value = "3";
   nodes.get("saveDailyTargetButton").listeners.get("click")();
   await new Promise((resolve) => setTimeout(resolve, 0));
+  nodes.get("clearDailyTargetButton").listeners.get("click")();
+  await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.deepEqual(payloads, [{
     action: "set_daily_focus_target",
     local_date: "2026-08-20",
     timezone: controller.timezone,
     target_sessions: 3,
+  }, {
+    action: "clear_daily_focus_target",
+    local_date: "2026-08-20",
+    timezone: controller.timezone,
   }]);
+  controller.destroy();
+});
+
+test("canonical Focus readback retires only the saved draft", async () => {
+  const nodes = installDocument();
+  let recorded = false;
+  let submitted = 0;
+  fixture({
+    async fetchSchema() { return { ready: true }; },
+    async fetchReview({ focusSessionId }) {
+      return { focus_session_recorded: recorded && focusSessionId === "phase-saved" };
+    },
+    async fetchProjects() { return { items: [] }; },
+    async stageAction() { submitted += 1; },
+  });
+  const controller = activity.createActivityHistoryController({ approvalPort });
+  controller.initialize();
+  await controller.refresh();
+  globalThis.__activityTest.listener({
+    record: { id: "phase-saved", completedAt: Date.now(), durationSeconds: 1500 },
+  });
+  nodes.get("activityReflection").value = "Synthetic reflection";
+  await controller.refresh({ background: true });
+  assert.equal(nodes.get("activityReflection").value, "Synthetic reflection");
+  recorded = true;
+  await controller.refresh({ background: true });
+  assert.deepEqual(globalThis.__activityTest.view.filter(([name]) => name === "draft").at(-1), [
+    "draft", null,
+  ]);
+  assert.equal(nodes.get("activityReflection").value, "");
+  nodes.get("saveActivityFocusButton").listeners.get("click")();
+  assert.equal(submitted, 0);
   controller.destroy();
 });
 

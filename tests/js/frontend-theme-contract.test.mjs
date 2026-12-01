@@ -167,12 +167,41 @@ const PHASE_13_1_ASSET_BASELINE = Object.freeze({
 
 const ASSET_SIZE_BUDGET = Object.freeze({
   modularCssFiles: 20,
-  modularCssBytes: 70_000,
-  javascriptFiles: 154,
+  // Conversation layout and responsive navigation add up to 3 KiB of CSS.
+  // Todo status filters and the decision drawer add up to 1.25 KiB of CSS.
+  // The Inbox disclosure and touch controls add less than 0.75 KiB.
+  // Calendar cards and edit disclosures add less than 0.5 KiB.
+  // The Notes search and reading controls add less than 0.5 KiB.
+  // The Projects detail navigation adds less than 0.5 KiB of CSS.
+  // The Morning Briefing disclosures add less than 0.5 KiB.
+  // Knowledge tabs and query forms reserve 0.5 KiB.
+  // Compact settings controls and a keyboard focus ring reserve 0.25 KiB.
+  // Memory search and card spacing share the resources stylesheet.
+  // The persistent Focus clock and responsive header reserve 1 KiB.
+  modularCssBytes: 79_016,
+  javascriptFiles: 155,
   // Personal OS adds one local-human form module (+16 KiB ceiling).
   // Hybrid Storage adds bounded vault health and two approval-backed proposal
   // surfaces without a package or framework; keep a narrow reviewed ceiling.
-  javascriptBytes: 786_384,
+  // Cross-domain preview isolation adds a pending/session/concurrency guard.
+  // Reserve only 2 KiB; module count and all other asset limits stay fixed.
+  // Focus readback and Today source-status handling add up to 3 KiB.
+  // Quản lý dữ liệu adds one scoped deletion panel with a 6 KiB ceiling.
+  // Keep 2 KiB for deletion receipts and workflow completion details.
+  // The conversation summary and explicit playback controls add up to 3 KiB.
+  // Todo status controls and decision receipts add up to 4 KiB.
+  // The Today priority shortcut and approval badge add less than 0.5 KiB.
+  // Keep Inbox conversion disclosure state within 0.5 KiB.
+  // Focus adds a priority handoff and a scoped Todo completion preview.
+  // Calendar previews and editable-state preservation add less than 2 KiB.
+  // The Notes filter and detail loader add less than 2 KiB.
+  // Projects selection, readback, and approval focus add less than 2 KiB.
+  // The latest briefing and history disclosures add less than 1.5 KiB.
+  // Knowledge tab keyboard navigation reserves 0.5 KiB.
+  // Focus the preview after preparing a specialist request.
+  // Memory search, approval visibility, and clearing inaccessible data reserve 2 KiB.
+  // The global Focus clock reuses the existing Pomodoro view and timer.
+  javascriptBytes: 819_664,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });
@@ -443,7 +472,7 @@ test("retains the Phase 12.10 baseline and enforces the Phase 13 size budget", a
 
   assert.equal(PHASE_12_10_ASSET_BASELINE.totalBytes, 838_140);
   assert.equal(PHASE_13_1_ASSET_BASELINE.totalBytes, 848_233);
-  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 4);
+  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 5);
   assert.equal(actual.modularCssFiles, PHASE_13_1_ASSET_BASELINE.modularCssFiles + 2);
   assert.ok(actual.modularCssFiles <= ASSET_SIZE_BUDGET.modularCssFiles);
   assert.ok(actual.modularCssBytes <= ASSET_SIZE_BUDGET.modularCssBytes);

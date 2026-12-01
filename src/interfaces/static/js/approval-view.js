@@ -80,7 +80,8 @@ function normalizedPresentation(value) {
     fields,
     canApprove: value.can_approve === true,
     destructive: value.destructive === true,
-    approveLabel: plainText(value.approve_label, 80) || "Cho phép lần này",
+    approveLabel: plainText(value.approve_label, 80) ||
+      (value.destructive === true ? "Xóa vĩnh viễn" : "Cho phép lần này"),
   });
 }
 
@@ -127,23 +128,26 @@ function approvalCard(action) {
         action.id,
       )
     : "";
-  const fields = action.fields.length
-    ? `<dl class="approval-fields">${action.fields
-        .map(
-          (field) =>
-            field.detail
-              ? `<details><summary>${escapeHtml(field.label)}</summary>${field.diff ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>` : escapeHtml(field.value)}</details>`
-              : `<div><dt>${escapeHtml(field.label)}</dt><dd>${field.diff ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>` : escapeHtml(field.value)}</dd></div>`,
-        )
-        .join("")}</dl>`
-    : "";
+  const renderValue = (field) => field.diff
+    ? `<pre class="approval-diff">${escapeHtml(field.value)}</pre>`
+    : escapeHtml(field.value);
+  const fields = action.fields.filter((field) => !field.detail).map((field) =>
+    `<div><dt>${escapeHtml(field.label)}</dt><dd>${renderValue(field)}</dd></div>`,
+  ).join("");
+  const details = action.fields.filter((field) => field.detail).map((field) =>
+    `<details class="approval-detail"><summary>${escapeHtml(field.label)}</summary>${renderValue(field)}</details>`,
+  ).join("");
   return `
     <article class="card approval-card" data-approval-card="${escapeHtml(action.id)}">
       <h3>${escapeHtml(action.title)}</h3>
       <p>${escapeHtml(action.description)}</p>
-      ${fields}
+      <div class="approval-impact${action.destructive ? " approval-impact-destructive" : ""}">
+        <strong>Tác động</strong>
+        <p>${escapeHtml(action.impact)}</p>
+      </div>
+      ${fields ? `<dl class="approval-fields">${fields}</dl>` : ""}
+      ${details}
       ${action.context ? `<p class="approval-target">${escapeHtml(action.context)}</p>` : ""}
-      <p class="meta approval-impact">${escapeHtml(action.impact)}</p>
       <div class="approval-actions">
         ${allowOnceButton}
         ${alwaysButton}

@@ -661,7 +661,7 @@ def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
     assert 'id="researchAdvancedFields"' in dashboard
     assert 'id="researchAdvancedFieldList"' in dashboard
     assert 'id="cloudEmailFields"' in dashboard
-    assert "Kiến thức &amp; Tra cứu" in dashboard
+    assert "Kiến thức &amp; Nghiên cứu" in dashboard
     assert 'data-feature-mount="knowledge-workspace"' in dashboard
     assert "Nghiên cứu với ChatGPT" not in dashboard
     assert "Trợ lý chuyên môn" in dashboard

@@ -30,6 +30,9 @@ const VIEW_PATH = new URL(
 );
 
 const ELEMENT_IDS = [
+  "dashboardFocusClock",
+  "dashboardFocusPhase",
+  "dashboardFocusTime",
   "pomodoroStatus",
   "pomodoroModeLabel",
   "pomodoroTimer",
@@ -91,6 +94,7 @@ class FakeEventTarget {
 class FakeElement extends FakeEventTarget {
   constructor() {
     super();
+    this.dataset = {};
     this.dateTime = "";
     this.disabled = false;
     this.hidden = false;
@@ -238,6 +242,44 @@ function advanceOnePhase(view) {
   view.clock.now += 60 * 1000;
   view.tick();
 }
+
+test("the dashboard clock follows the same countdown, pause and break as the Focus panel", async () => {
+  const view = await createFixture({
+    initialState: (state, now) => state.createPomodoroState(ONE_MINUTE_CONFIG, now),
+  });
+  try {
+    view.initialize();
+    const badge = view.elements.get("dashboardFocusClock");
+    const phase = view.elements.get("dashboardFocusPhase");
+    const time = view.elements.get("dashboardFocusTime");
+    const panelTime = view.elements.get("pomodoroTimer");
+    const toggle = view.elements.get("pomodoroStartPauseButton");
+    assert.equal(time.textContent, "01:00");
+    assert.equal(badge.dataset.running, "false");
+    toggle.click();
+    view.clock.now += 5_000;
+    view.tick();
+    assert.equal(time.textContent, "00:55");
+    assert.equal(time.textContent, panelTime.textContent);
+    assert.equal(time.dateTime, panelTime.dateTime);
+    assert.equal(badge.dataset.running, "true");
+
+    toggle.click();
+    view.clock.now += 15_000;
+    view.tick();
+    assert.equal(time.textContent, "00:55");
+    assert.equal(badge.dataset.running, "false");
+
+    toggle.click();
+    view.clock.now += 55_000;
+    view.tick();
+    assert.equal(phase.textContent, "Nghỉ ngắn");
+    assert.equal(time.textContent, "01:00");
+    assert.equal(view.activeIntervalCount(), 1);
+  } finally {
+    view.restore();
+  }
+});
 
 test("Todo completion during break stops only after the full session", async () => {
   const view = await createFixture({

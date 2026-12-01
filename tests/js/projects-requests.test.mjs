@@ -42,6 +42,7 @@ test("Projects request adapter preserves exact bounded read and staging contract
       "/projects/actions",
       {
         method: "POST",
+        isolatedProposal: true,
         body: JSON.stringify({ action: "create_project", title: "Synthetic" }),
       },
     ],

@@ -34,6 +34,7 @@ test("Tasks request adapter keeps exact read and reviewed-write endpoints", () =
     "/todos/proposals",
     {
       method: "POST",
+      isolatedProposal: true,
       body: JSON.stringify(payload),
       omitSession: true,
     },

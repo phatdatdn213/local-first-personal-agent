@@ -99,6 +99,7 @@ export function createFocusFeature({ onRequestTodoCompletion } = {}) {
     isPomodoroAutoRunAwaitingBreak,
     mountPoint: "#pomodoro",
     refresh,
+    selectFocusTodoForNextSession,
     snapshot,
     startFocusPomodoro,
   });

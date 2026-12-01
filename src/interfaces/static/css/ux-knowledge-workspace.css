@@ -1,8 +1,14 @@
 .knowledge-workspace-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
   margin-bottom: 1.25rem;
+  max-width: 52rem;
+}
+
+.knowledge-workspace-tabs .button {
+  min-height: 44px;
+  white-space: normal;
 }
 
 .knowledge-workspace-tabs .button[aria-selected="true"] {
@@ -16,6 +22,30 @@
 
 .knowledge-workspace-surface > h3 {
   margin-top: 0;
+}
+
+.knowledge-query-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  max-width: 52rem;
+  margin-bottom: 0.75rem;
+}
+
+.knowledge-query-form :is(input, select) {
+  min-width: 0;
+  padding-inline: 0.65rem;
+  width: 100%;
+}
+
+.knowledge-workspace-help {
+  margin-top: 1rem;
+}
+
+#knowledgeSearchLanes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 
 .knowledge-source-card,
@@ -32,13 +62,19 @@
   max-width: 42rem;
 }
 
-@media (max-width: 48rem) {
-  .knowledge-workspace-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+@media (min-width: 48.01rem) {
+  .knowledge-query-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
   }
 
-  .knowledge-workspace-tabs .button {
-    width: 100%;
+  .knowledge-query-form :is(input, select, button) {
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 48rem) {
+  .knowledge-workspace-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

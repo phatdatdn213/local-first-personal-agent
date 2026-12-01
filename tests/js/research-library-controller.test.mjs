@@ -6,7 +6,10 @@ function dataModule(source) {
   return `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 }
 
-const apiMock = dataModule("export async function api() { return {}; }");
+const apiMock = dataModule("export const api = (...args) => globalThis.__researchApi?.(...args);");
+const capabilitiesMock = dataModule(
+  "export const dashboardRequestAllowed = (...args) => globalThis.__researchAllowed?.(...args) ?? true;",
+);
 const viewMock = dataModule(`
   export function closeResearchDetail() {}
   export function renderResearchDetail() {}
@@ -29,6 +32,7 @@ const controllerSource = (
   )
 )
   .replace('"./api.js"', JSON.stringify(apiMock))
+  .replace('"./access-capabilities.js?v=20260916-todo-preview-1"', JSON.stringify(capabilitiesMock))
   .replace('"./research-library-view.js"', JSON.stringify(viewMock))
   .replace('"./ui.js"', JSON.stringify(uiMock));
 const controller = await import(dataModule(controllerSource));
@@ -94,4 +98,21 @@ test("owns only local Library navigation and never starts Public Research", () =
   assert.deepEqual(calls, [["chat", { focus: true }]]);
   assert.equal(nodes.get("cloudWorkflow").focused, false);
   assert.doesNotMatch(controllerSource, /\/orchestrator\/cloud/u);
+});
+
+test("a profile-blocked Library refresh skips the request and reports no failure", async (t) => {
+  const calls = [];
+  const failures = [];
+  globalThis.__researchAllowed = (...args) => { calls.push(args); return false; };
+  globalThis.__researchApi = () => assert.fail("Profile-blocked request reached API");
+  t.after(() => {
+    delete globalThis.__researchAllowed;
+    delete globalThis.__researchApi;
+  });
+  const library = controller.initializeResearchLibrary({
+    onFailure(error) { failures.push(error); },
+  });
+  assert.deepEqual(await library.refresh({ background: true }), []);
+  assert.deepEqual(calls, [["/research-notes/search", { method: "POST" }]]);
+  assert.deepEqual(failures, []);
 });

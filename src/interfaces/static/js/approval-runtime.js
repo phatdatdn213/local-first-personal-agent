@@ -33,6 +33,7 @@ export function pendingApprovalNotice(count) {
 
 export function createApprovalRuntime({
   apiRequest = api,
+  requestAllowed = () => true,
   currentState = state,
   documentRef = globalThis.document,
   failureHandler = handleApiFailure,
@@ -48,6 +49,9 @@ export function createApprovalRuntime({
   let secretarySessionByActionId = new Map();
   const statusByAction = new Map();
   const submitted = new Set();
+  const resultPanel = documentRef?.getElementById?.("actionCenterResult");
+  const resultMessage = documentRef?.getElementById?.("actionCenterResultMessage");
+  let resultAuthRevision = currentState.authRevision;
 
   function publishStatus(actionId, message) {
     const target = statusByAction.get(actionId);
@@ -96,8 +100,13 @@ export function createApprovalRuntime({
     setInteractionInFlight(false);
   }
 
-  function render(items, { focus = true } = {}) {
-    return controller?.render(items, { focus }) ?? 0;
+  function render(items, options) {
+    const count = controller?.render(items, options) ?? 0;
+    if (resultPanel && resultMessage) {
+      if (resultAuthRevision !== currentState.authRevision) resultMessage.textContent = "";
+      resultPanel.hidden = count > 0 || !resultMessage.textContent;
+    }
+    return count;
   }
 
   async function resolveApproval(
@@ -140,6 +149,7 @@ export function createApprovalRuntime({
     if (!beginInteraction(output)) {
       return approvalResolutionFailure("interaction_in_flight");
     }
+    const decisionAuthRevision = currentState.authRevision;
     output.textContent =
       decision === "reject" ? "Đang từ chối…" : "Đang thực hiện sau khi duyệt…";
     try {
@@ -187,15 +197,20 @@ export function createApprovalRuntime({
           : data.response,
       );
       render(remaining, { focus: remaining.length > 0 });
+      const message = data.response ||
+        (decision === "reject"
+          ? "Đã từ chối hành động. Dữ liệu không bị thay đổi."
+          : "Đã nhận phản hồi. Hãy kiểm tra lại dữ liệu.");
+      if (resultPanel && resultMessage && currentState.authRevision === decisionAuthRevision) {
+        resultAuthRevision = decisionAuthRevision;
+        resultMessage.textContent = message;
+        resultPanel.hidden = remaining.length > 0;
+      }
       await reloadAll({
         foreground: true,
         sourcePanel: controller.getSourcePanel(),
       });
-      publishStatus(actionId, data.response || "Đã nhận kết quả; kiểm tra Hành động.");
-      const message = data.response ||
-        (decision === "reject"
-          ? "Đã từ chối hành động. Dữ liệu không bị thay đổi."
-          : "Hành động đã được thực hiện.");
+      publishStatus(actionId, message);
       if (remaining.length) {
         controller.setStatus(message);
       } else {
@@ -295,7 +310,9 @@ export function createApprovalRuntime({
         }
       }
       const secretary = normalizeSecretaryApprovals(
-        await apiRequest("/secretary/proposals", { omitSession: true }),
+        requestAllowed("/secretary/proposals")
+          ? await apiRequest("/secretary/proposals", { omitSession: true })
+          : [],
       );
       const combined = [...approvals, ...secretary.approvals];
       if (new Set(combined.map((item) => item?.id)).size !== combined.length) {
@@ -309,7 +326,7 @@ export function createApprovalRuntime({
         currentInteractionRevision === interactionRevision
       ) {
         secretarySessionByActionId = secretary.sessions;
-        render(combined);
+        render(combined, { preserveEmpty: true });
       }
       return combined;
     } catch (error) {
@@ -319,9 +336,12 @@ export function createApprovalRuntime({
   }
 
   controller = createApprovalController({
+    conversationBadge: documentRef.getElementById("chatDecisionCount"),
+    conversationTrigger: documentRef.getElementById("chatOpenDecisions"),
     closeButton: requiredElement(documentRef, "closeActionCenterButton"),
     container: requiredElement(documentRef, "approval-list"),
     countBadge: requiredElement(documentRef, "actionCenterCount"),
+    todayBadge: documentRef.getElementById("todayDecisionCount"),
     documentRef,
     drawer: requiredElement(documentRef, "actionCenter"),
     heading: requiredElement(documentRef, "actionCenterHeading"),

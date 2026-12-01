@@ -38,6 +38,7 @@ export function setActivityPermissions({ readEnabled, writeEnabled }) {
     "dailyTargetDate",
     "dailyTargetSessions",
     "saveDailyTargetButton",
+    "clearDailyTargetButton",
   ]) {
     element(id).disabled = !writeEnabled;
   }

@@ -14,6 +14,34 @@ export class ApiError extends Error {
   }
 }
 
+let proposalInFlight = false;
+
+async function isolatedProposal(path, options) {
+  const authRevision = state.authRevision;
+  const sessionId = state.sessionId;
+  const blocked = () => new ApiError(
+    "Hãy xử lý hành động đang chờ trong Cần quyết định trước khi tạo đề xuất mới.",
+    409,
+    authRevision,
+  );
+  if (proposalInFlight) throw blocked();
+  proposalInFlight = true;
+  try {
+    if (sessionId) {
+      const pending = await api("/approvals");
+      if (!Array.isArray(pending) || pending.length) throw blocked();
+    }
+    if (authRevision !== state.authRevision || sessionId !== state.sessionId) {
+      throw new ApiError("Phiên đã thay đổi; hãy kiểm tra lại trước khi tạo đề xuất.", 409, authRevision);
+    }
+    // Each domain owns its own proposal session. Never reuse a foreign session,
+    // or replace the active session while its decisions are still pending.
+    return await api(path, { ...options, isolatedProposal: false, omitSession: true });
+  } finally {
+    proposalInFlight = false;
+  }
+}
+
 function requestHeaders({ omitSession = false } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (state.apiKey) headers["X-API-Key"] = state.apiKey;
@@ -30,8 +58,9 @@ export async function api(path, options = {}) {
       authRevision,
     );
   }
+  if (options.isolatedProposal) return isolatedProposal(path, options);
   let response;
-  const { omitSession = false, ...fetchOptions } = options;
+  const { omitSession = false, isolatedProposal: _isolated, ...fetchOptions } = options;
   try {
     response = await fetch(path, {
       ...fetchOptions,

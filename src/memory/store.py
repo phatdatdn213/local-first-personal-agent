@@ -255,6 +255,16 @@ class DataStore:
     ) -> bool:
         return self._activities.set_daily_target(local_date, timezone, target_sessions)
 
+    def get_daily_focus_target(self, local_date: str, timezone: str) -> tuple[int, str] | None:
+        return self._activities.get_daily_target(local_date, timezone)
+
+    def clear_daily_focus_target(
+        self, local_date: str, timezone: str, target_sessions: int, updated_at: str
+    ) -> bool:
+        return self._activities.clear_daily_target(
+            local_date, timezone, target_sessions, updated_at
+        )
+
     def get_activity_review_inputs(
         self,
         *,

@@ -10,7 +10,7 @@ import pytest
 from src.interfaces.api import STATIC_DIR
 from src.interfaces.frontend_assets import FrontendAssets
 
-URL = re.compile(r"""["'](/static/[^"'\s]+\.(?:js|css|svg)\?v=[^"']+)["']""")
+URL = re.compile(r"""["'](/static/[^"'\s]+\.(?:js|css|svg|jpg)\?v=[^"']+)["']""")
 
 
 def client_for(assets):
@@ -34,6 +34,10 @@ def test_production_graph_has_one_url_per_module_and_no_stale_imports():
             visited.add(url)
             response = client.get(url)
             assert response.status_code == 200
+            if urlsplit(url).path.endswith(".jpg"):
+                assert response.headers["content-type"] == "image/jpeg"
+                assert response.content.startswith(b"\xff\xd8\xff")
+                continue
             refs = URL.findall(response.text)
             graph[urlsplit(url).path] = [urlsplit(ref).path for ref in refs]
             for ref in refs:
@@ -54,6 +58,7 @@ def test_production_graph_has_one_url_per_module_and_no_stale_imports():
         assert "/static/js/auth.js" in identities
         assert "/static/js/access-capabilities.js" in identities
         assert "/static/js/voice-command-controller.js" in identities
+        assert "/static/assets/assistant-portrait.jpg" in identities
         assert len(identities) > 100
 
 

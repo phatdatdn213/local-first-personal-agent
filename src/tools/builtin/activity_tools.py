@@ -93,11 +93,43 @@ class SetDailyFocusTargetTool(_ActivityWriteTool):
         return ToolResult(True, "Đã lưu mục tiêu Focus theo ngày.")
 
 
-ACTIVITY_ACTION_TOOL_NAMES = frozenset({RecordFocusSessionTool.name, SetDailyFocusTargetTool.name})
+class ClearDailyFocusTargetTool(_ActivityWriteTool):
+    name = "clear_daily_focus_target"
+    description = "Bỏ mục tiêu Focus theo ngày và timezone sau exact approval."
+    parameters = {
+        "type": "object",
+        "properties": {
+            **SetDailyFocusTargetTool.parameters["properties"],
+            "updated_at": {"type": "string", "minLength": 1, "maxLength": 64},
+        },
+        "required": ["local_date", "timezone_name", "target_sessions", "updated_at"],
+        "additionalProperties": False,
+    }
+
+    def approval_scope(self, arguments: dict[str, Any]) -> str:
+        return (
+            f"activity:clear-daily-target:{arguments.get('timezone_name')}:"
+            f"{arguments.get('local_date')}"
+        )
+
+    async def execute(self, **kwargs: Any) -> ToolResult:
+        try:
+            cleared = self._service.clear_daily_target(**kwargs)
+        except (ValueError, RuntimeError):
+            cleared = False
+        if not cleared:
+            return ToolResult(False, "", "Mục tiêu đã thay đổi hoặc đã được bỏ.")
+        return ToolResult(True, "Đã bỏ mục tiêu Focus theo ngày.")
+
+
+ACTIVITY_ACTION_TOOL_NAMES = frozenset(
+    {RecordFocusSessionTool.name, SetDailyFocusTargetTool.name, ClearDailyFocusTargetTool.name}
+)
 
 
 __all__ = [
     "ACTIVITY_ACTION_TOOL_NAMES",
+    "ClearDailyFocusTargetTool",
     "RecordFocusSessionTool",
     "SetDailyFocusTargetTool",
 ]

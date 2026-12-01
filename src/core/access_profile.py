@@ -6,7 +6,7 @@ reverse-proxy or Tailscale identity headers, never select or expand it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -68,7 +68,9 @@ _REMOTE_CALENDAR_ACTIONS = frozenset(
         "delete_local_calendar_event",
     }
 )
-_REMOTE_ACTIVITY_ACTIONS = frozenset({"record_focus_session", "set_daily_focus_target"})
+_REMOTE_ACTIVITY_ACTIONS = frozenset(
+    {"record_focus_session", "set_daily_focus_target", "clear_daily_focus_target"}
+)
 
 
 def is_tailnet_api_key(value: object) -> bool:
@@ -334,11 +336,18 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
         "/orchestrator/cloud/handoffs/{execution_id}",
         RouteCategory.DOMAIN_READ,
     ),
-    _route("GET", "/orchestrator/cloud/executions", RouteCategory.DOMAIN_READ),
+    # The review projection contains lifecycle metadata only.
+    _route(
+        "GET",
+        "/orchestrator/cloud/executions",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_shared=True,
+    ),
     _route(
         "GET",
         "/orchestrator/cloud/executions/{execution_id}",
         RouteCategory.DOMAIN_READ,
+        tailnet_work_shared=True,
     ),
     _route(
         "POST",
@@ -524,9 +533,20 @@ def static_asset_route_matrix(static_dir: Path) -> tuple[RouteContract, ...]:
 
 
 def build_route_matrix(
-    static_dir: Path, *, personal_os_enabled: bool = False
+    static_dir: Path,
+    *,
+    personal_os_enabled: bool = False,
+    data_deletion_enabled: bool = False,
+    tailnet_local_chat_enabled: bool = False,
 ) -> tuple[RouteContract, ...]:
     matrix = APPLICATION_ROUTE_MATRIX + static_asset_route_matrix(static_dir)
+    if tailnet_local_chat_enabled:
+        matrix = tuple(
+            replace(route, tailnet_work_shared=True)
+            if (route.method, route.path_template) in {("POST", "/chat"), ("DELETE", "/session")}
+            else route
+            for route in matrix
+        )
     if personal_os_enabled:
         matrix += (
             _route("GET", "/personal-os/local/sources", RouteCategory.DOMAIN_READ),
@@ -539,6 +559,14 @@ def build_route_matrix(
                 RouteCategory.PROPOSAL,
                 tailnet_work_secretary=True,
             ),
+        )
+    if data_deletion_enabled:
+        matrix += (
+            _route("GET", "/data-deletion", RouteCategory.DOMAIN_READ, tailnet_work_shared=True),
+            _route(
+                "GET", "/data-deletion/history", RouteCategory.DOMAIN_READ, tailnet_work_shared=True
+            ),
+            _route("POST", "/data-deletion", RouteCategory.PROPOSAL, tailnet_work_shared=True),
         )
     identities = {(route.method, route.path_template) for route in matrix}
     if len(identities) != len(matrix):
@@ -583,15 +611,8 @@ class AccessDecision:
     route: RouteContract | None
 
 
-def decide_access(
-    profile: AccessProfile,
-    matrix: tuple[RouteContract, ...],
-    *,
-    method: str,
-    path: str,
-) -> AccessDecision:
-    route = route_contract_for(matrix, method=method, path=path)
-    allowed = route is not None and (
+def _route_allowed(profile: AccessProfile, route: RouteContract) -> bool:
+    return (
         profile is AccessProfile.LOCAL_FULL
         or (profile is AccessProfile.TAILNET_READ_ONLY and route.tailnet_read_only)
         or (
@@ -618,6 +639,17 @@ def decide_access(
             )
         )
     )
+
+
+def decide_access(
+    profile: AccessProfile,
+    matrix: tuple[RouteContract, ...],
+    *,
+    method: str,
+    path: str,
+) -> AccessDecision:
+    route = route_contract_for(matrix, method=method, path=path)
+    allowed = route is not None and _route_allowed(profile, route)
     return AccessDecision(
         allowed=allowed,
         error_code=None if allowed else ACCESS_PROFILE_DENIED,
@@ -636,34 +668,7 @@ def capability_projection(
     allowed = tuple(
         route
         for route in matrix
-        if not route.path_template.startswith("/static/")
-        and (
-            profile is AccessProfile.LOCAL_FULL
-            or (profile is AccessProfile.TAILNET_READ_ONLY and route.tailnet_read_only)
-            or (
-                profile is AccessProfile.TAILNET_TODO_WRITE
-                and (route.tailnet_read_only or route.tailnet_todo_write)
-            )
-            or (
-                profile is AccessProfile.TAILNET_WORK_WRITE
-                and (
-                    route.tailnet_read_only
-                    or route.tailnet_work_shared
-                    or route.tailnet_work_project_write
-                    or route.tailnet_work_calendar_write
-                    or route.tailnet_work_activity_read
-                    or route.tailnet_work_activity_write
-                    or route.tailnet_work_todo_write
-                    or route.tailnet_work_briefing_read
-                    or route.tailnet_work_scheduled_read
-                    or route.tailnet_work_inbox_read
-                    or route.tailnet_work_inbox_capture
-                    or route.tailnet_work_notes_read
-                    or route.tailnet_work_local_ai_status_read
-                    or route.tailnet_work_secretary
-                )
-            )
-        )
+        if not route.path_template.startswith("/static/") and _route_allowed(profile, route)
     )
     remote_capabilities = {
         "todo_create": profile
@@ -730,7 +735,7 @@ def capability_projection(
     }
     return {
         "runtime_capabilities": {
-            "chat": chat_available,
+            "chat": chat_available and any(route.path_template == "/chat" for route in allowed),
             "personal_os_local": personal_os_available and profile is AccessProfile.LOCAL_FULL,
             "timezone": timezone_name,
         },

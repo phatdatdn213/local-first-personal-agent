@@ -195,7 +195,7 @@ test("mobile Focus controls collapse to one full-width control column", () => {
   assert.match(dashboard, /id="focusSessionStatus"[\s\S]*aria-live="polite"/u);
 });
 
-test("mobile navigation keeps four daily destinations and More visible without scrolling", () => {
+test("mobile navigation keeps five daily destinations and More visible without scrolling", () => {
   const responsive = sources.get("ux-responsive.css");
   const mobile = responsive.match(
     /@media \(max-width:\s*48rem\) \{([\s\S]*)\}\s*$/u,
@@ -203,19 +203,19 @@ test("mobile navigation keeps four daily destinations and More visible without s
   assert.ok(mobile);
   assert.match(
     mobile,
-    /\.nav-primary-tabs \{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\);[\s\S]*overflow:\s*visible;/u,
+    /\.nav-primary-tabs \{[\s\S]*display:\s*grid;[\s\S]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\);[\s\S]*overflow:\s*visible;/u,
   );
   assert.match(
     mobile,
-    /\.nav-primary-tabs > button \{[\s\S]*flex-direction:\s*column;[\s\S]*min-width:\s*0;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*100%;/u,
+    /\.nav-primary-tabs > button \{[\s\S]*flex-direction:\s*column;[\s\S]*min-width:\s*0;[\s\S]*white-space:\s*normal;[\s\S]*width:\s*100%;/u,
   );
   assert.match(
     mobile,
-    /\.nav-more \{[\s\S]*flex:\s*0 0 3rem;[\s\S]*position:\s*relative;/u,
+    /\.nav-more \{[\s\S]*flex:\s*0 0 44px;[\s\S]*position:\s*relative;/u,
   );
   assert.match(
     mobile,
-    /\.nav-more > summary \{[\s\S]*min-width:\s*0;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*3rem;/u,
+    /\.nav-more > summary \{[\s\S]*min-width:\s*0;[\s\S]*white-space:\s*nowrap;[\s\S]*width:\s*44px;/u,
   );
   assert.doesNotMatch(mobile, /scroll-behavior:\s*smooth/u);
 });

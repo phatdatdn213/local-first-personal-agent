@@ -26,6 +26,9 @@ export function mountTodoView(mountElement) {
     return Object.freeze({ destroy: () => false });
   }
   const documentRef = mountElement.ownerDocument || globalThis.document;
+  const heading = documentRef.createElement("div");
+  heading.className = "panel-heading";
+  heading.innerHTML = "<h2>Công việc</h2>";
   const toolbar = documentRef.createElement("div");
   toolbar.className = "todo-toolbar";
 
@@ -67,7 +70,7 @@ export function mountTodoView(mountElement) {
   const todoList = documentRef.createElement("div");
   todoList.id = TODO_VIEW_IDS.todoList;
 
-  mountElement.replaceChildren(toolbar, createForm, reminderAlerts, todoList);
+  mountElement.replaceChildren(heading, toolbar, reminderAlerts, todoList, createForm);
   mountElement.dataset.featureView = "tasks";
   let owned = true;
   return Object.freeze({
@@ -150,7 +153,7 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
 
   return `
     <div class="card todo-card" data-todo-status="${status}">
-      <h3>${icon} ${escapeHtml(todo.title)}</h3>
+      <h4>${icon} ${escapeHtml(todo.title)}</h4>
       ${schedule.length ? `<p class="todo-schedule">${escapeHtml(schedule.join(" · "))}</p>` : ""}
       ${(todo.description || technicalDetails.length) ? `<details class="todo-card-details">
         <summary>Chi tiết</summary>
@@ -162,37 +165,64 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
   `;
 }
 
+const TODO_GROUPS = {
+  all: "Tất cả",
+  active: "Đang làm",
+  completed: "Đã hoàn thành",
+  archived: "Đã lưu trữ",
+};
+
+export function selectTodoFilter(list, status) {
+  if (!Object.hasOwn(TODO_GROUPS, status)) return;
+  list.dataset.todoFilter = status;
+  for (const button of list.querySelectorAll("[data-todo-filter-choice]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.todoFilterChoice === status));
+  }
+  for (const group of list.querySelectorAll("[data-todo-group]")) {
+    group.hidden = status !== "all" && group.dataset.todoGroup !== status;
+  }
+  const empty = list.querySelector("[data-todo-filter-empty]");
+  if (empty) {
+    empty.hidden = status === "all" || Boolean(list.querySelector(`[data-todo-group="${status}"]`));
+    empty.textContent = empty.hidden ? "" : `Không có công việc trong nhóm “${TODO_GROUPS[status]}”.`;
+  }
+}
+
 export function renderTodos(
   items,
-  { allowCreate = true, allowMutations = true, remoteMutations = false } = {},
+  { allowCreate = true, allowMutations = true, remoteMutations = false, allowDeleteManagement = false } = {},
 ) {
+  const list = element("todos-list");
   const groups = {
     active: items.filter((item) => item.status === "active"),
     completed: items.filter((item) => item.status === "completed"),
     archived: items.filter((item) => item.status === "archived"),
   };
-  const labels = {
-    active: "Đang làm",
-    completed: "Đã hoàn thành",
-    archived: "Đã lưu trữ",
-  };
+  const counts = Object.fromEntries(Object.entries(groups).map(([key, value]) => [key, value.length]));
+  counts.all = counts.active + counts.completed + counts.archived;
+  const filters = counts.all ? `<div class="todo-filters" role="group" aria-label="Lọc theo trạng thái">
+    ${Object.entries(TODO_GROUPS).map(([key, label]) =>
+      `<button type="button" class="button button-secondary" data-todo-filter-choice="${key}" aria-pressed="false">${label} <span>${counts[key]}</span></button>`,
+    ).join("")}
+  </div><p class="empty" role="status" data-todo-filter-empty hidden></p>` : "";
+  const deletion = allowDeleteManagement && counts.all
+    ? '<button type="button" class="button button-secondary todo-delete-link" data-open-todo-deletion>Quản lý xóa công việc</button>'
+    : "";
+  const create = allowCreate
+    ? '<button type="button" class="button" data-todo-create>Tạo công việc</button>'
+    : "";
   const sections = Object.entries(groups)
     .filter(([, group]) => group.length)
     .map(([status, group]) => {
       const cards = group
         .map((todo) => todoCard(todo, { allowMutations, remoteMutations }))
         .join("");
-      if (status === "active") {
-        return `<section class="todo-group" data-todo-group="${status}">
-          <h2 class="todo-group-title">${labels[status]} (${group.length})</h2>${cards}
-        </section>`;
-      }
-      return `<details class="todo-group todo-group-collapsible" data-todo-group="${status}">
-        <summary class="todo-group-title">${labels[status]} (${group.length})</summary>${cards}
-      </details>`;
+      return `<section class="todo-group" data-todo-group="${status}">
+        <h3 class="todo-group-title">${TODO_GROUPS[status]}</h3>${cards}
+      </section>`;
     });
-  element("todos-list").innerHTML = sections.length
-    ? sections.join("")
+  list.innerHTML = sections.length
+    ? `<div class="todo-list-header"><div class="todo-list-actions">${create}${deletion}</div>${filters}</div>${sections.join("")}`
     : `
       <section
         class="empty guided-empty-state"
@@ -209,4 +239,5 @@ export function renderTodos(
           type="button"
         >Tạo công việc đầu tiên</button>` : ""}
       </section>`;
+  if (list.dataset) selectTodoFilter(list, list.dataset.todoFilter || "all");
 }

@@ -564,6 +564,7 @@ test("locks New and duplicate submits while handoff requests are in flight", asy
     "refreshCloudStatusButton",
     "cloudHandoffForm",
     "copyCloudPromptButton",
+    "cloudPromptHeading",
     "researchDynamicFieldsStatus",
     "mentorPlanType",
     "mentorTopic",
@@ -985,6 +986,7 @@ test("locks New and duplicate submits while handoff requests are in flight", asy
     workflow: "public_research",
   });
   await tick();
+  assert.equal(elements.get("cloudPromptHeading").focused, true);
   assert.equal(elements.get("newCloudHandoffButton").disabled, false);
   assert.equal(elements.get("cloudWorkflow").disabled, true);
   const lockedTopic = globalThis.__cloudTest.researchValues.topic;

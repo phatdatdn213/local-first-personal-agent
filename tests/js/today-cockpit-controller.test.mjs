@@ -137,6 +137,26 @@ test("Today refresh clears unavailable selection without implicit proposal", () 
   assert.doesNotMatch(controllerSource, /queueAgentCommand|method:\s*["']POST/u);
 });
 
+test("opening Focus forwards only the current priority", () => {
+  const testView = fixture();
+  const priorities = [];
+  const controller = createTodayCockpitController({
+    view: testView.view,
+    onOpenFocus: (todoId) => priorities.push(todoId),
+  });
+  controller.initialize({ mountElement: testView.mountElement });
+  controller.refresh({ values: { todos: [{ id: 7, title: "Todo 7" }] } });
+  const openFocus = () => testView.listeners.get("click")({
+    target: { closest: () => ({ dataset: { openPanel: "pomodoro" }, inside: true }) },
+  });
+  openFocus();
+  testView.listeners.get("change")({ target: { id: "todayPriorityTodo", value: "7" } });
+  openFocus();
+  controller.refresh({ values: { todos: [] } });
+  openFocus();
+  assert.deepEqual(priorities, [null, 7, null]);
+});
+
 test("Today suggestion requires a user click and stages only its proposal", async () => {
   const testView = fixture();
   const staged = [];

@@ -47,6 +47,34 @@
   border-color: var(--accent);
 }
 
+.project-list-button[aria-current="true"] {
+  background: var(--project-progress-background);
+}
+
+.project-detail {
+  overflow-wrap: anywhere;
+}
+
+.project-detail .resource-panel-heading {
+  flex-wrap: wrap;
+}
+
+#projectDetailTitle,
+.project-list-button {
+  scroll-margin-block-start: 1rem;
+}
+
+.projects-layout .button,
+.projects-layout summary,
+#projectStatusFilter {
+  min-height: 44px;
+}
+
+.projects-layout summary {
+  align-content: center;
+  cursor: pointer;
+}
+
 .project-list-meta,
 .project-progress-grid,
 .project-status-actions,
@@ -79,6 +107,7 @@
   margin-bottom: 1rem;
 }
 
+.project-management,
 .project-edit-details,
 .project-subsection {
   border-top: 1px solid var(--border);

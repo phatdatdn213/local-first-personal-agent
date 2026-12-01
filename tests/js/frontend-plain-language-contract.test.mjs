@@ -44,7 +44,7 @@ test("required plain-language labels replace the Phase 13 technical copy", () =>
     "Mục tiêu và cột mốc",
     "Mục tiêu hôm nay",
     "Kế hoạch tập trung trên máy",
-    "Phiên tập trung",
+    "Việc muốn tập trung",
     "Chỉ xử lý trên máy",
     "Chọn giao diện",
     "Tổng quan hôm nay",

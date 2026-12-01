@@ -12,6 +12,7 @@ export function createTodayCockpitController({
   stageSuggestion = stageSecretarySuggestion,
   onProposalStaged = () => {},
   onOpenDecisions = () => {},
+  onOpenFocus = null,
   onFailure = () => {},
   view = createTodayCockpitView(),
 } = {}) {
@@ -70,8 +71,13 @@ export function createTodayCockpitController({
   }
 
   async function handleClick(event) {
-    if (event.target?.id === "todayOpenActionCenter") {
-      onOpenDecisions();
+    const target = event.target?.closest?.("button") ?? event.target;
+    if (target?.id === "todayOpenActionCenter") {
+      onOpenDecisions(target);
+      return;
+    }
+    if (target?.dataset?.chooseTodayPriority !== undefined) {
+      mountElement.querySelector("#todayPriorityTodo")?.focus();
       return;
     }
     const suggestionButton = event.target?.closest?.("button[data-secretary-suggestion]");
@@ -96,6 +102,10 @@ export function createTodayCockpitController({
     }
     const button = event.target?.closest?.("button[data-open-panel]");
     if (!button || !mountElement?.contains(button)) return;
+    if (button.dataset.openPanel === "pomodoro" && onOpenFocus) {
+      onOpenFocus(selectedTodoId);
+      return;
+    }
     openPanel(button.dataset.openPanel, { focus: true });
   }
 
@@ -156,7 +166,6 @@ export function createTodayCockpitController({
       if (result.secretary?.automationStatus?.failed !== true) {
         context.automation = result.secretary?.automationStatus ?? null;
       }
-      const refreshed = render(now);
       view.setReady({
         activityAvailable: result.activity?.available === true,
         activityFailed: result.activity?.failed === true,
@@ -164,14 +173,17 @@ export function createTodayCockpitController({
         projectsFailed: result.projects?.failed === true,
         secretaryFailed: result.secretary?.briefing?.failed === true,
         automationFailed: result.secretary?.automationStatus?.failed === true,
+        ...(result.secretary?.briefing?.available === false ? { secretaryAvailable: false } : {}),
+        ...(result.secretary?.automationStatus?.available === false ? { automationAvailable: false } : {}),
       });
-      return refreshed;
+      return render(now);
     } catch (error) {
       if (initialized && revision === loadRevision) {
         view.setReady({
           activityFailed: true, automationFailed: true,
           projectsFailed: true, secretaryFailed: true,
         });
+        render(now);
         onFailure(error);
       }
       return null;

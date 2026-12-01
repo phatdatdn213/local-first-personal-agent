@@ -49,6 +49,7 @@ test("Activity request adapter preserves exact deterministic endpoints", () => {
       "/activity-history/actions",
       {
         method: "POST",
+        isolatedProposal: true,
         omitSession: true,
         body: JSON.stringify({
           action: "set_daily_focus_target",

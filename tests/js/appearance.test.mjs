@@ -244,11 +244,15 @@ test("external bootstrap applies clean before modules for every stored value", (
 });
 
 test("appearance remains browser-local and Settings owns lifecycle composition", () => {
-  const sources = [appearanceSource, bootstrapSource, settingsFeatureSource].join("\n");
   assert.doesNotMatch(
-    sources,
+    [appearanceSource, bootstrapSource].join("\n"),
     /\b(?:fetch|XMLHttpRequest|WebSocket)\b|\bapi\s*\(|approval|sessionStorage/iu,
   );
+  assert.doesNotMatch(
+    settingsFeatureSource,
+    /\b(?:fetch|XMLHttpRequest|WebSocket)\b|\bapi\s*\(|sessionStorage/iu,
+  );
+  assert.match(settingsFeatureSource, /mountDataDeletion\(deletionRoot, approvalPort\)/u);
   assert.match(settingsFeatureSource, /createAppearanceController\(\)/u);
   assert.match(settingsFeatureSource, /appearanceController\.initialize\(\)/u);
   assert.match(settingsFeatureSource, /appearanceController\?\.destroy\(\)/u);

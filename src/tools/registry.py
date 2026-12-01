@@ -23,7 +23,11 @@ from src.tools.builtin.calendar_tools import (
     DeleteCalendarEventTool,
     ListCalendarEventsTool,
 )
-from src.tools.builtin.activity_tools import RecordFocusSessionTool, SetDailyFocusTargetTool
+from src.tools.builtin.activity_tools import (
+    ClearDailyFocusTargetTool,
+    RecordFocusSessionTool,
+    SetDailyFocusTargetTool,
+)
 from src.tools.builtin.echo import EchoTool
 from src.tools.builtin.get_time import GetTimeTool
 from src.tools.builtin.memory_tools import DeleteMemoryTool, SaveMemoryTool, SearchMemoryTool
@@ -89,6 +93,17 @@ class ToolRegistry:
         return [t.to_schema() for t in self._tools.values()]
 
 
+def create_tailnet_chat_registry(settings: Settings, store: DataStore) -> ToolRegistry:
+    registry = ToolRegistry()
+    calendar = CalendarService(store, settings)
+    registry.register(GetTimeTool())
+    registry.register(ListTodosTool(store))
+    registry.register(AddTodoTool(store))
+    registry.register(ListCalendarEventsTool(calendar))
+    registry.register(CreateCalendarEventTool(calendar))
+    return registry
+
+
 def create_default_registry(
     settings: Settings,
     store: DataStore,
@@ -128,6 +143,7 @@ def create_default_registry(
     registry.register(ClearTodoReminderTool(store))
     registry.register(RecordFocusSessionTool(activities))
     registry.register(SetDailyFocusTargetTool(activities))
+    registry.register(ClearDailyFocusTargetTool(activities))
     registry.register(CreateProjectTool(projects))
     registry.register(UpdateProjectTool(projects))
     registry.register(ChangeProjectStatusTool(projects))

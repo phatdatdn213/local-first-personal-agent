@@ -43,6 +43,7 @@ class ApprovalPresentation:
     impact: str
     fields: tuple[ApprovalField, ...] = ()
     can_approve: bool = True
+    destructive: bool = False
 
     def to_public_dict(self) -> dict[str, Any]:
         return {
@@ -51,6 +52,7 @@ class ApprovalPresentation:
             "impact": self.impact,
             "fields": [field.to_public_dict() for field in self.fields],
             "can_approve": self.can_approve,
+            **({"destructive": True} if self.destructive else {}),
         }
 
 
@@ -185,6 +187,7 @@ def _presentation(
     risk: str,
     fields: Iterable[ApprovalField | None] = (),
     can_approve: bool = True,
+    destructive: bool = False,
 ) -> ApprovalPresentation:
     safe_title = _plain_text(title, limit=_MAX_TITLE_CHARS)
     safe_description = _plain_text(description, limit=_MAX_DESCRIPTION_CHARS)
@@ -195,6 +198,7 @@ def _presentation(
         impact=_impact_for(risk),
         fields=safe_fields,
         can_approve=can_approve,
+        destructive=destructive,
     )
 
 
@@ -207,6 +211,33 @@ def _add_todo(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
             _field("Tiêu đề", _text(arguments, "title", limit=300)),
             _field("Mô tả", _text(arguments, "description", limit=800)),
             _field("Thời hạn", _format_datetime(arguments.get("due_at"))),
+        ),
+    )
+
+
+def build_data_deletion_presentation(
+    group: str,
+    count: int,
+    item: str | None,
+    *,
+    receipt_id: str,
+    milestones: int,
+    relations: int,
+    conversions: int,
+) -> ApprovalPresentation:
+    return _presentation(
+        title=f"Xóa vĩnh viễn {'cả nhóm' if item is None else 'một mục'} · {group}",
+        description="Tạo và xác minh bản sao lưu mã hóa trước khi xóa. Tệp Obsidian được giữ nguyên.",
+        risk="destructive",
+        destructive=True,
+        fields=_fields(
+            _field("Nhóm", group),
+            _field("Số mục", count),
+            _field("Mục đã chọn", item),
+            _field("Mã tra cứu", receipt_id),
+            _field("Cột mốc sẽ xóa", milestones) if milestones else None,
+            _field("Liên kết sẽ gỡ", relations) if relations else None,
+            _field("Bản ghi chuyển đổi sẽ xóa", conversions) if conversions else None,
         ),
     )
 
@@ -544,13 +575,20 @@ def _update_project(arguments: Mapping[str, Any], risk: str) -> ApprovalPresenta
 
 
 def _change_project_status(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
+    target = _text(arguments, "target_status", limit=40)
+    status = {
+        "active": "Đang thực hiện",
+        "paused": "Tạm dừng",
+        "completed": "Hoàn thành",
+        "archived": "Lưu trữ",
+    }.get(target, "Không xác định")
     return _presentation(
-        title="Đổi trạng thái Project",
-        description="Áp dụng một lifecycle transition đã được code cho phép.",
+        title="Đổi trạng thái mục tiêu",
+        description="Cập nhật mục tiêu sang trạng thái bên dưới.",
         risk=risk,
         fields=_fields(
-            _field("Project", _positive_number(arguments, "project_id")),
-            _field("Trạng thái mới", _text(arguments, "target_status", limit=40)),
+            _field("Mục tiêu", _positive_number(arguments, "project_id")),
+            _field("Trạng thái mới", status),
         ),
     )
 
@@ -637,6 +675,19 @@ def _set_daily_focus_target(arguments: Mapping[str, Any], risk: str) -> Approval
             _field("Ngày", _text(arguments, "local_date", limit=10)),
             _field("Múi giờ", _text(arguments, "timezone_name", limit=64)),
             _field("Số phiên mục tiêu", _positive_number(arguments, "target_sessions")),
+        ),
+    )
+
+
+def _clear_daily_focus_target(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
+    return _presentation(
+        title="Bỏ mục tiêu Focus theo ngày",
+        description="Ngày này sẽ trở về trạng thái chưa ghi nhận mục tiêu.",
+        risk=risk,
+        fields=_fields(
+            _field("Ngày", _text(arguments, "local_date", limit=10)),
+            _field("Múi giờ", _text(arguments, "timezone_name", limit=64)),
+            _field("Số phiên mục tiêu hiện tại", _positive_number(arguments, "target_sessions")),
         ),
     )
 
@@ -746,6 +797,7 @@ _BUILDERS: dict[
     "delete_todo": _delete_todo,
     "record_focus_session": _record_focus_session,
     "set_daily_focus_target": _set_daily_focus_target,
+    "clear_daily_focus_target": _clear_daily_focus_target,
     "set_todo_reminder": _set_todo_reminder,
     "clear_todo_reminder": _clear_todo_reminder,
     "create_note": _create_note,

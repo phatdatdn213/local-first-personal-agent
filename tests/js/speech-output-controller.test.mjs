@@ -79,6 +79,10 @@ class FakeDocument extends FakeEventTarget {
       ["readChatResponseButton", new FakeNode()],
       ["speechOutputStatus", new FakeNode()],
       ["stopSpeechOutputButton", new FakeNode()],
+      ["chatPlayback", new FakeNode()],
+      ["chatListenButton", new FakeNode()],
+      ["chatStopListeningButton", new FakeNode()],
+      ["chatPlaybackStatus", new FakeNode()],
     ]);
   }
 
@@ -199,6 +203,28 @@ test("starts with auto-read off and waits for a readable response", () => {
   assert.match(view.status.textContent, /giọng local/u);
   assert.equal(view.status.dataset.kind, "success");
   assert.equal(view.calls.length, 0);
+});
+
+test("conversation controls explicitly play and stop the same local response", () => {
+  const view = fixture();
+  const playback = view.documentRef.getElementById("chatPlayback");
+  const listen = view.documentRef.getElementById("chatListenButton");
+  const stop = view.documentRef.getElementById("chatStopListeningButton");
+  const status = view.documentRef.getElementById("chatPlaybackStatus");
+  view.controller.initialize();
+  assert.equal(playback.hidden, true);
+  view.controller.setResponse("Đây là câu trả lời.");
+  assert.equal(playback.hidden, false);
+  assert.equal(listen.disabled, false);
+  assert.equal(view.calls.length, 0);
+  listen.dispatchEvent({ type: "click" });
+  assert.equal(view.calls[0].text, "Đây là câu trả lời.");
+  assert.equal(stop.hidden, false);
+  assert.equal(status.textContent, view.status.textContent);
+  stop.dispatchEvent({ type: "click" });
+  assert.equal(view.controller.isSpeaking(), false);
+  view.controller.destroy();
+  assert.equal(playback.hidden, true);
 });
 
 test("reads one response with the input language and selected rate", () => {

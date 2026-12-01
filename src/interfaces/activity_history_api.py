@@ -61,8 +61,16 @@ class SetDailyTargetAction(BaseModel):
     target_sessions: int = Field(ge=1, le=24)
 
 
+class ClearDailyTargetAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["clear_daily_focus_target"]
+    local_date: str = Field(min_length=10, max_length=10)
+    timezone: str = Field(min_length=1, max_length=64)
+
+
 ActivityActionRequest = Annotated[
-    RecordFocusAction | SetDailyTargetAction,
+    RecordFocusAction | SetDailyTargetAction | ClearDailyTargetAction,
     Field(discriminator="action"),
 ]
 
@@ -110,7 +118,17 @@ def _focus_tool_call(service: ActivityHistoryService, body: RecordFocusAction) -
     )
 
 
-def _target_tool_call(service: ActivityHistoryService, body: SetDailyTargetAction) -> ToolCall:
+def _target_tool_call(
+    service: ActivityHistoryService, body: SetDailyTargetAction | ClearDailyTargetAction
+) -> ToolCall:
+    if isinstance(body, ClearDailyTargetAction):
+        return ToolCall(
+            id=f"activity-action-{uuid.uuid4().hex}",
+            name=body.action,
+            arguments=service.prepare_clear_daily_target(
+                local_date=body.local_date, timezone_name=body.timezone
+            ),
+        )
     values = service.normalize_daily_target(
         local_date=body.local_date,
         timezone_name=body.timezone,
@@ -157,13 +175,18 @@ def create_activity_history_router(
         period: ReviewPeriod = ReviewPeriod.DAILY,
         anchor_date: str = Query(min_length=10, max_length=10),
         timezone: str = Query(min_length=1, max_length=64),
+        focus_session_id: str | None = Query(default=None, min_length=1, max_length=128),
     ) -> dict[str, Any]:
         try:
-            return get_service().review(
+            service = get_service()
+            report = service.review(
                 period=period,
                 anchor_date=anchor_date,
                 timezone_name=timezone,
             )
+            if focus_session_id is not None:
+                report["focus_session_recorded"] = service.focus_is_recorded(focus_session_id)
+            return report
         except (ActivitySchemaUnavailableError, RuntimeError):
             raise HTTPException(
                 status_code=409,
@@ -193,11 +216,11 @@ def create_activity_history_router(
                 detail="Activity History schema chưa được migrate.",
             ) from None
         except ValueError as error:
-            detail = (
-                "Hãy xử lý hành động đang chờ trước khi tạo đề xuất mới."
-                if str(error) == "pending_approval_exists"
-                else "Activity History proposal không hợp lệ hoặc đã tồn tại."
-            )
+            detail = {
+                "pending_approval_exists": "Hãy xử lý hành động đang chờ trước khi tạo đề xuất mới.",
+                "daily_target_not_recorded": "Ngày đã chọn chưa có mục tiêu tập trung.",
+                "focus_session_duplicate": "Phiên tập trung này đã được lưu.",
+            }.get(str(error), "Activity History proposal không hợp lệ hoặc đã tồn tại.")
             raise HTTPException(status_code=409, detail=detail) from None
         if len(approvals) != 1:
             raise HTTPException(status_code=409, detail="Không thể tạo exact Activity preview.")

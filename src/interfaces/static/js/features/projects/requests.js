@@ -24,6 +24,7 @@ export function fetchProjectTodos() {
 export function stageProjectAction(payload) {
   return api("/projects/actions", {
     method: "POST",
+    isolatedProposal: true,
     body: JSON.stringify(payload),
   });
 }

@@ -7,6 +7,7 @@ export function fetchCalendarEvents() {
 export function stageCalendarAction(payload) {
   return api("/calendar/actions", {
     method: "POST",
+    isolatedProposal: true,
     body: JSON.stringify(payload),
   });
 }
@@ -19,18 +20,12 @@ export function fetchMemories() {
   return api("/memories");
 }
 
-export async function fetchNotes() {
-  const notes = await api("/notes?limit=25&offset=0");
-  if (!Array.isArray(notes)) return [];
-  return Promise.all(notes.map(async (note) => {
-    const slug = typeof note?.slug === "string" ? note.slug : "";
-    if (!slug) return note;
-    try {
-      return await api(`/notes/${encodeURIComponent(slug)}`);
-    } catch {
-      return note;
-    }
-  }));
+export function fetchNotes() {
+  return api("/notes?limit=25&offset=0");
+}
+
+export function fetchNote(slug) {
+  return api(`/notes/${encodeURIComponent(slug)}`);
 }
 
 export function fetchVaultHealth() {

@@ -137,7 +137,9 @@ function renderPomodoro(now = Date.now()) {
     ? "Tạm dừng"
     : autoRunActive
       ? "Tiếp tục chuỗi"
-      : "Bắt đầu";
+      : pomodoroState.phaseId !== null
+        ? "Tiếp tục"
+        : "Bắt đầu";
   const autoRunSummary = autoRunActive
     ? remainingAutoRunFocusSessions > 0
       ? ` · chuỗi còn ${remainingAutoRunFocusSessions} phiên`
@@ -154,6 +156,7 @@ function renderPomodoro(now = Date.now()) {
     modeLabel: modeLabel(pomodoroState.mode),
     primaryActionLabel,
     remainingSeconds: remaining,
+    running: pomodoroState.running,
     settingsDisabled: pomodoroState.running || autoRunActive,
   });
 }

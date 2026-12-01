@@ -11,37 +11,6 @@
   text-align: right;
 }
 
-.today-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.today-grid > .card {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  min-height: 210px;
-  padding: 1.25rem;
-}
-
-.today-grid .card h3 {
-  color: var(--text);
-  font-size: 1.08rem;
-  margin-top: 0.55rem;
-}
-
-.today-grid .card > p,
-.today-grid .card > div:not(.card-heading-row) {
-  line-height: 1.55;
-  margin-block: 0.55rem 1rem;
-}
-
-.today-grid .card > .button {
-  align-self: flex-start;
-  margin-top: auto;
-}
-
 .today-focus-card {
   background: var(--today-focus-background);
 }
@@ -107,10 +76,31 @@
 .today-cockpit > .card > .button {
   align-self: flex-start;
   margin-top: auto;
+  min-height: 44px;
+}
+
+.today-cockpit .text-button {
+  min-height: 44px;
+}
+
+.today-cockpit > .today-priority-card {
+  border-inline-start: 3px solid var(--accent);
+  grid-column: 1 / -1;
+}
+
+.today-priority-card label {
+  margin-block: 0.45rem;
 }
 
 .today-priority-card select {
+  max-inline-size: 38rem;
+  min-height: 44px;
+  padding-inline: 0.65rem;
   width: 100%;
+}
+
+.today-cockpit + .card {
+  margin-block-start: 1rem;
 }
 
 .today-plan-summary,

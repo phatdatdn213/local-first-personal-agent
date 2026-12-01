@@ -61,6 +61,9 @@ test("Pomodoro view renders status and owns removable control listeners", async 
     new URL("../../src/interfaces/static/js/pomodoro-view.js", import.meta.url),
   );
   const ids = [
+    "dashboardFocusClock",
+    "dashboardFocusPhase",
+    "dashboardFocusTime",
     "pomodoroStatus",
     "pomodoroModeLabel",
     "pomodoroTimer",
@@ -93,6 +96,7 @@ test("Pomodoro view renders status and owns removable control listeners", async 
     modeLabel: "Tập trung",
     primaryActionLabel: "Bắt đầu",
     remainingSeconds: 1500,
+    running: false,
     settingsDisabled: false,
   });
   assert.equal(elements.get("pomodoroTimer").textContent, "25:00");

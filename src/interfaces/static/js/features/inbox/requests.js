@@ -20,6 +20,7 @@ export function fetchInboxProjects() {
 export function stageInboxAction(payload) {
   return api("/inbox/actions", {
     method: "POST",
+    isolatedProposal: true,
     body: JSON.stringify(payload),
   });
 }

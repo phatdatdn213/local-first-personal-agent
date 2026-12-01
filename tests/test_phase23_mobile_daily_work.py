@@ -267,3 +267,32 @@ def test_activity_target_focus_approval_and_zero_agent_external(tmp_path: Path) 
             "record_focus_session": 1,
             "set_daily_focus_target": 1,
         }
+
+
+def test_clear_activity_target_rejects_stale_preview_and_replay(tmp_path: Path) -> None:
+    settings, store = _ready(tmp_path)
+    day, zone = "2026-08-29", "Asia/Ho_Chi_Minh"
+    other_zone = "UTC"
+    assert store.set_daily_focus_target(day, zone, 1)
+    assert store.set_daily_focus_target(day, other_zone, 3)
+    payload = {"action": "clear_daily_focus_target", "local_date": day, "timezone": zone}
+    with TestClient(create_app(settings)) as client:
+        stale = _stage(client, "/activity-history/actions", payload)
+        assert store.set_daily_focus_target(day, zone, 2)
+        assert _approve(client, stale).status_code == 409
+        current = store.get_daily_focus_target(day, zone)
+        assert current is not None and current[0] == 2
+        pending = _stage(client, "/activity-history/actions", payload)
+        rejected = client.post(
+            f"/approvals/{pending['pending_approval']['id']}/reject",
+            headers={**HEADERS, "X-Session-ID": pending["session_id"]},
+        )
+        assert rejected.status_code == 200
+        assert store.get_daily_focus_target(day, zone) == current
+        accepted = _stage(client, "/activity-history/actions", payload)
+        assert store.get_daily_focus_target(day, zone) == current
+        assert _approve(client, accepted).status_code == 200
+        assert _approve(client, accepted).status_code == 409
+        assert store.get_daily_focus_target(day, zone) is None
+        assert store.get_daily_focus_target(day, other_zone) is not None
+        assert client.app.state.remote_activity_write_service.write_count == 1

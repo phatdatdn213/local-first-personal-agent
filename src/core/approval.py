@@ -162,8 +162,10 @@ class ToolExecutionPolicy:
         self,
         grants_path: Path | None = None,
         remote_model: bool = False,
+        allow_persistent: bool = True,
     ) -> None:
-        self._grants_path = grants_path
+        self._allow_persistent = allow_persistent
+        self._grants_path = grants_path if allow_persistent else None
         self._remote_model = remote_model
         self._lock = RLock()
         self._grants = self._load_grants()
@@ -262,16 +264,15 @@ class ToolExecutionPolicy:
                 pass
             raise
 
-    @classmethod
     def _persistent_eligibility(
-        cls,
+        self,
         tool: PolicyTool,
         arguments: dict[str, Any],
         *,
         risk: RiskLevel,
         origin: str,
     ) -> tuple[str, int] | None:
-        if risk != RiskLevel.LOCAL_WRITE or origin != "interactive":
+        if not self._allow_persistent or risk != RiskLevel.LOCAL_WRITE or origin != "interactive":
             return None
         revision = tool.persistent_approval_revision
         declared_scopes = tool.persistent_approval_scopes
@@ -285,7 +286,7 @@ class ToolExecutionPolicy:
             or any(
                 not isinstance(scope, str)
                 or scope == "default"
-                or cls._PERSISTENT_SCOPE.fullmatch(scope) is None
+                or self._PERSISTENT_SCOPE.fullmatch(scope) is None
                 for scope in declared_scopes
             )
         ):
@@ -294,7 +295,7 @@ class ToolExecutionPolicy:
         if (
             not isinstance(scope, str)
             or scope == "default"
-            or cls._PERSISTENT_SCOPE.fullmatch(scope) is None
+            or self._PERSISTENT_SCOPE.fullmatch(scope) is None
             or scope not in declared_scopes
         ):
             return None

@@ -72,14 +72,16 @@ test("escapes local calendar content and labels event timing", () => {
   assert.match(html, /Đang diễn ra/);
   assert.match(html, /Sắp tới/);
   assert.match(html, /Đã thông báo/);
+  assert.match(html, /data-briefing-disclosure="past-2026-07-27">/);
+  assert.ok(html.indexOf("Sắp tới") < html.indexOf("Lịch đã qua"));
 });
 
 test("sorts newest briefings and event times without mutating payload", () => {
   const payload = [
     {
       local_date: "2026-07-26",
-      event_count: 0,
-      events: [],
+      event_count: 1,
+      events: [{ title: "Hẹn hôm trước", start_at: "2026-07-26T09:00:00+07:00" }],
     },
     {
       local_date: "2026-07-27",
@@ -97,5 +99,34 @@ test("sorts newest briefings and event times without mutating payload", () => {
   assert.ok(html.indexOf("2026-07-27") < html.indexOf("2026-07-26"));
   assert.ok(html.indexOf("Sớm") < html.indexOf("Muộn"));
   assert.doesNotMatch(html, /Bị loại/);
+  assert.match(html, /data-briefing-disclosure="2026-07-26">/);
+  assert.match(
+    renderMorningBriefings(payload, NOW, new Set(["2026-07-26"])),
+    /data-briefing-disclosure="2026-07-26" open>/,
+  );
   assert.equal(payload[1].events[0].title, "Muộn");
+});
+
+test("hides empty history but keeps the latest briefing and older days with events", () => {
+  const html = renderMorningBriefings(
+    [
+      { local_date: "2026-07-26", event_count: 0, events: [] },
+      { local_date: "2026-07-27", event_count: 0, events: [] },
+      { local_date: "2026-07-25", event_count: 1, events: [] },
+      {
+        local_date: "2026-07-24",
+        event_count: 0,
+        events: [{ title: "Lịch cũ", start_at: "2026-07-24T09:00:00+07:00" }],
+      },
+    ],
+    NOW,
+    new Set(["2026-07-26"]),
+  );
+
+  assert.match(html, /Bản tin gần nhất <time datetime="2026-07-27"/u);
+  assert.match(html, /Bản tin này không có lịch\./u);
+  assert.doesNotMatch(html, /2026-07-26/u);
+  assert.match(html, /data-briefing-disclosure="2026-07-25">/u);
+  assert.match(html, /data-briefing-disclosure="2026-07-24">/u);
+  assert.match(html, /Lịch cũ/u);
 });

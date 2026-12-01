@@ -39,7 +39,7 @@ function positiveValue(id) {
 export function createProjectsController({
   approvalPort,
   onFailure = () => {},
-  readOnly = !dashboardRequestAllowed("/projects/actions", { method: "POST" }),
+  readOnly,
   requests = DEFAULT_REQUESTS,
 } = {}) {
   if (typeof approvalPort?.render !== "function") {
@@ -51,8 +51,13 @@ export function createProjectsController({
   let hasMore = false;
   let loading = false;
   let initialized = false;
+  let detailRevision = 0;
+  let pageRevision = 0;
+  let openingDetail = false;
   const cleanupCallbacks = [];
-  const mutationsAllowed = !readOnly;
+  const mutationsAllowed = () => readOnly === undefined
+    ? dashboardRequestAllowed("/projects/actions", { method: "POST" })
+    : !readOnly;
 
   function setStatus(message, kind = "") {
     const status = element("projectsStatus");
@@ -67,18 +72,21 @@ export function createProjectsController({
 
   async function stageAction(payload) {
     if (!initialized || loading) return false;
-    if (!mutationsAllowed) {
+    if (!mutationsAllowed()) {
       setStatus("Chế độ chỉ xem.", "warning");
       return false;
     }
     loading = true;
+    const source = document.activeElement;
     setStatus("Đang chuẩn bị bản xem trước; chưa có dữ liệu nào bị thay đổi…");
     try {
       const data = await requests.stageAction(payload);
       rememberActiveSession(data.session_id, "local_assistant");
+      approvalPort.captureSource?.("projects", source);
       approvalPort.render([data.pending_approval]);
+      approvalPort.trackStatus?.(data.pending_approval.id, element("projectsStatus"));
       setStatus(
-        "Bản xem trước đã vào mục Hành động. Dữ liệu chỉ đổi nếu bạn cho phép.",
+        "Bản xem trước nằm trong Cần quyết định.",
         "success",
       );
       return true;
@@ -91,29 +99,46 @@ export function createProjectsController({
     }
   }
 
-  async function loadDetail(projectId) {
+  async function loadDetail(projectId, { focus = false } = {}) {
     if (!Number.isInteger(projectId) || projectId <= 0) return false;
+    const revision = ++detailRevision;
+    if (focus) openingDetail = true;
     try {
       const project = await requests.fetchDetail(projectId);
-      const mutable = mutationsAllowed;
+      const mutable = mutationsAllowed();
       const todos = mutable ? await requests.fetchTodos() : [];
+      if (!initialized || revision !== detailRevision) return false;
       selectedProjectId = projectId;
       currentProject = project;
       renderProjectDetail(project, { allowMutations: mutable });
       if (mutable) renderProjectTodoOptions(todos);
+      for (const row of element("projectsList").querySelectorAll("[data-project-id]")) {
+        row.setAttribute("aria-current", String(row.dataset.projectId === String(projectId)));
+      }
+      if (focus) {
+        const heading = element("projectDetailTitle");
+        heading.focus();
+        heading.scrollIntoView?.({ block: "start" });
+      }
       return true;
     } catch (error) {
+      if (!initialized || revision !== detailRevision) return false;
       setStatus(`Không thể tải chi tiết mục tiêu: ${error.message}`, "error");
       onFailure(error);
       return false;
+    } finally {
+      if (focus && revision === detailRevision) openingDetail = false;
     }
   }
 
   async function refresh({ background = false } = {}) {
     if (!initialized) throw new Error("Projects controller is not initialized.");
-    if (loading && background) return false;
+    if (background && (loading || openingDetail)) return false;
+    const revision = ++pageRevision;
+    const initialDetailRevision = detailRevision;
     try {
       const schema = await requests.fetchSchema();
+      if (!initialized || revision !== pageRevision) return false;
       if (!schema.ready) {
         hideProjectEmptyState();
         currentProject = null;
@@ -127,21 +152,22 @@ export function createProjectsController({
         );
         return false;
       }
-      setProjectsEnabled(mutationsAllowed);
+      setProjectsEnabled(mutationsAllowed());
       const statusFilter = element("projectStatusFilter").value;
       const page = await requests.fetchPage({
         limit: PAGE_SIZE,
         offset,
         status: statusFilter,
       });
+      if (!initialized || revision !== pageRevision) return false;
       const pagination = renderProjectPage(
         page,
         selectedProjectId,
         (projectId) => {
-          void loadDetail(projectId);
+          void loadDetail(projectId, { focus: true });
         },
         {
-          guidedEmpty: statusFilter === "" || statusFilter === "active",
+          guidedEmpty: mutationsAllowed() && (statusFilter === "" || statusFilter === "active"),
           onCreate: () => {
             element("createProjectComposer").open = true;
             element("createProjectTitle").focus();
@@ -150,6 +176,7 @@ export function createProjectsController({
       );
       hasMore = pagination.hasMore;
       const ids = page.items.map((item) => item.id);
+      if (openingDetail || initialDetailRevision !== detailRevision) return true;
       if (selectedProjectId && ids.includes(selectedProjectId)) {
         await loadDetail(selectedProjectId);
       } else if (page.items.length) {
@@ -159,14 +186,16 @@ export function createProjectsController({
         currentProject = null;
         hideProjectDetail();
       }
+      if (!initialized || revision !== pageRevision) return false;
       setStatus(
-        mutationsAllowed
+        mutationsAllowed()
           ? "Dữ liệu Mục tiêu trên máy đã được tải."
           : "Đã tải Mục tiêu ở chế độ chỉ xem.",
         "success",
       );
       return true;
     } catch (error) {
+      if (!initialized || revision !== pageRevision) return false;
       hideProjectEmptyState();
       setStatus(`Không thể tải Mục tiêu và tiến độ: ${error.message}`, "error");
       onFailure(error);
@@ -241,6 +270,12 @@ export function createProjectsController({
   }
 
   function handleDetailClick(event) {
+    if (event.target?.id === "projectReturnToList") {
+      const row = element("projectsList").querySelector('[aria-current="true"]') || element("projectStatusFilter");
+      row.focus();
+      row.scrollIntoView?.({ block: "center" });
+      return;
+    }
     const button = event.target?.closest?.("button");
     if (!button || !selectedProjectId) return;
     if (button.dataset.projectStatus) {
@@ -291,11 +326,14 @@ export function createProjectsController({
   function destroy() {
     if (!initialized) return false;
     while (cleanupCallbacks.length) cleanupCallbacks.pop()();
+    pageRevision += 1;
+    detailRevision += 1;
     selectedProjectId = null;
     currentProject = null;
     offset = 0;
     hasMore = false;
     loading = false;
+    openingDetail = false;
     initialized = false;
     return true;
   }

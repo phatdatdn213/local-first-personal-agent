@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import compare_digest
@@ -19,7 +19,10 @@ from src.interfaces.todos_api import create_todos_router
 from src.interfaces.calendar_api import create_calendar_router
 from src.interfaces.frontend_assets import FrontendAssets
 from src.interfaces.approvals_api import ApprovalError, create_approvals_router
+from src.interfaces.data_deletion_api import create_data_deletion_router, data_deletion_error
+from src.memory.repositories.data_deletion import DataDeletionRepository
 from src.services.approval_dispatch import ApprovalDispatch
+from src.services.data_deletion import DataDeletionError, DataDeletionService
 from src.interfaces.api_models import (
     ChatRequest as ChatRequest,
     ChatResponse as ChatResponse,
@@ -49,6 +52,7 @@ from src.core.access_profile import (
     decide_access,
     inbox_action_allowed,
 )
+from src.core.agent import create_agent
 from src.core.bootstrap import bootstrap
 from src.core.observability import EventTimer, emit_event, operation_context
 from src.core.sessions import (
@@ -58,6 +62,7 @@ from src.core.sessions import (
 )
 from src.core.types import (
     AgentInteractionResult,
+    SessionMode,
 )
 from src.delegation import AgentConnectorRegistry
 from src.integrations.orchestrator_cloud import (
@@ -256,8 +261,28 @@ def create_app(
     personal_os_service: PersonalOSService | None = None,
     secretary_automation_service: DailySecretaryAutomationService | None = None,
     secretary_notification_sink: LocalNotificationSink | None = None,
+    data_deletion_backup: Callable[[], str] | None = None,
+    enable_tailnet_local_chat: bool = False,
 ) -> FastAPI:
     _settings = settings or get_settings()
+    tailnet_local_chat = (
+        enable_tailnet_local_chat
+        and _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
+        and _settings.api_auth_required
+        and bool(_settings.api_key)
+        and _settings.llm_configured
+        and _settings.llm_is_local
+        and not _settings.allow_remote_llm
+        and not _settings.google_calendar_enabled
+    )
+    deletion_backup = (
+        data_deletion_backup
+        if not _settings.scheduler_enabled
+        and _settings.access_profile in {AccessProfile.LOCAL_FULL, AccessProfile.TAILNET_WORK_WRITE}
+        and _settings.api_auth_required
+        and bool(_settings.api_key)
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -278,6 +303,13 @@ def create_app(
         )
         store, profile_store = create_store(_settings)
         app.state.store = store
+        if deletion_backup is not None:
+            app.state.data_deletion_service = DataDeletionService(
+                DataDeletionRepository(
+                    store.connect, store.db_path.with_name("data-deletion-receipts.db")
+                ),
+                deletion_backup,
+            )
         app.state.profile_store = profile_store
         app.state.knowledge_search_service = knowledge_search_service or KnowledgeSearchService(
             store,
@@ -393,8 +425,13 @@ def create_app(
                 ),
             )
         )
-        if _settings.llm_configured:
-            if connector_registry is None:
+        if tailnet_local_chat or (
+            _settings.access_profile is AccessProfile.LOCAL_FULL and _settings.llm_configured
+        ):
+            if tailnet_local_chat:
+                agent = await create_agent(_settings, tailnet_local_chat=True)
+                boot_scheduler = None
+            elif connector_registry is None:
                 agent, boot_scheduler = await bootstrap(_settings)
             else:
                 agent, boot_scheduler = await bootstrap(
@@ -450,7 +487,10 @@ def create_app(
         name="static",
     )
     access_route_matrix = build_route_matrix(
-        STATIC_DIR, personal_os_enabled=personal_os_service is not None
+        STATIC_DIR,
+        personal_os_enabled=personal_os_service is not None,
+        data_deletion_enabled=deletion_backup is not None,
+        tailnet_local_chat_enabled=tailnet_local_chat,
     )
 
     @app.middleware("http")
@@ -573,6 +613,7 @@ def create_app(
                 "/inbox",
                 "/todos/proposals",
                 "/calendar/actions",
+                "/data-deletion",
             )
         ):
             return JSONResponse(
@@ -1050,7 +1091,7 @@ def create_app(
         return capability_projection(
             _settings.access_profile,
             access_route_matrix,
-            chat_available=_settings.llm_provider != "disabled",
+            chat_available=getattr(app.state, "sessions", None) is not None,
             personal_os_available=personal_os_service is not None,
             timezone_name=_settings.scheduler_timezone,
         )
@@ -1060,6 +1101,8 @@ def create_app(
         req: ChatRequest,
         x_session_id: str | None = Header(default=None),
     ) -> ChatResponse:
+        if tailnet_local_chat and req.session_mode is not SessionMode.LOCAL_ASSISTANT:
+            raise HTTPException(status_code=403, detail="Kết nối này chỉ cho phép Trợ lý trên máy.")
         session_id = await get_or_create_session(x_session_id)
         try:
             async with current_sessions().lease(session_id) as lease:
@@ -1313,6 +1356,8 @@ def create_app(
     )
 
     def approval_error_response(error: ApprovalError) -> HTTPException:
+        if isinstance(error, DataDeletionError):
+            return data_deletion_error(error)
         if isinstance(error, ContextExchangeError):
             return context_exchange_error(error)
         if isinstance(error, RemoteKnowledgeStorageError):
@@ -1327,6 +1372,13 @@ def create_app(
             return remote_calendar_error(error)
         return remote_activity_error(error)
 
+    def current_data_deletion_service() -> DataDeletionService:
+        return cast(DataDeletionService, app.state.data_deletion_service)
+
+    if deletion_backup is not None:
+        app.include_router(
+            create_data_deletion_router(current_data_deletion_service, verify_approval_access)
+        )
     app.include_router(
         create_approvals_router(
             dispatch=ApprovalDispatch(
@@ -1341,6 +1393,8 @@ def create_app(
                 project=current_remote_project_write_service,
                 calendar=current_remote_calendar_write_service,
                 activity=current_remote_activity_write_service,
+                deletion=current_data_deletion_service if deletion_backup is not None else None,
+                tailnet_local_chat=tailnet_local_chat,
             ),
             current_sessions=current_sessions,
             verify_approval_access=verify_approval_access,
