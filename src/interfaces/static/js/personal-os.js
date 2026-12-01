@@ -58,8 +58,16 @@ export function createPersonalOsWorkspace({ apiRequest, approvalPort, documentRe
     root.querySelector('[data-check-status]').addEventListener('click', () => run(async () => {
       if (!lastWorkId) return say('Chưa có yêu cầu trong tab này.');
       const result = await request(`/personal-os/local/work/${encodeURIComponent(lastWorkId)}`, { omitSession: true });
-      const labels = { draft: 'Đang soạn', prepared: 'Chờ duyệt', applied: 'Đã áp dụng · đã xác minh đọc lại', rejected: 'Đã từ chối hoặc hết hạn', expired: 'Hết hạn', failed: 'Nguồn đã thay đổi', needs_review: 'Cần kiểm tra · không gửi lại' };
-      say(labels[result.state] || 'Cần kiểm tra');
+      const labels = {
+        draft: 'Đang soạn · chưa gửi đề xuất', prepared: 'Chờ duyệt · xem toàn bộ diff trong Cần quyết định',
+        applied: 'Đã áp dụng · đã xác minh đọc lại',
+        rejected: 'Đã từ chối hoặc hết hạn · yêu cầu đã kết thúc; đọc lại nguồn trước khi bắt đầu phiên mới',
+        expired: 'Phiên không còn hoặc hết hạn · giữ bản nháp, đọc lại nguồn và bắt đầu phiên mới',
+        failed: 'Yêu cầu thất bại · kiểm tra nguồn và nhật ký trước khi dựng diff mới',
+        claimed: 'Kết quả chưa xác định · kiểm tra receipt, nhật ký và note; không gửi lại',
+        needs_review: 'Cần kiểm tra receipt, nhật ký và note · không gửi lại',
+      };
+      say(labels[result.state] || 'Kết quả chưa xác định · kiểm tra receipt và nhật ký; không gửi lại');
       if (result.state === 'prepared') await approvalPort.loadPendingApprovals();
     }));
     root.querySelector('[data-begin]').addEventListener('submit', begin);
@@ -107,9 +115,9 @@ export function createPersonalOsWorkspace({ apiRequest, approvalPort, documentRe
       expiresAt = now() + data.expires_in_seconds * 1000;
       root.querySelector('[data-begin]').hidden = true;
       root.querySelector('[data-context]').hidden = false;
-      root.querySelector('[data-context-summary]').textContent = `Mục tiêu: ${data.context.outcome}. Tiêu chí: ${(data.context.acceptance || []).join('; ')}`;
+      root.querySelector('[data-context-summary]').textContent = `Nguồn: ${source.target_note}. Mục tiêu: ${data.context.outcome}. Tiêu chí: ${(data.context.acceptance || []).join('; ')}`;
       root.querySelector('[data-source-content]').textContent = data.context.source_content;
-      root.querySelector('[data-expiry]').textContent = `Section: ${source.section}. Phiên hết hạn lúc ${new Date(expiresAt).toLocaleTimeString('vi-VN')}. Đọc lại nguồn sẽ cần diff và duyệt mới.`;
+      root.querySelector('[data-expiry]').textContent = `Thay toàn bộ section: ${source.section} (không nối thêm). Phiên hết hạn lúc ${new Date(expiresAt).toLocaleTimeString('vi-VN')}. Đọc lại nguồn sẽ cần diff và duyệt mới.`;
       root.querySelector('[data-result]').hidden = false;
       say('Đã đọc nguồn. Nhập kết quả bên dưới; note chưa thay đổi.');
       field('deliverable').focus();
@@ -120,6 +128,7 @@ export function createPersonalOsWorkspace({ apiRequest, approvalPort, documentRe
     if (!work || now() >= expiresAt) return say('Phiên hết hạn hoặc đã gửi. Giữ bản nháp và kiểm tra trạng thái trước khi đọc lại nguồn.');
     await run(async () => {
       const current = work;
+      const submittedGeneration = generation;
       // Consume the UI submit binding before transport; a timeout never repeats the POST.
       work = null;
       const advisory = {
@@ -133,7 +142,27 @@ export function createPersonalOsWorkspace({ apiRequest, approvalPort, documentRe
       try {
         staged = await request(`/personal-os/local/work/${encodeURIComponent(current.work_id)}/result`, { method: 'POST', omitSession: true, body: JSON.stringify({ advisory }) });
       } catch (error) {
-        if (error.status === 422) work = current; // Validation rejects before staging.
+        if (submittedGeneration !== generation) throw error;
+        if (error.status === 422) {
+          // Some validation errors arrive after the server consumes the work ID.
+          let result;
+          try {
+            result = await request(`/personal-os/local/work/${encodeURIComponent(current.work_id)}`, { omitSession: true });
+          } catch {
+            throw new Error('Chưa xác nhận được phiên sau lỗi kiểm tra. Giữ bản nháp và kiểm tra trạng thái. Nếu yêu cầu vẫn đang soạn, hãy đọc lại nguồn để tạo phiên mới.');
+          }
+          if (submittedGeneration !== generation) throw error;
+          if (result?.state === 'draft') {
+            work = current;
+          } else if (result?.state === 'expired') {
+            throw new Error(`${error.message} Phiên đã kết thúc. Sửa bản nháp và chọn Đọc lại nguồn / sửa mục tiêu trước khi gửi.`);
+          } else {
+            throw new Error('Phiên không còn ở trạng thái soạn. Giữ bản nháp và kiểm tra trạng thái yêu cầu; không gửi lại.');
+          }
+        }
+        if (!error.status || error.status >= 500) {
+          throw new Error('Kết quả gửi chưa xác định. Giữ bản nháp, kiểm tra trạng thái yêu cầu và nhật ký; không gửi lại.');
+        }
         throw error;
       }
       root.querySelector('[data-result]').hidden = true;

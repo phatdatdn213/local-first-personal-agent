@@ -209,7 +209,8 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // The global Focus clock reuses the existing Pomodoro view and timer.
   // Today adds a short context summary and an explicit Focus start action.
   // Tasks places the existing notification controls in a disclosure.
-  javascriptBytes: 821_456,
+  // Personal OS adds status-based draft recovery after validation errors.
+  javascriptBytes: 822_480,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });

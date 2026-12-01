@@ -79,6 +79,29 @@ def test_synthetic_full_user_journey(setup, tmp_path):
         ).json()
         assert t08["context"]["source_content"] == BEFORE
         assert t08["permission"] == "LOCAL_ONLY_NO_EGRESS"
+        work_url = "/personal-os/local/work/" + t08["work_id"]
+        url = work_url + "/result"
+        invalid_draft = client.post(
+            url, headers=h, json={"advisory": {**ADVISORY, "deliverable": ""}}
+        )
+        assert invalid_draft.status_code == 422
+        assert client.get(work_url, headers=h).json() == {"state": "draft"}
+
+        invalid_section = client.post(
+            url, headers=h, json={"advisory": {**ADVISORY, "replacement": "## Synthetic heading"}}
+        )
+        assert invalid_section.status_code == 422
+        assert client.get(work_url, headers=h).json() == {"state": "expired"}
+        assert client.post(url, headers=h, json={"advisory": ADVISORY}).status_code == 409
+        assert receipts.state(t08["work_id"]) is None
+        assert client.get("/secretary/proposals", headers=h).json() == []
+        assert note.read_text() == BEFORE
+
+        restarted = client.post(
+            "/personal-os/local/work", headers=h, json={"target_note": TARGET, "fields": FIELDS}
+        )
+        assert restarted.status_code == 200
+        t08 = restarted.json()
         url = "/personal-os/local/work/" + t08["work_id"] + "/result"
         staged = client.post(url, headers=h, json={"advisory": ADVISORY})
         assert staged.status_code == 200
