@@ -12,8 +12,38 @@
   justify-content: space-between;
 }
 
+#cloud-handoff .card {
+  border-color: var(--card-border-color);
+}
+
+.cloud-handoff-heading .button,
+.handoff-review-controls .button,
+.specialist-channel-details > summary {
+  min-height: var(--control-height);
+}
+
 .specialist-channel-details {
   margin: 0.75rem 0 1rem;
+  padding-block: 0.35rem;
+}
+
+.specialist-channel-details > summary {
+  align-content: center;
+  list-style-position: inside;
+}
+
+.specialist-channel-details[open] {
+  padding-bottom: 1rem;
+}
+
+.cloud-request-card .resource-panel-heading {
+  border-bottom: 1px solid var(--card-border-color);
+  padding-bottom: 0.75rem;
+}
+
+.cloud-request-card .resource-panel-heading h3,
+.handoff-review-heading h3 {
+  font-size: 1.15rem;
 }
 
 .cloud-status-grid {
@@ -24,6 +54,7 @@
 }
 
 .cloud-status-card {
+  background: var(--surface-soft);
   margin-bottom: 0;
 }
 

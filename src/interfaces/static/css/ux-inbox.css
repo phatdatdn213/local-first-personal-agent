@@ -12,10 +12,14 @@
 
 .inbox-layout {
   display: grid;
-  grid-template-columns: minmax(16rem, 0.72fr) minmax(20rem, 1.28fr);
+  grid-template-columns: minmax(20rem, 1.35fr) minmax(16rem, 0.85fr);
+  grid-template-areas: "list capture";
   gap: 1rem;
   align-items: start;
 }
+
+.inbox-capture-card { grid-area: capture; }
+.inbox-list-card { grid-area: list; }
 
 .inbox-capture-card,
 .inbox-list-card,
@@ -28,6 +32,10 @@
 .inbox-list-card {
   background: var(--inbox-surface);
   border-color: var(--inbox-border);
+}
+
+.inbox-capture-card textarea {
+  padding: 0.55rem 0.7rem;
 }
 
 .inbox-item {
@@ -108,4 +116,5 @@
   .inbox-conversions {
     grid-template-columns: 1fr;
   }
+  .inbox-layout { grid-template-areas: "capture" "list"; }
 }

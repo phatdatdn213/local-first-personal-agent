@@ -96,8 +96,8 @@ export function createTodayCockpitView({
     select.value = selectedTodoId === null ? "" : String(selectedTodoId);
     elementById("todayPriorityHint").textContent =
       selectedTodoId === null
-        ? "Tổng quan hôm nay không tự chọn ưu tiên; lựa chọn chỉ giữ trong tab."
-        : "Lựa chọn chỉ đổi bản xem; dữ liệu chưa bị sửa.";
+        ? "Lựa chọn chỉ giữ trong tab này."
+        : "";
   }
 
   function renderPlan(snapshot, { dataReady = true } = {}) {
@@ -144,7 +144,8 @@ export function createTodayCockpitView({
       textNode(
         documentRef,
         "strong",
-        `#${snapshot.selectedTodo.id} ${snapshot.selectedTodo.title}`,
+        snapshot.selectedTodo.title,
+        "today-priority-title",
       ),
     );
     if (snapshot.selectedTodo.dueAt) {
@@ -358,6 +359,16 @@ export function createTodayCockpitView({
     if (calendar) {
       calendar.textContent = event ? `${event.title} · ${event.ongoing ? "Đang diễn ra" : timeLabel(event.startAt)}` : "";
     }
+    const summary = elementById("todayBriefSummary");
+    summary.textContent = event
+      ? `${event.ongoing ? "Đang diễn ra" : "Sắp tới"} · ${event.title}${event.ongoing ? "" : ` · ${timeLabel(event.startAt)}`}`
+      : options.dataReady ? `Bạn có ${snapshot.todos.length} việc có thể chọn để tập trung.` : "Đang tải tổng quan hôm nay…";
+    const focusButton = elementById("todayStartFocus");
+    const canStart = snapshot.selectedTodo !== null && snapshot.focus.mode === "focus" &&
+      !snapshot.focus.running && !snapshot.focus.sessionActive;
+    focusButton.hidden = snapshot.selectedTodo === null;
+    focusButton.dataset.startTodayFocus = String(canStart);
+    focusButton.textContent = canStart ? "Bắt đầu tập trung" : "Mở Tập trung";
     elementById("todayDate").textContent = new Intl.DateTimeFormat("vi-VN", {
       dateStyle: "full",
       timeZone: snapshot.timezone,

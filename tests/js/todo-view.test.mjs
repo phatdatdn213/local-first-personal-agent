@@ -148,10 +148,10 @@ test("mount owns the complete static Tasks structure and supports rollback destr
   panel.ownerDocument = documentRef;
   panel.querySelector = () => null;
   const mounted = view.mountTodoView(panel);
-  const ids = panel.children.flatMap((node) => [
-    node.id,
-    ...node.children.map((child) => child.id),
-  ]).filter(Boolean);
+  const notifications = panel.children.find((node) => node.tagName === "details");
+  assert.equal(notifications.children[0].textContent, "Thông báo nhắc việc");
+  const toolbar = notifications.children[1];
+  const ids = [...panel.children, ...toolbar.children].map((node) => node.id);
 
   for (const id of [
     view.TODO_VIEW_IDS.enableNotificationsButton,

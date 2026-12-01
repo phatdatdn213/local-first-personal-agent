@@ -148,12 +148,16 @@
     <section id="today" class="panel active">
       <div class="today-heading">
         <div>
-          <h2>Hôm nay</h2>
           <p class="meta" id="todayDate"></p>
+          <h2>Hôm nay</h2>
         </div>
         <span class="last-updated" id="dashboardUpdatedAt">
           Đang tải dữ liệu trên máy…
         </span>
+      </div>
+      <div class="today-brief">
+        <img src="/static/assets/assistant-portrait.jpg" width="44" height="44" alt="" decoding="async">
+        <p id="todayBriefSummary">Đang tải tổng quan hôm nay…</p>
       </div>
       <div class="today-cockpit" data-today-cockpit>
         <section class="card today-priority-card" aria-labelledby="todayPriorityHeading">
@@ -167,19 +171,21 @@
               Xem công việc
             </button>
           </div>
-          <label for="todayPriorityTodo">Việc quan trọng nhất</label>
-          <select id="todayPriorityTodo">
-            <option value="">Tự chọn một việc ưu tiên</option>
-          </select>
-          <p class="meta" id="todayPriorityHint">
-            Tổng quan hôm nay không tự chọn ưu tiên.
-          </p>
           <div class="today-plan-summary" id="todayPlanSummary">
             <p class="meta">Chưa chọn việc ưu tiên.</p>
           </div>
+          <button class="button today-start-focus" id="todayStartFocus" data-open-panel="pomodoro" type="button" hidden>Mở Tập trung</button>
+          <details class="today-priority-picker">
+            <summary>Chọn hoặc đổi việc ưu tiên</summary>
+            <label class="visually-hidden" for="todayPriorityTodo">Việc quan trọng nhất</label>
+            <select id="todayPriorityTodo">
+              <option value="">Tự chọn một việc ưu tiên</option>
+            </select>
+            <p class="meta" id="todayPriorityHint">Lựa chọn chỉ giữ trong tab này.</p>
+          </details>
         </section>
 
-        <section class="card" aria-labelledby="todayCalendarHeading">
+        <section class="card today-calendar-card" aria-labelledby="todayCalendarHeading">
           <h3 id="todayCalendarHeading">Lịch kế tiếp</h3>
           <div id="todayCockpitNextEvent">
             <p class="meta">Đang đọc lịch trên máy…</p>
@@ -193,81 +199,75 @@
           </button>
         </section>
 
-        <section class="card today-secretary-card" aria-labelledby="todayDecisionsHeading">
+        <section class="card today-secretary-card today-decisions-card" aria-labelledby="todayDecisionsHeading">
           <h3 id="todayDecisionsHeading">Cần quyết định</h3>
-          <div id="todaySecretaryDecisions">
-            <p class="meta">Đang đọc các đề xuất chờ duyệt…</p>
-          </div>
           <button class="button button-secondary" id="todayOpenActionCenter" type="button" aria-controls="actionCenter">
             Xem yêu cầu chờ duyệt
             <span class="count-badge" id="todayDecisionCount" hidden>0</span>
           </button>
         </section>
 
-        <section class="card today-focus-card" aria-labelledby="todayFocusHeading">
-          <span class="card-kicker">Nhịp làm việc</span>
-          <h3 id="todayFocusHeading">Tập trung hôm nay</h3>
-          <div class="today-focus-metrics">
-            <p id="todayDailyTarget">Mục tiêu hôm nay: đang tải…</p>
-            <p id="todayFocusTarget">Đang đọc kế hoạch tập trung trên máy…</p>
-            <p id="todayFocusSessions">Đang đọc lịch sử tập trung…</p>
-            <p id="todayFocusState">Đang đọc trạng thái Pomodoro…</p>
-            <p class="meta" id="todayFocusTodo"></p>
-          </div>
-          <button class="button" data-open-panel="pomodoro" type="button">
-            Mở Tập trung
-          </button>
-        </section>
-
-        <section class="card" aria-labelledby="todayProjectHeading">
-          <div class="card-heading-row">
-            <div>
-              <span class="card-kicker">Tiến độ liên quan</span>
-              <h3 id="todayProjectHeading">Mục tiêu và cột mốc</h3>
+        <details class="card today-more disclosure-card">
+          <summary>Xem thêm trong ngày</summary>
+          <section class="today-focus-card" aria-labelledby="todayFocusHeading">
+            <h3 id="todayFocusHeading">Tập trung hôm nay</h3>
+            <div class="today-focus-metrics">
+              <p id="todayDailyTarget">Mục tiêu hôm nay: đang tải…</p>
+              <p id="todayFocusTarget">Đang đọc kế hoạch tập trung trên máy…</p>
+              <p id="todayFocusSessions">Đang đọc lịch sử tập trung…</p>
+              <p id="todayFocusState">Đang đọc trạng thái Pomodoro…</p>
+              <p class="meta" id="todayFocusTodo"></p>
             </div>
-            <button
-              class="text-button"
-              data-open-panel="projects"
-              type="button"
-            >
-              Xem mục tiêu
-            </button>
-          </div>
-          <div id="todayRelatedProjects">
-            <p class="meta">Chưa chọn việc ưu tiên.</p>
-          </div>
-        </section>
+          </section>
 
-        <section class="card today-secretary-card" aria-labelledby="todayWorkResultsHeading">
-          <span class="card-kicker">Tóm tắt đã chuẩn hóa</span>
-          <h3 id="todayWorkResultsHeading">Kết quả công việc</h3>
-          <div id="todaySecretaryWorkResults">
-            <p class="meta">Đang đọc kết quả trên máy…</p>
-          </div>
-          <h4>Nghiên cứu cần xem lại</h4>
-          <div id="todaySecretaryResearchResults">
-            <p class="meta">Đang đọc kết quả nghiên cứu…</p>
-          </div>
-          <p class="meta" id="todaySecretaryFreshness" role="status" aria-live="polite">
-            Đang kiểm tra độ mới của bản tin…
+          <section aria-labelledby="todayProjectHeading">
+            <div class="card-heading-row">
+              <div>
+                <h3 id="todayProjectHeading">Mục tiêu và cột mốc</h3>
+              </div>
+              <button
+                class="text-button"
+                data-open-panel="projects"
+                type="button"
+              >
+                Xem mục tiêu
+              </button>
+            </div>
+            <div id="todayRelatedProjects">
+              <p class="meta">Chưa chọn việc ưu tiên.</p>
+            </div>
+          </section>
+
+          <section aria-labelledby="todayWorkResultsHeading">
+            <h3 id="todayWorkResultsHeading">Kết quả công việc</h3>
+            <div id="todaySecretaryWorkResults">
+              <p class="meta">Đang đọc kết quả trên máy…</p>
+            </div>
+            <h4>Nghiên cứu cần xem lại</h4>
+            <div id="todaySecretaryResearchResults">
+              <p class="meta">Đang đọc kết quả nghiên cứu…</p>
+            </div>
+            <p class="meta" id="todaySecretaryFreshness" role="status" aria-live="polite">
+              Đang kiểm tra độ mới của bản tin…
+            </p>
+          </section>
+
+          <section aria-labelledby="todaySuggestionsHeading">
+            <h3 id="todaySuggestionsHeading">Nhắc và đề xuất</h3>
+            <div id="todaySecretaryDecisions"></div>
+            <div id="todaySecretarySuggestions">
+              <p class="meta">Đang tổng hợp dữ liệu trên máy…</p>
+            </div>
+          </section>
+          <details>
+            <summary id="todayWorkflowHeading">Vận hành tự động · chi tiết</summary>
+            <div id="todaySecretaryWorkflowStatus"><p class="meta">Đang đọc trạng thái…</p></div>
+            <p class="meta">n8n chỉ kích hoạt hoặc vận chuyển; không duyệt, không ghi thẳng dữ liệu và không gọi specialist. Receipt do Trợ lý quản lý.</p>
+          </details>
+          <p class="meta today-cockpit-status" id="todayCockpitStatus" role="status">
+            Tổng quan hôm nay đọc dữ liệu trên máy.
           </p>
-        </section>
-
-        <section class="card today-secretary-card" aria-labelledby="todaySuggestionsHeading">
-          <span class="card-kicker">Theo quy tắc trên máy</span>
-          <h3 id="todaySuggestionsHeading">Nhắc và đề xuất</h3>
-          <div id="todaySecretarySuggestions">
-            <p class="meta">Đang tổng hợp dữ liệu trên máy…</p>
-          </div>
-        </section>
-        <details class="card today-secretary-card">
-          <summary id="todayWorkflowHeading">Vận hành tự động · chi tiết</summary>
-          <div id="todaySecretaryWorkflowStatus"><p class="meta">Đang đọc trạng thái…</p></div>
-          <p class="meta">n8n chỉ kích hoạt hoặc vận chuyển; không duyệt, không ghi thẳng dữ liệu và không gọi specialist. Receipt do Trợ lý quản lý.</p>
         </details>
-        <p class="meta today-cockpit-status" id="todayCockpitStatus" role="status">
-          Tổng quan chỉ đọc dữ liệu trên máy; mọi thay đổi tiếp tục ở màn hình gốc.
-        </p>
       </div>
       <section id="personalOsWorkspace" class="card" aria-label="Personal OS" hidden></section>
     </section>
@@ -276,16 +276,13 @@
       <div class="conversation-layout">
         <div class="conversation-main">
           <div class="conversation-identity">
-            <img src="/static/assets/assistant-portrait.jpg" width="84" height="84" alt="" decoding="async" loading="lazy" />
-            <div>
-              <p class="eyebrow">Trò chuyện</p>
-              <h2>Trợ lý AI</h2>
-            </div>
+            <img src="/static/assets/assistant-portrait.jpg" width="58" height="58" alt="" decoding="async" loading="lazy" />
+            <h2>Trò chuyện</h2>
           </div>
           <p class="meta" id="chatAvailability" role="status">Đang kiểm tra kết nối…</p>
           <div id="chatSessionControls" hidden>
             <div class="session-mode-row">
-              <label for="sessionMode">Chế độ phiên:</label>
+              <label for="sessionMode">Chế độ trò chuyện</label>
               <select id="sessionMode">
                 <option value="local_assistant" selected>
                   Trợ lý trên máy — Chỉ xử lý trên máy
@@ -294,12 +291,10 @@
                   Nghiên cứu thông tin công khai (không dùng dữ liệu nhạy cảm)
                 </option>
               </select>
-              <span id="sessionModeHint">
-                Chế độ được khóa sau tin nhắn đầu tiên.
-              </span>
             </div>
             <details class="technical-details">
               <summary>Chi tiết kỹ thuật</summary>
+              <p class="meta" id="sessionModeHint">Chế độ được khóa sau tin nhắn đầu tiên.</p>
               <p class="meta">
                 Chế độ Trên máy (Local) không tự chuyển sang dịch vụ bên ngoài
                 (Cloud) khi xử lý gặp lỗi.
@@ -315,25 +310,6 @@
           </div>
           <button class="button button-secondary conversation-voice-settings" id="chatVoiceSettings" type="button" hidden>Cài đặt giọng đọc</button>
           <div id="chatComposer" hidden>
-            <section
-              class="empty guided-empty-state"
-              id="chatEmptyState"
-              data-guided-empty-state="assistant"
-              aria-labelledby="chatEmptyTitle"
-            >
-              <strong class="guided-empty-title" id="chatEmptyTitle">
-                Bạn có thể bắt đầu bằng một câu hỏi hoặc yêu cầu đơn giản.
-              </strong>
-              <p>Ví dụ:</p>
-              <ul class="guided-empty-examples">
-                <li>Giúp tôi sắp xếp việc cần làm hôm nay.</li>
-                <li>Nhắc tôi chuẩn bị cho cuộc hẹn tiếp theo.</li>
-                <li>Tóm tắt các mục tiêu tôi đang thực hiện.</li>
-              </ul>
-              <button class="button" id="chatEmptyAction" type="button">
-                Nhập yêu cầu đầu tiên
-              </button>
-            </section>
             <div class="chat-box">
               <label class="visually-hidden" for="chatInput">
                 Nội dung muốn gửi cho trợ lý
@@ -341,7 +317,7 @@
               <input
                 id="chatInput"
                 data-speech-input="true"
-                placeholder="Nhắn với trợ lý..."
+                placeholder="Hỏi hoặc giao việc cho trợ lý…"
                 autocomplete="off"
               />
               <button class="button" id="sendChatButton" type="button">Gửi</button>
@@ -353,6 +329,24 @@
                 Phiên mới
               </button>
             </div>
+            <section
+              class="empty guided-empty-state"
+              id="chatEmptyState"
+              data-guided-empty-state="assistant"
+              aria-labelledby="chatEmptyTitle"
+            >
+              <strong class="guided-empty-title" id="chatEmptyTitle">
+                Bạn có thể bắt đầu bằng một câu hỏi hoặc yêu cầu đơn giản.
+              </strong>
+              <ul class="guided-empty-examples">
+                <li>Giúp tôi sắp xếp việc cần làm hôm nay.</li>
+                <li>Nhắc tôi chuẩn bị cho cuộc hẹn tiếp theo.</li>
+                <li>Tóm tắt các mục tiêu tôi đang thực hiện.</li>
+              </ul>
+              <button class="button button-secondary" id="chatEmptyAction" type="button">
+                Nhập yêu cầu đầu tiên
+              </button>
+            </section>
           </div>
         </div>
         <aside class="conversation-brief" aria-labelledby="chatBriefTitle">
@@ -1106,10 +1100,36 @@
         Đang kiểm tra dữ liệu Mục tiêu…
       </p>
 
+      <details class="card project-create-details" id="createProjectComposer">
+        <summary>Tạo mục tiêu mới</summary>
+        <form class="project-form" id="createProjectForm">
+          <div class="resource-panel-heading">
+            <h3>Tạo mục tiêu</h3>
+            <span class="meta">Trạng thái ban đầu: Đang thực hiện</span>
+          </div>
+          <label for="createProjectTitle">Tiêu đề</label>
+          <input id="createProjectTitle" maxlength="180" required />
+          <label for="createProjectGoal">Kết quả mong muốn</label>
+          <textarea id="createProjectGoal" rows="3" maxlength="1200" required></textarea>
+          <label for="createProjectDescription">Mô tả</label>
+          <textarea id="createProjectDescription" rows="3" maxlength="4000"></textarea>
+          <label for="createProjectDue">Hạn (không bắt buộc)</label>
+          <input id="createProjectDue" type="date" />
+          <label for="createProjectDataClass">Phân loại dữ liệu</label>
+          <select id="createProjectDataClass">
+            <option value="local_only" selected>Chỉ trên máy</option>
+            <option value="personal">Cá nhân</option>
+            <option value="company">Công ty</option>
+            <option value="public">Công khai</option>
+          </select>
+          <button class="button" type="submit">Kiểm tra trước khi tạo</button>
+        </form>
+      </details>
+
       <div class="projects-layout">
         <aside class="card projects-list-card" aria-labelledby="projectsListHeading">
           <div class="resource-panel-heading">
-            <h3 id="projectsListHeading">Danh sách mục tiêu</h3>
+            <h3 id="projectsListHeading">Chọn mục tiêu</h3>
             <label for="projectStatusFilter">
               Trạng thái
               <select id="projectStatusFilter">
@@ -1134,32 +1154,6 @@
         </aside>
 
         <div class="projects-workspace">
-          <details class="card project-create-details" id="createProjectComposer">
-            <summary>Tạo mục tiêu mới</summary>
-          <form class="project-form" id="createProjectForm">
-            <div class="resource-panel-heading">
-              <h3>Tạo mục tiêu</h3>
-              <span class="meta">Trạng thái ban đầu: Đang thực hiện</span>
-            </div>
-            <label for="createProjectTitle">Tiêu đề</label>
-            <input id="createProjectTitle" maxlength="180" required />
-            <label for="createProjectGoal">Kết quả mong muốn</label>
-            <textarea id="createProjectGoal" rows="3" maxlength="1200" required></textarea>
-            <label for="createProjectDescription">Mô tả</label>
-            <textarea id="createProjectDescription" rows="3" maxlength="4000"></textarea>
-            <label for="createProjectDue">Hạn (không bắt buộc)</label>
-            <input id="createProjectDue" type="date" />
-            <label for="createProjectDataClass">Phân loại dữ liệu</label>
-            <select id="createProjectDataClass">
-              <option value="local_only" selected>Chỉ trên máy</option>
-              <option value="personal">Cá nhân</option>
-              <option value="company">Công ty</option>
-              <option value="public">Công khai</option>
-            </select>
-            <button class="button" type="submit">Kiểm tra trước khi tạo</button>
-          </form>
-          </details>
-
           <article class="card project-detail" id="projectDetail" hidden>
             <div class="resource-panel-heading">
               <div>
@@ -1169,9 +1163,9 @@
               </div>
               <button class="button button-secondary" id="projectReturnToList" type="button">Về danh sách</button>
             </div>
+            <div class="project-progress" id="projectProgress"></div>
             <p id="projectDetailDescription"></p>
             <p class="meta" id="projectDetailDates"></p>
-            <div class="project-progress" id="projectProgress"></div>
 
             <section class="project-subsection" aria-labelledby="milestoneHeading">
               <h4 id="milestoneHeading">Cột mốc</h4>
@@ -1260,65 +1254,69 @@
         </div>
       </div>
       <div class="card pomodoro-card">
-        <p class="pomodoro-mode" id="pomodoroModeLabel">Tập trung</p>
-        <time
-          class="pomodoro-timer"
-          id="pomodoroTimer"
-          role="timer"
-          datetime="PT1500S"
-        >
-          25:00
-        </time>
-        <progress
-          class="pomodoro-progress"
-          id="pomodoroProgress"
-          aria-label="Tiến độ phiên Pomodoro hiện tại"
-          max="1500"
-          value="0"
-        ></progress>
-        <div class="focus-timer-target">
-          <label class="focus-target-label" for="focusTodoSelect">
-            Việc muốn tập trung
-            <select id="focusTodoSelect">
-              <option value="">Không gắn việc — tập trung tự do</option>
-            </select>
-          </label>
-          <p id="focusSessionCurrentTarget">
-            Phần tập trung kế tiếp: Tập trung tự do
+        <div class="focus-timer-face">
+          <p class="pomodoro-mode" id="pomodoroModeLabel">Tập trung</p>
+          <time
+            class="pomodoro-timer"
+            id="pomodoroTimer"
+            role="timer"
+            datetime="PT1500S"
+          >
+            25:00
+          </time>
+          <progress
+            class="pomodoro-progress"
+            id="pomodoroProgress"
+            aria-label="Tiến độ phiên Pomodoro hiện tại"
+            max="1500"
+            value="0"
+          ></progress>
+        </div>
+        <div class="focus-timer-controls">
+          <div class="focus-timer-target">
+            <label class="focus-target-label" for="focusTodoSelect">
+              Việc muốn tập trung
+              <select id="focusTodoSelect">
+                <option value="">Không gắn việc — tập trung tự do</option>
+              </select>
+            </label>
+            <p id="focusSessionCurrentTarget">
+              Phần tập trung kế tiếp: Tập trung tự do
+            </p>
+          </div>
+          <div class="pomodoro-actions">
+            <button class="button" id="pomodoroStartPauseButton" type="button">
+              Bắt đầu
+            </button>
+            <button
+              class="button button-secondary"
+              id="pomodoroResetButton"
+              type="button"
+            >
+              Dừng &amp; đặt lại
+            </button>
+            <button
+              class="button button-secondary"
+              id="pomodoroSkipButton"
+              type="button"
+            >
+              Bỏ qua
+            </button>
+          </div>
+          <p class="meta" id="pomodoroCycleCount">
+            Hôm nay đã hoàn thành 0 phiên tập trung · nghỉ dài mỗi 4 phiên
           </p>
+          <p
+            class="meta focus-session-status"
+            id="focusSessionStatus"
+            aria-live="polite"
+          ></p>
+          <p
+            class="meta pomodoro-status"
+            id="pomodoroStatus"
+            aria-live="polite"
+          ></p>
         </div>
-        <div class="pomodoro-actions">
-          <button class="button" id="pomodoroStartPauseButton" type="button">
-            Bắt đầu
-          </button>
-          <button
-            class="button button-secondary"
-            id="pomodoroResetButton"
-            type="button"
-          >
-            Dừng &amp; đặt lại
-          </button>
-          <button
-            class="button button-secondary"
-            id="pomodoroSkipButton"
-            type="button"
-          >
-            Bỏ qua
-          </button>
-        </div>
-        <p class="meta" id="pomodoroCycleCount">
-          Hôm nay đã hoàn thành 0 phiên tập trung · nghỉ dài mỗi 4 phiên
-        </p>
-        <p
-          class="meta focus-session-status"
-          id="focusSessionStatus"
-          aria-live="polite"
-        ></p>
-        <p
-          class="meta pomodoro-status"
-          id="pomodoroStatus"
-          aria-live="polite"
-        ></p>
       </div>
 
       <div
@@ -1825,27 +1823,31 @@
           aria-live="polite"
         ></p>
       </div>
-      <details class="card disclosure-card" hidden>
-        <summary>Tạo lịch</summary>
-        <form class="workflow-form" id="remoteCalendarCreateForm" hidden>
-          <p class="meta" id="remoteCalendarTimezone"></p>
-          <label>Tiêu đề<input id="remoteCalendarTitle" maxlength="180" required /></label>
-          <label>Bắt đầu<input id="remoteCalendarStart" type="datetime-local" required /></label>
-          <label>Kết thúc<input id="remoteCalendarEnd" type="datetime-local" /></label>
-          <label>Mô tả<textarea id="remoteCalendarDescription" maxlength="1000"></textarea></label>
-          <label>Địa điểm<input id="remoteCalendarLocation" maxlength="300" /></label>
-          <button class="button" type="submit">Xem trước sự kiện</button>
-        </form>
-      </details>
-      <p class="meta calendar-action-status" id="remoteCalendarStatus" role="status"></p>
-      <div class="resource-section" aria-labelledby="calendarEventsHeading">
-        <h3 id="calendarEventsHeading">Lịch trong 14 ngày tới</h3>
-        <div id="calendar-list"></div>
+      <div class="calendar-layout">
+        <div class="calendar-create">
+          <details class="card disclosure-card" hidden>
+            <summary>Tạo lịch</summary>
+            <form class="workflow-form" id="remoteCalendarCreateForm" hidden>
+              <p class="meta" id="remoteCalendarTimezone"></p>
+              <label>Tiêu đề<input id="remoteCalendarTitle" maxlength="180" required /></label>
+              <label>Bắt đầu<input id="remoteCalendarStart" type="datetime-local" required /></label>
+              <label>Kết thúc<input id="remoteCalendarEnd" type="datetime-local" /></label>
+              <label>Mô tả<textarea id="remoteCalendarDescription" maxlength="1000"></textarea></label>
+              <label>Địa điểm<input id="remoteCalendarLocation" maxlength="300" /></label>
+              <button class="button" type="submit">Xem trước sự kiện</button>
+            </form>
+          </details>
+          <p class="meta calendar-action-status" id="remoteCalendarStatus" role="status"></p>
+        </div>
+        <div class="calendar-events" aria-labelledby="calendarEventsHeading">
+          <h3 id="calendarEventsHeading">Lịch trong 14 ngày tới</h3>
+          <div id="calendar-list"></div>
+        </div>
+        <details class="card disclosure-card calendar-reminders" aria-labelledby="scheduledTasksHeading">
+          <summary id="scheduledTasksHeading">Nhắc &amp; tự động</summary>
+          <div id="scheduled-list"></div>
+        </details>
       </div>
-      <details class="card disclosure-card" aria-labelledby="scheduledTasksHeading">
-        <summary id="scheduledTasksHeading">Nhắc &amp; tự động</summary>
-        <div id="scheduled-list"></div>
-      </details>
     </section>
     <section
       id="morning-briefings"
@@ -1854,9 +1856,7 @@
       data-feature-mount="morning-briefings"
     >
       <div class="panel-heading morning-briefing-toolbar">
-        <div>
-          <h2>Bản tin sáng</h2>
-        </div>
+        <h2>Bản tin sáng</h2>
         <button
           class="button button-secondary"
           id="refreshMorningBriefingsButton"
@@ -1888,10 +1888,12 @@
         ></p>
       </div>
       <div class="memories-browser" hidden>
-        <label for="memorySearch">Tìm trong ký ức</label>
-        <input id="memorySearch" type="search" maxlength="200" autocomplete="off" placeholder="Nội dung, nhóm hoặc mã mục">
-        <p class="meta" id="memorySearchStatus" role="status"></p>
-        <p class="meta" id="memoryDeleteHelp">Yêu cầu xóa sẽ mở Cần quyết định để bạn kiểm tra và duyệt.</p>
+        <div class="card memories-search-card">
+          <label for="memorySearch">Tìm trong ký ức</label>
+          <input id="memorySearch" type="search" maxlength="200" autocomplete="off" placeholder="Nội dung, nhóm hoặc mã mục">
+          <p class="meta" id="memorySearchStatus" role="status"></p>
+          <p class="meta" id="memoryDeleteHelp">Yêu cầu xóa sẽ mở Cần quyết định để bạn kiểm tra và duyệt.</p>
+        </div>
         <div id="memories-list"></div>
       </div>
     </section>
@@ -2134,16 +2136,20 @@
           aria-live="polite"
         ></p>
       </div>
-      <div class="notes-browser">
-        <label for="notesSearch">Tìm trong 25 ghi chú gần nhất</label>
-        <input id="notesSearch" type="search" maxlength="160" autocomplete="off" placeholder="Tên hoặc thẻ ghi chú" />
-        <p class="meta" id="notesSearchStatus" role="status"></p>
-        <div id="notes-list"></div>
+      <div class="notes-layout">
+        <div class="notes-browser">
+          <div class="card notes-search-card">
+            <label for="notesSearch">Tìm trong 25 ghi chú gần nhất</label>
+            <input id="notesSearch" type="search" maxlength="160" autocomplete="off" placeholder="Tên hoặc thẻ ghi chú" />
+            <p class="meta" id="notesSearchStatus" role="status"></p>
+          </div>
+          <div id="notes-list"></div>
+        </div>
+        <details class="card disclosure-card">
+          <summary>Trạng thái kho ghi chú</summary>
+          <div class="vault-health-card" id="notes-vault-health" aria-live="polite"></div>
+        </details>
       </div>
-      <details class="card disclosure-card">
-        <summary>Trạng thái kho ghi chú</summary>
-        <div class="vault-health-card" id="notes-vault-health" aria-live="polite"></div>
-      </details>
     </section>
     <section
       id="profile"

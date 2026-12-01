@@ -86,6 +86,58 @@
   --shadow-large: 0 24px 80px rgb(0 0 0 / 35%);
 }
 
+#today {
+  --today-priority-surface: var(--card-background);
+  --today-priority-border: var(--card-border-color);
+}
+
+[data-appearance-theme="clean"] :is(
+  #today, #chat, #todos, #inbox, #calendar, #pomodoro, #projects, #notes,
+  #morning-briefings, #knowledge-search, #cloud-handoff, #memories, #profile
+) {
+  --card-background: #192229;
+  --card-border-color: #314049;
+  --text: #eef5f3;
+  --muted: #b0bfc3;
+  --surface-raised: #243038;
+  --surface-soft: #172127;
+  --accent: #8ae1c4;
+  --accent-hover: #b3efd9;
+  --on-accent: #10271f;
+  --info: #8ae1c4;
+}
+
+#profile {
+  --clean-preview-background: #192229;
+  --clean-preview-border: #314049;
+  --clean-preview-accent: #8ae1c4;
+}
+
+[data-appearance-theme="clean"] #todos {
+  --todo-surface: var(--card-background);
+}
+
+[data-appearance-theme="clean"] #inbox {
+  --inbox-surface: var(--card-background);
+  --inbox-border: var(--card-border-color);
+}
+
+[data-appearance-theme="clean"] #pomodoro {
+  --focus-card-background: #192229;
+  --focus-border: #314049;
+}
+
+[data-appearance-theme="clean"] #projects {
+  --project-surface: var(--card-background);
+  --project-border: var(--card-border-color);
+  --project-progress-background: #1a3431;
+}
+
+[data-appearance-theme="clean"] #today {
+  --today-priority-surface: #1a3431;
+  --today-priority-border: #365952;
+}
+
 /*
  * Canonical responsive thresholds:
  * wide layout 56.25rem, compact shell 48rem, narrow feature 38.75rem.

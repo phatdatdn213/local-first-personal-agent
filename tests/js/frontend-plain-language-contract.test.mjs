@@ -95,7 +95,7 @@ test("auth, chat, and approval states use connection language without secrets", 
 });
 
 test("Today, Focus, Projects, and Activity views keep plain empty and error copy", () => {
-  assert.match(todayView, /Tổng quan hôm nay không tự chọn ưu tiên/u);
+  assert.match(todayView, /Lựa chọn chỉ giữ trong tab này/u);
   assert.match(todayView, /Mục tiêu và lịch sử/u);
   assert.match(todayView, /không tự thực hiện hành động/u);
   assert.match(projectView, /cột mốc hoàn thành/u);

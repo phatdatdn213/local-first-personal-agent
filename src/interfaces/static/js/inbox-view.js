@@ -39,21 +39,13 @@ export function mountInboxView(mountElement) {
   const heading = staticNode(documentRef, "div", {
     className: "panel-heading inbox-heading",
   });
-  const headingCopy = staticNode(documentRef, "div");
-  headingCopy.append(
-    staticNode(documentRef, "h2", { text: "Hộp nhận" }),
-    staticNode(documentRef, "p", {
-      className: "meta",
-      text: "Không tự đọc vùng sao chép, email, tệp hoặc thư mục trên máy.",
-    }),
-  );
   const refreshButton = staticNode(documentRef, "button", {
     className: "button button-secondary",
     id: INBOX_VIEW_IDS.refreshButton,
     text: "Tải lại",
   });
   refreshButton.type = "button";
-  heading.append(headingCopy, refreshButton);
+  heading.append(staticNode(documentRef, "h2", { text: "Hộp nhận" }), refreshButton);
 
   const status = staticNode(documentRef, "p", {
     className: "meta",
@@ -85,7 +77,7 @@ export function mountInboxView(mountElement) {
   });
   content.dataset.speechInput = "true";
   content.maxLength = 1200;
-  content.rows = 4;
+  content.rows = 3;
   content.required = true;
   content.placeholder = "Ghi nhanh điều bạn muốn xử lý sau";
   const captureButton = staticNode(documentRef, "button", {
@@ -100,6 +92,10 @@ export function mountInboxView(mountElement) {
     inputTypeLabel,
     inputType,
     captureButton,
+    staticNode(documentRef, "p", {
+      className: "meta",
+      text: "Không tự đọc vùng sao chép, email, tệp hoặc thư mục trên máy.",
+    }),
   );
 
   const listCard = staticNode(documentRef, "div", {
@@ -122,7 +118,7 @@ export function mountInboxView(mountElement) {
   );
   stateLabel.append(stateFilter);
   listToolbar.append(
-    staticNode(documentRef, "h3", { text: "Danh sách đã lưu" }),
+    staticNode(documentRef, "h3", { text: "Mục đã nhận" }),
     stateLabel,
   );
   const list = staticNode(documentRef, "div", { id: INBOX_VIEW_IDS.list });

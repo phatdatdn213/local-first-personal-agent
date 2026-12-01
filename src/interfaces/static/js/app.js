@@ -40,6 +40,8 @@ import {
 } from "./features/focus/index.js?v=20260901-ux-refresh-1";
 import { createFeatureRegistry } from "./feature-registry.js";
 import {
+  DASHBOARD_PANEL_CHANGE_EVENT,
+  getCurrentPanel,
   initializeNavigation,
   showPanel,
 } from "./navigation.js?v=20260901-ux-fixes-1";
@@ -379,8 +381,11 @@ function initializeDashboard() {
     features: [
       createTodayFeature({
         onOpenPanel: showPanel,
-        onOpenFocus: (todoId) => {
-          if (todoId !== null) focusFeature.selectFocusTodoForNextSession(todoId);
+        onOpenFocus: (todoId, start) => {
+          if (todoId !== null) {
+            const result = focusFeature.selectFocusTodoForNextSession(todoId);
+            if (start && result.selected) focusFeature.startFocusPomodoro();
+          }
           openFocusSurface();
         },
         onOpenDecisions: (button) => {
@@ -484,6 +489,11 @@ function initializeDashboard() {
   featureRegistry.mount("profile");
   featureRegistry.mount("morning-briefings");
   featureRegistry.mount("focus");
+  window.addEventListener(DASHBOARD_PANEL_CHANGE_EVENT, () => {
+    if (getCurrentPanel() === "today") {
+      refreshTodayFeature({ values: { focus: focusFeature.snapshot() } });
+    }
+  });
   void loadAll();
   let refreshTick = 0;
   window.setInterval(() => {

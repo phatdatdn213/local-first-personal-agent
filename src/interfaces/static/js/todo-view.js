@@ -31,6 +31,10 @@ export function mountTodoView(mountElement) {
   heading.innerHTML = "<h2>Công việc</h2>";
   const toolbar = documentRef.createElement("div");
   toolbar.className = "todo-toolbar";
+  const notifications = documentRef.createElement("details");
+  notifications.className = "card disclosure-card todo-notification-settings";
+  const notificationHeading = documentRef.createElement("summary");
+  notificationHeading.textContent = "Thông báo nhắc việc";
 
   const notificationButton = documentRef.createElement("button");
   notificationButton.id = TODO_VIEW_IDS.enableNotificationsButton;
@@ -44,6 +48,7 @@ export function mountTodoView(mountElement) {
   notificationStatus.textContent =
     "Nhắc giờ hoạt động khi trang này đang mở; nhắc trễ sẽ hiện khi mở lại.";
   toolbar.append(notificationButton, notificationStatus);
+  notifications.append(notificationHeading, toolbar);
 
   const createForm = documentRef.createElement("form");
   createForm.id = TODO_VIEW_IDS.createForm;
@@ -70,7 +75,7 @@ export function mountTodoView(mountElement) {
   const todoList = documentRef.createElement("div");
   todoList.id = TODO_VIEW_IDS.todoList;
 
-  mountElement.replaceChildren(heading, toolbar, reminderAlerts, todoList, createForm);
+  mountElement.replaceChildren(heading, reminderAlerts, todoList, createForm, notifications);
   mountElement.dataset.featureView = "tasks";
   let owned = true;
   return Object.freeze({

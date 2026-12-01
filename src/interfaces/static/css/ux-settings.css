@@ -9,6 +9,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.settings-grid > .card {
+  border-color: var(--card-border-color);
+}
+
 .settings-card {
   align-content: start;
   display: grid;
@@ -19,6 +23,10 @@
 .settings-card h3,
 .settings-card p {
   margin: 0;
+}
+
+.settings-card h3 {
+  font-size: 1.05rem;
 }
 
 .settings-card-heading {
@@ -177,8 +185,13 @@
 }
 
 .settings-card .api-key-row {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   margin: 0;
   padding: 0;
+}
+
+.settings-card .api-key-row :is(label, input) {
+  grid-column: 1 / -1;
 }
 
 .settings-card .speech-input-toolbar {
@@ -199,6 +212,13 @@
 
 #settingsOptionalVoiceStatus[data-kind="warning"] {
   color: var(--warning);
+}
+
+@media (min-width: 56.25rem) {
+  .settings-security-card,
+  .settings-appearance-card {
+    grid-column: auto;
+  }
 }
 
 @media (max-width: 48rem) {
@@ -228,14 +248,6 @@
 
   .appearance-preview-card img.appearance-preview-visual {
     padding: 0;
-  }
-
-  .settings-card .api-key-row {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-
-  .settings-card .api-key-row :is(label, input) {
-    grid-column: 1 / -1;
   }
 
   .settings-card-heading .button,

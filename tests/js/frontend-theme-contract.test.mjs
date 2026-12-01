@@ -178,7 +178,13 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Compact settings controls and a keyboard focus ring reserve 0.25 KiB.
   // Memory search and card spacing share the resources stylesheet.
   // The persistent Focus clock and responsive header reserve 1 KiB.
-  modularCssBytes: 79_016,
+  // The two-column Today view, summary, and dark priority card reserve 1.5 KiB.
+  // Chat and Tasks share the Today palette and compact controls.
+  // Inbox and Calendar add desktop columns and mobile reflow.
+  // Focus and Projects share the dark palette and desktop timer layout.
+  // Notes and Morning Briefing reuse the palette and add desktop columns.
+  // Knowledge, Specialist, Memory, and Settings complete the dark desktop/mobile layouts.
+  modularCssBytes: 86_696,
   javascriptFiles: 155,
   // Personal OS adds one local-human form module (+16 KiB ceiling).
   // Hybrid Storage adds bounded vault health and two approval-backed proposal
@@ -201,7 +207,9 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Focus the preview after preparing a specialist request.
   // Memory search, approval visibility, and clearing inaccessible data reserve 2 KiB.
   // The global Focus clock reuses the existing Pomodoro view and timer.
-  javascriptBytes: 819_664,
+  // Today adds a short context summary and an explicit Focus start action.
+  // Tasks places the existing notification controls in a disclosure.
+  javascriptBytes: 821_456,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });

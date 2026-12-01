@@ -5,6 +5,7 @@
  */
 
 .calendar-event {
+  border-inline-start: 3px solid var(--accent);
   display: grid;
   gap: 0.45rem;
   overflow-wrap: anywhere;
@@ -16,7 +17,8 @@
 }
 
 .calendar-event-actions summary,
-#calendar > details > summary {
+.calendar-create > details > summary,
+.calendar-reminders > summary {
   align-content: center;
   cursor: pointer;
   min-height: 44px;
@@ -42,6 +44,34 @@
   margin-block-end: 0.8rem;
 }
 
+.calendar-layout {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-areas: "events create" "events reminders";
+}
+
+.calendar-create { grid-area: create; }
+.calendar-events { grid-area: events; }
+.calendar-reminders { grid-area: reminders; }
+.calendar-create > .card,
+.calendar-reminders,
+#calendar-list > .card { margin-bottom: 0; }
+.calendar-events h3 { margin-bottom: 0.65rem; }
+#calendar-list { display: grid; gap: 0.65rem; }
+
+@media (max-width: 56.25rem) {
+  .calendar-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "create" "events" "reminders";
+  }
+}
+
+.calendar-create:not(:has(details:not([hidden]), .calendar-action-status:not(:empty))) {
+  display: none;
+}
+
 .conversation-layout {
   display: grid;
   gap: 1.25rem;
@@ -49,7 +79,7 @@
 
 .conversation-main,
 .conversation-brief {
-  background: var(--surface-raised);
+  background: var(--card-background);
   border: 1px solid var(--border);
   border-radius: var(--radius-large);
   padding: clamp(1rem, 2vw, 1.5rem);
@@ -77,8 +107,22 @@
   object-position: center 36%;
 }
 
+.conversation-identity h2,
+#todos .panel-heading h2,
+#inbox .panel-heading h2,
+#calendar .resource-panel-heading h2,
+#notes .resource-panel-heading h2,
+#memories .resource-panel-heading h2,
+#knowledge-search .resource-panel-heading h2,
+.cloud-handoff-heading h2,
+.settings-heading h2,
+.morning-briefing-toolbar h2 {
+  font: 500 clamp(2rem, 4vw, 3.6rem)/1.1 Georgia, serif;
+  letter-spacing: -0.04em;
+}
+
 .conversation-message {
-  background: var(--accent-hover);
+  background: var(--accent);
   border-radius: var(--radius-medium);
   color: var(--on-accent);
   justify-self: end;
@@ -92,7 +136,7 @@
 }
 
 .conversation-main #chat-response:not(:empty) {
-  background: var(--transparent-surface);
+  background: var(--surface-soft);
   border-inline-start: 2px solid var(--accent);
   margin: 0;
   overflow-wrap: anywhere;
@@ -127,7 +171,12 @@
 .chat-box {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 0;
+}
+
+#chatEmptyState {
+  background: var(--surface-soft);
+  margin-top: 0.85rem;
 }
 
 .chat-box input {
@@ -173,7 +222,7 @@
 }
 
 .todo-toolbar {
-  margin-bottom: 1rem;
+  margin-top: 0.5rem;
 }
 
 .todo-filters,
@@ -187,7 +236,7 @@
 .todo-list-header {
   display: grid;
   gap: 0.8rem;
-  margin-block: 1rem;
+  margin-block: 0 1rem;
 }
 
 .todo-filters .button,
@@ -214,6 +263,10 @@
 
 .todo-card h4 {
   font-size: 1rem;
+}
+
+#todos .todo-card[data-todo-status="active"] {
+  border-inline-start: 3px solid var(--accent);
 }
 
 .todo-schedule {
@@ -308,21 +361,44 @@
 }
 
 .morning-briefing-toolbar {
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
 
 .morning-briefing-status {
-  min-height: 1.2rem;
   margin-bottom: 0.75rem;
 }
 
+.morning-briefing-status:empty {
+  margin: 0;
+}
+
+.morning-briefing-card,
+.notes-layout .card,
+.memories-browser .card,
+#memoriesLoadStatus:not(:empty) {
+  border-color: var(--card-border-color);
+}
+
 .morning-briefing-heading {
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+article.morning-briefing-card {
+  grid-column: 1 / -1;
+}
+
+.morning-briefing-heading h3 {
+  font-size: 1.1rem;
 }
 
 .morning-briefing-heading h3 time {
+  color: var(--info);
   display: block;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
   margin-block-start: 0.25rem;
 }
 
@@ -750,6 +826,47 @@
   margin-top: 1rem;
 }
 
+.notes-search-card label,
+.memories-search-card label {
+  color: var(--text);
+  font-weight: 650;
+}
+
+#memoriesLoadStatus:not(:empty) {
+  background: var(--card-background);
+  border-style: solid;
+  border-width: 1px;
+  border-radius: var(--radius-large);
+  max-width: 52rem;
+  padding: 0.9rem 1rem;
+}
+
+.memories-browser {
+  max-width: 52rem;
+}
+
+.notes-layout .disclosure-card > summary {
+  list-style-position: inside;
+}
+
+@media (min-width: 56.25rem) {
+  .notes-layout,
+  #morningBriefingsList {
+    align-items: start;
+    column-gap: 0.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .notes-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+  }
+
+  #morningBriefingsList > .empty {
+    grid-column: 1 / -1;
+  }
+}
+
 .notes-browser label,
 .memories-browser label {
   display: block;
@@ -791,7 +908,7 @@
 }
 
 #memoryDeleteHelp {
-  margin-block: 0.75rem;
+  margin-block-start: 0.75rem;
 }
 
 .vault-health-card {

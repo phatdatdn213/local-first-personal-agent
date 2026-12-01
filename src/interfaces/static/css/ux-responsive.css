@@ -139,6 +139,7 @@
   .today-heading {
     align-items: flex-start;
     flex-direction: column;
+    gap: 0.35rem;
   }
 
   .last-updated {
@@ -147,16 +148,26 @@
 
   .today-cockpit {
     grid-template-columns: 1fr;
+    grid-template-areas: "priority" "calendar" "decisions" "more";
   }
 
   .chat-box {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .chat-box input,
-  .chat-box label {
+  #newSessionButton {
     grid-column: 1 / -1;
+    justify-self: end;
+  }
+
+  .todo-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .todo-filters .button {
+    font-size: 0.8rem;
   }
 
   .session-mode-row {

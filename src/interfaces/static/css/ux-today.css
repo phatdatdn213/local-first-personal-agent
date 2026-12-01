@@ -3,6 +3,27 @@
   display: flex;
   gap: 1rem;
   justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.today-heading h2 {
+  font: 500 clamp(2.25rem, 5vw, 4.5rem)/1.1 Georgia, serif;
+  letter-spacing: -0.045em;
+}
+
+.today-brief {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  gap: 0.7rem;
+  margin-bottom: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.today-brief img {
+  border-radius: var(--radius-pill);
+  flex: 0 0 44px;
+  object-fit: cover;
 }
 
 .last-updated {
@@ -50,16 +71,21 @@
 }
 
 .today-cockpit {
+  align-items: start;
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-areas:
+    "priority calendar"
+    "priority decisions"
+    "more more";
 }
 
 .today-cockpit[hidden] {
   display: none;
 }
 
-.today-cockpit > .card {
+.today-cockpit > section.card {
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -75,7 +101,7 @@
 
 .today-cockpit > .card > .button {
   align-self: flex-start;
-  margin-top: auto;
+  margin-top: 0.75rem;
   min-height: 44px;
 }
 
@@ -84,12 +110,36 @@
 }
 
 .today-cockpit > .today-priority-card {
-  border-inline-start: 3px solid var(--accent);
-  grid-column: 1 / -1;
+  background: var(--today-priority-surface);
+  border-color: var(--today-priority-border);
+  grid-area: priority;
 }
 
-.today-priority-card label {
-  margin-block: 0.45rem;
+.today-calendar-card { grid-area: calendar; }
+.today-decisions-card { grid-area: decisions; }
+.today-more { grid-area: more; }
+
+.today-more > :is(section, details) {
+  border-top: 1px solid var(--card-border-color);
+  padding: 0.9rem 0;
+}
+
+.today-more > .today-focus-card {
+  border-radius: var(--radius-medium);
+  padding-inline: 0.75rem;
+}
+
+.today-priority-title {
+  font: 500 clamp(1.4rem, 3.5vw, 2.2rem)/1.18 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+
+#todayPriorityHint:empty { display: none; }
+
+.today-priority-picker > summary {
+  align-content: center;
+  cursor: pointer;
+  min-height: 44px;
 }
 
 .today-priority-card select {

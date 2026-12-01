@@ -1,9 +1,13 @@
 .knowledge-workspace-tabs {
+  background: var(--surface-soft);
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--radius-large);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
   margin-bottom: 1.25rem;
   max-width: 52rem;
+  padding: 0.45rem;
 }
 
 .knowledge-workspace-tabs .button {
@@ -12,8 +16,9 @@
 }
 
 .knowledge-workspace-tabs .button[aria-selected="true"] {
+  background: var(--accent);
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--on-accent);
 }
 
 .knowledge-workspace-surface {
@@ -21,7 +26,11 @@
 }
 
 .knowledge-workspace-surface > h3 {
-  margin-top: 0;
+  margin: 0 0 0.5rem;
+}
+
+.knowledge-workspace-surface .card {
+  border-color: var(--card-border-color);
 }
 
 .knowledge-query-form {
@@ -36,6 +45,10 @@
   min-width: 0;
   padding-inline: 0.65rem;
   width: 100%;
+}
+
+.knowledge-query-form :is(input, select, button) {
+  min-height: var(--control-height);
 }
 
 .knowledge-workspace-help {

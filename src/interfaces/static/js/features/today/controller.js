@@ -77,7 +77,10 @@ export function createTodayCockpitController({
       return;
     }
     if (target?.dataset?.chooseTodayPriority !== undefined) {
-      mountElement.querySelector("#todayPriorityTodo")?.focus();
+      const select = mountElement.querySelector("#todayPriorityTodo");
+      const picker = select?.closest("details");
+      if (picker) picker.open = true;
+      select?.focus();
       return;
     }
     const suggestionButton = event.target?.closest?.("button[data-secretary-suggestion]");
@@ -103,7 +106,7 @@ export function createTodayCockpitController({
     const button = event.target?.closest?.("button[data-open-panel]");
     if (!button || !mountElement?.contains(button)) return;
     if (button.dataset.openPanel === "pomodoro" && onOpenFocus) {
-      onOpenFocus(selectedTodoId);
+      onOpenFocus(selectedTodoId, selectedTodoId !== null && button.dataset.startTodayFocus === "true");
       return;
     }
     openPanel(button.dataset.openPanel, { focus: true });
@@ -114,6 +117,11 @@ export function createTodayCockpitController({
     const parsed = Number(event.target.value);
     selectedTodoId = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
     render();
+    const picker = event.target.closest?.("details");
+    if (picker && selectedTodoId !== null) {
+      picker.open = false;
+      picker.querySelector("summary")?.focus();
+    }
   }
 
   function initialize({ mountElement: requestedMount, onOpenPanel } = {}) {

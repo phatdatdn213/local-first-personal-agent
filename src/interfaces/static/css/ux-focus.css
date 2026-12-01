@@ -8,6 +8,11 @@
   width: 100%;
 }
 
+#focusDestinationHeading {
+  font: 500 clamp(2rem, 4vw, 3.6rem)/1.1 Georgia, serif;
+  letter-spacing: -0.04em;
+}
+
 .disclosure-card > summary {
   color: var(--text);
   cursor: pointer;
@@ -26,9 +31,33 @@
 }
 
 .pomodoro-card {
+  align-items: center;
   background: var(--focus-card-background);
   border-color: var(--focus-border);
+  display: grid;
+  gap: 1rem;
   padding-block: 1.5rem;
+}
+
+.focus-timer-face .pomodoro-timer {
+  color: var(--info);
+}
+
+@media (min-width: 56.25rem) {
+  .pomodoro-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 1.5rem;
+  }
+
+  .focus-timer-controls {
+    border-inline-start: 1px solid var(--focus-border);
+    padding-inline-start: 1.5rem;
+    text-align: start;
+  }
+
+  .focus-timer-controls .pomodoro-actions {
+    justify-content: flex-start;
+  }
 }
 
 .pomodoro-timer {

@@ -311,6 +311,6 @@
   }
 
   .chat-box > .speech-input-shell {
-    grid-column: 1 / -1;
+    grid-column: 1;
   }
 }

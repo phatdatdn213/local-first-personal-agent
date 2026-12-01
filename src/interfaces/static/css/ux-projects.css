@@ -13,6 +13,15 @@
   grid-template-columns: minmax(17rem, 0.75fr) minmax(0, 1.6fr);
 }
 
+.projects-heading h2 {
+  font: 500 clamp(2rem, 4vw, 3.6rem)/1.1 Georgia, serif;
+  letter-spacing: -0.04em;
+}
+
+.projects-list-card .resource-panel-heading {
+  flex-wrap: wrap;
+}
+
 .projects-workspace,
 .project-form,
 .project-inline-form {
@@ -66,11 +75,13 @@
 
 .projects-layout .button,
 .projects-layout summary,
+.project-create-details > summary,
 #projectStatusFilter {
   min-height: 44px;
 }
 
-.projects-layout summary {
+.projects-layout summary,
+.project-create-details > summary {
   align-content: center;
   cursor: pointer;
 }
@@ -160,7 +171,5 @@
     grid-template-columns: 1fr;
   }
 
-  .projects-heading {
-    flex-direction: column;
-  }
+  .projects-heading { flex-wrap: wrap; }
 }

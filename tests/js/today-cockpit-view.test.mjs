@@ -40,6 +40,8 @@ class FakeNode {
 
 function fixture() {
   const ids = [
+    "todayBriefSummary",
+    "todayStartFocus",
     "dashboardUpdatedAt",
     "todayCockpitNextEvent",
     "todayCockpitStatus",
@@ -123,8 +125,12 @@ test("Today Cockpit view renders local context text-only and keeps selection", (
   assert.equal(select.children[1].textContent, "#7 Todo <A>");
   assert.equal(
     testView.elements.get("todayPlanSummary").children[0].textContent,
-    "#7 Todo <A>",
+    "Todo <A>",
   );
+  assert.match(testView.elements.get("todayBriefSummary").textContent, /Lịch <local>/u);
+  const focusButton = testView.elements.get("todayStartFocus");
+  assert.equal(focusButton.textContent, "Mở Tập trung");
+  assert.equal(focusButton.dataset.startTodayFocus, "false");
   const projectList = testView.elements.get("todayRelatedProjects").children[0];
   assert.equal(projectList.children[0].children[0].textContent, "Project <A>");
   assert.match(testView.elements.get("todayFocusState").textContent, /đang chạy/u);
@@ -155,7 +161,13 @@ test("Today Cockpit view preserves priority select nodes during same-data refres
   const testView = fixture();
   const view = createTodayCockpitView(testView);
   const value = snapshot();
+  value.focus.running = false;
+  value.focus.sessionActive = false;
   view.render(value, Date.parse("2026-08-17T08:00:00+07:00"));
+  const focusButton = testView.elements.get("todayStartFocus");
+  assert.equal(focusButton.hidden, false);
+  assert.equal(focusButton.textContent, "Bắt đầu tập trung");
+  assert.equal(focusButton.dataset.startTodayFocus, "true");
   const firstOptions = testView.elements.get("todayPriorityTodo").children;
   view.render(value, Date.parse("2026-08-17T08:01:00+07:00"));
   assert.equal(testView.elements.get("todayPriorityTodo").children, firstOptions);
@@ -179,6 +191,7 @@ test("Today guided empty waits for data and its only CTA navigates without a wri
   );
 
   view.render(emptySnapshot, Date.now(), { dataReady: true });
+  assert.equal(testView.elements.get("todayStartFocus").hidden, true);
   const empty = testView.elements.get("todayPlanSummary").children[0];
   assert.equal(empty.dataset.guidedEmptyState, "today");
   assert.equal(empty.children[0].textContent, "Bạn chưa có kế hoạch cho hôm nay.");
