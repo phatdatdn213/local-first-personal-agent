@@ -53,10 +53,9 @@ main {
 
 .app-mark {
   align-items: center;
-  background: linear-gradient(145deg, var(--accent), #4f46e5);
+  background: var(--accent);
   border-radius: 11px;
-  box-shadow: 0 8px 24px rgb(37 99 235 / 24%);
-  color: white;
+  color: var(--on-accent);
   display: inline-flex;
   flex: 0 0 42px;
   font-size: 0.78rem;
@@ -177,6 +176,28 @@ main {
   display: inline-flex;
   justify-content: center;
   min-height: 44px;
+  gap: 0.4rem;
+}
+
+.nav-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.nav-icon svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.workspace-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
 }
 
 .nav-more {
@@ -210,7 +231,7 @@ main {
 
 .nav-more:has(button.active) > summary {
   border-color: var(--accent);
-  color: #bfdbfe;
+  color: var(--accent);
 }
 
 .nav-more-menu {

@@ -1,4 +1,5 @@
 import { api, isApiKeyFailure } from "./api.js";
+import { createVaultWorkspace } from "./workspace-vaults.js";
 import {
   handleApiFailure,
   initializeAuth,
@@ -26,6 +27,7 @@ import {
 } from "./morning-briefings.js";
 import {
   initializeNavigation,
+  getCurrentPanel,
   showPanel,
 } from "./navigation.js";
 import {
@@ -172,6 +174,8 @@ async function runDashboardRefresh({
   }
 }
 
+let vaultWorkspace;
+
 async function loadAll() {
   return runDashboardRefresh({
     foreground: true,
@@ -182,8 +186,31 @@ async function loadAll() {
 function initializeDashboard() {
   initializeSession();
   initializeNavigation({ defaultPanel: "today" });
+  vaultWorkspace = createVaultWorkspace({
+    apiRequest: api,
+    active: () => getCurrentPanel() === "workspace-vaults",
+    blocked: () => state.authBlocked,
+    onFailure(error) {
+      if (isApiKeyFailure(error)) {
+        handleApiFailure(error);
+        vaultWorkspace.setAvailable(false);
+      }
+    },
+  });
+  const refreshVaults = () => {
+    if (!state.apiKey || state.authBlocked) return;
+    vaultWorkspace.setAvailable(true);
+    void vaultWorkspace.refresh();
+  };
+  document.getElementById("workspace-vaults-nav").addEventListener("click", refreshVaults);
+  window.addEventListener("hashchange", refreshVaults);
   initializeToday({ onOpenPanel: showPanel });
-  initializeAuth({ reloadAll: loadAll });
+  initializeAuth({ reloadAll: async () => {
+    vaultWorkspace.setAvailable(false);
+    await loadAll();
+    refreshVaults();
+  } });
+  refreshVaults();
   initializeChat({ reloadAll: loadAll });
   initializeTodos({ onCommand: queueAgentCommand });
   initializePanels({ onCommand: queueAgentCommand });

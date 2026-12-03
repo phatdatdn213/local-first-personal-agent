@@ -58,6 +58,19 @@ báo cáo tiến triển, Todo projection, approval presenter, refresh guard,
 navigation và trang Hôm nay chạy riêng bằng Node built-in test.
 Ruff lint, mypy và kiểm tra cú pháp ES module đều đạt.
 
+## Không gian làm việc · Obsidian local
+
+Trên dashboard local đã nhập API key, mở **Thêm → Không gian làm việc**.
+Khai báo các biến tùy chọn bằng đường dẫn vault tuyệt đối trên máy:
+
+- `WORKSPACE_PERSONAL_OS_ROOT`
+- `WORKSPACE_WORK_KNOWLEDGE_ROOT`
+- `WORKSPACE_STRATEGIST_LAB_ROOT`
+- `WORKSPACE_RD_LAB_ROOT`
+
+Trang Tổng quan hiển thị các ghi chú phù hợp với cấu trúc từng vault.
+**Đọc tại đây** mở ghi chú trên dashboard. Nhánh này chỉ hỗ trợ đọc vault.
+
 ## Cài đặt
 
 ```bash

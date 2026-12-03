@@ -1,0 +1,611 @@
+"""Read-only dashboard projections of explicitly configured Obsidian vaults."""
+
+from __future__ import annotations
+
+import os
+import re
+import stat
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+from hashlib import sha256
+from pathlib import Path, PurePosixPath
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+MAX_NOTE_BYTES = 256 * 1024
+MAX_DIRECTORY_ENTRIES = 512
+MAX_ROWS = 40
+MAX_WORK_NOTES = 160
+DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+NOTE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+WIKI = re.compile(r"\[\[([^\[\]]+?)\]\]")
+
+
+def _plain(value: str, limit: int = 240) -> str:
+    value = WIKI.sub(lambda match: match[1].replace(r"\|", "|").split("|")[-1], value)
+    return " ".join(value.replace("**", "").replace("`", "").split())[:limit]
+
+
+def _day(value: str) -> str:
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return date.fromisoformat(value).isoformat()
+        if re.fullmatch(r"\d{2}/\d{2}/\d{4}", value):
+            return datetime.strptime(value, "%d/%m/%Y").date().isoformat()
+    except ValueError:
+        pass
+    return ""
+
+
+def _parts(path: str) -> tuple[str, ...]:
+    parts = tuple(path.split("/"))
+    if any(not part or part in {".", ".."} or "\\" in part for part in parts):
+        raise ValueError("invalid_note_path")
+    return parts
+
+
+@contextmanager
+def _directory(start: int, parts: tuple[str, ...]) -> Iterator[int]:
+    fd = os.dup(start)
+    try:
+        for part in parts:
+            next_fd = os.open(part, DIRECTORY_FLAGS, dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+        yield fd
+    finally:
+        os.close(fd)
+
+
+class Vault:
+    def __init__(self, fd: int, name: str) -> None:
+        self.fd = fd
+        self.name = name
+
+    def read(self, path: str) -> str:
+        *parents, name = _parts(path)
+        if not name.endswith(".md"):
+            raise ValueError("invalid_note_path")
+        with _directory(self.fd, tuple(parents)) as directory:
+            with os.fdopen(os.open(name, NOTE_FLAGS, dir_fd=directory), "rb") as note:
+                before = os.fstat(note.fileno())
+                if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+                    raise ValueError("invalid_note_type")
+                data = note.read(MAX_NOTE_BYTES + 1)
+                after = os.fstat(note.fileno())
+        if len(data) > MAX_NOTE_BYTES or before.st_mtime_ns != after.st_mtime_ns:
+            raise ValueError("invalid_note_read")
+        return data.decode("utf-8-sig")
+
+    def names(self, path: str, *, directories: bool = False) -> list[str]:
+        with _directory(self.fd, _parts(path)) as fd, os.scandir(fd) as entries:
+            names = []
+            for index, entry in enumerate(entries):
+                if index >= MAX_DIRECTORY_ENTRIES:
+                    raise ValueError("directory_limit")
+                if directories:
+                    include = entry.is_dir(follow_symlinks=False)
+                else:
+                    include = entry.name.endswith(".md") and entry.is_file(follow_symlinks=False)
+                if include and not entry.name.startswith("."):
+                    names.append(entry.name)
+            return sorted(names)
+
+    def item(
+        self, path: str, title: str, *, status: str = "", detail: str = "", day: str = ""
+    ) -> dict[str, str]:
+        return {
+            "note_id": sha256(path.encode()).hexdigest(),
+            "title": _plain(title),
+            "status": _plain(status),
+            "detail": _plain(detail, 450),
+            "date": day,
+            "url": "obsidian://open?" + urlencode({"vault": self.name, "file": path}),
+        }
+
+
+def _heading(text: str, fallback: str) -> str:
+    return next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), fallback)
+
+
+def _section(text: str, name: str) -> str:
+    match = re.search(rf"^## {re.escape(name)}[ \t]*\r?$\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if match is None:
+        raise ValueError("missing_section")
+    return match[1]
+
+
+def _table(
+    text: str, first_column: str, width: int, *, multiple: bool = False
+) -> Iterator[list[str]]:
+    started = False
+    found = False
+    for line in text.splitlines():
+        if not line.strip().startswith("|"):
+            if started:
+                if not multiple:
+                    break
+                started = False
+            continue
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if not started:
+            started = bool(cells and cells[0] == first_column)
+            found = found or started
+        elif not re.fullmatch(r"[-: ]+", cells[0]):
+            if len(cells) != width:
+                raise ValueError("invalid_table_row")
+            yield cells
+    if not found:
+        raise ValueError("missing_table")
+
+
+def _frontmatter(text: str) -> dict[str, str]:
+    lines = text.splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ValueError("missing_frontmatter")
+    values = {}
+    for line in lines[1 : lines.index("---", 1)]:
+        key, delimiter, value = line.partition(":")
+        if delimiter and key in {"trang_thai", "buoc_tiep_theo", "cho_ai", "han"}:
+            if key in values:
+                raise ValueError("duplicate_property")
+            values[key] = value.strip().strip("\"'")
+    return values
+
+
+def _link(cell: str, prefix: str) -> str:
+    match = WIKI.search(cell)
+    if match is None:
+        return ""
+    path = match[1].replace(r"\|", "|").split("|", 1)[0]
+    if not path.startswith(prefix):
+        return ""
+    _parts(path)
+    return path if path.endswith(".md") else path + ".md"
+
+
+def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
+    crm_notes = "20_PROJECTS/AI_CRM/TASK_NOTES"
+    quality = []
+    try:
+        crm_files = vault.names(crm_notes)
+    except FileNotFoundError:
+        crm_files = []
+    for name in reversed(crm_files):
+        match = re.fullmatch(
+            r"(\d{4}-\d{2}-\d{2})_(CHAM_PHIEN_(\d{2}(?:_\d{2}){1,2})|BAO_CAO_TUAN_BOT)\.md",
+            name,
+        )
+        if match is None:
+            continue
+        day = _day(match[1])
+        if not day:
+            continue
+        path = f"{crm_notes}/{name}"
+        note = vault.read(path)
+        recorded = _metadata(note, "status")
+        session = match[3].split("_") if match[3] else []
+        fallback = "Báo cáo tuần chất lượng bot"
+        if session:
+            fallback = f"Chấm phiên bot {'–'.join(session[:-1])}/{session[-1]}"
+        quality.append(vault.item(path, _heading(note, fallback), status=recorded, day=day))
+        if len(quality) == 8:
+            break
+    reports: list[str] = []
+    for project in vault.names("20_PROJECTS", directories=True)[:MAX_ROWS]:
+        directory = f"20_PROJECTS/{project}/TASK_NOTES"
+        try:
+            reports.extend(
+                f"{directory}/{name}"
+                for name in vault.names(directory)
+                if re.match(r"\d{4}-\d{2}-\d{2}_(RUN_TEST|TEST_TONG)[_\.]", name)
+            )
+        except FileNotFoundError:
+            continue
+    results = []
+    for path in sorted(reports, key=lambda path: PurePosixPath(path).name, reverse=True)[:12]:
+        note = vault.read(path)
+        summary = next(
+            (line.strip() for line in note.splitlines() if line.startswith("## Kết quả")), ""
+        )
+        detail = _section(note, summary[3:]) if summary else ""
+        results.append(
+            vault.item(
+                path,
+                _heading(note, "Kết quả kiểm thử"),
+                detail=detail,
+                day=_day(PurePosixPath(path).name[:10]),
+            )
+        )
+    return {"Theo dõi chất lượng bot AI CRM": quality, "Báo cáo kiểm thử": results}
+
+
+def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
+    work = []
+    notes_read = 0
+    for category in vault.names("10-Cong-viec", directories=True)[:MAX_ROWS]:
+        directory = f"10-Cong-viec/{category}"
+        for name in vault.names(directory):
+            if not re.fullmatch(r"(?:BK|TR|PB|EX)-\d{4}-\d+\.md", name):
+                continue
+            notes_read += 1
+            if notes_read > MAX_WORK_NOTES:
+                raise ValueError("work_note_limit")
+            path = f"{directory}/{name}"
+            note = vault.read(path)
+            fields = _frontmatter(note)
+            status = fields.get("trang_thai", "")
+            if status in {"Hoàn tất", "Hủy", "Dừng"}:
+                continue
+            if not status:
+                raise ValueError("missing_status")
+            day = _day(fields.get("han", ""))
+            detail = fields.get("buoc_tiep_theo", "")
+            if fields.get("cho_ai"):
+                detail += f" · Chờ: {fields['cho_ai']}"
+            item = vault.item(path, _heading(note, name), status=status, detail=detail, day=day)
+            work.append(item)
+            if len(work) >= MAX_ROWS:
+                break
+        if len(work) >= MAX_ROWS:
+            break
+    return {
+        "Việc đang mở": work,
+        "Hạn theo dõi": sorted(
+            (item for item in work if item["date"]), key=lambda item: item["date"]
+        ),
+    }
+
+
+def _learning_overview(vault: Vault, curriculum: str, note: str) -> list[dict[str, str]]:
+    units = []
+    for stage in re.findall(r"^## (Giai đoạn \d+[^\r\n]*)", note, re.M)[:8]:
+        for row in _table(_section(note, stage), "LU", 7):
+            identity = _plain(row[0])
+            if re.fullmatch(r"(?:LU|CAP)-\d+", identity) is None:
+                continue
+            path = _link(row[0], "10_LEARN/LU-")
+            status = row[6]
+            item = vault.item(
+                path or curriculum,
+                f"{identity} · {row[1]}",
+                status=(
+                    "Đã học xong"
+                    if status.startswith("DONE")
+                    else "Đang học"
+                    if status.startswith("IN_PROGRESS")
+                    else "Trong lộ trình"
+                    if status in {"", "—", "-"}
+                    else status
+                ),
+                detail=row[5],
+            )
+            item["curriculum_stage"] = stage
+            item["unit_kind"] = "capstone" if identity.startswith("CAP-") else "lesson"
+            if not path:
+                item.pop("note_id")
+                item["url"] = ""
+            units.append(item)
+            if len(units) >= MAX_ROWS:
+                break
+        if len(units) >= MAX_ROWS:
+            break
+    if not units:
+        return []
+    lessons = [item for item in units if item["unit_kind"] == "lesson"]
+    completed = sum(item["status"] == "Đã học xong" for item in lessons)
+    status = f"{completed}/{len(lessons)} bài đã học · {len(units) - len(lessons)} bài tổng hợp"
+    current = next((item["title"] for item in lessons if item["status"] == "Đang học"), "")
+    if current:
+        status += f" · Đang học {current.split(' · ', 1)[0]}"
+    try:
+        home = vault.read("00_HOME/HOME.md")
+        goal_section = _section(home, "Mục đích (một câu)").strip()
+        goal = re.split(r"\r?\n[ \t]*\r?\n", goal_section, maxsplit=1)[0]
+    except (OSError, ValueError):
+        goal = "Phát triển năng lực AI Strategist qua từng bài, câu hỏi ôn và bài áp dụng."
+    return [
+        vault.item(curriculum, "Phát triển năng lực AI Strategist", status=status, detail=goal),
+        *units,
+    ]
+
+
+def _strategist(vault: Vault) -> dict[str, list[dict[str, str]]]:
+    curriculum = "10_LEARN/CURRICULUM.md"
+    study: list[dict[str, str]] = []
+    reviews: list[dict[str, str]] = []
+    samples: list[dict[str, str]] = []
+    material_groups: dict[str, list[dict[str, str]]] = {}
+    sample_index: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for name in vault.names("50_WORK_SAMPLES"):
+        if re.fullmatch(r"WS-\d+_.+\.md", name):
+            sample_path = f"50_WORK_SAMPLES/{name}"
+            sample = vault.read(sample_path)
+            item = vault.item(
+                sample_path, _heading(sample, name), status=_metadata(sample, "document_state")
+            )
+            samples.append(item)
+            sample_index.setdefault(
+                (_metadata(sample, "lu_id"), _metadata(sample, "ws_id")), []
+            ).append(item)
+        if len(samples) >= MAX_ROWS:
+            break
+    note = vault.read(curriculum)
+    overview = _learning_overview(vault, curriculum, note)
+    for row in _table(note, "LU", 7, multiple=True):
+        if len(study) >= MAX_ROWS:
+            break
+        if not row[6].startswith("IN_PROGRESS"):
+            continue
+        path = _link(row[0], "10_LEARN/LU-")
+        study.append(vault.item(path or curriculum, row[1], status=row[6], detail=row[5]))
+        if path:
+            unit = _plain(row[0])
+            parent = PurePosixPath(path).parent
+            materials: list[dict[str, str]] | None = None
+            if (
+                re.fullmatch(r"LU-\d+", unit)
+                and parent.parent == PurePosixPath("10_LEARN")
+                and PurePosixPath(path).name == f"{unit}.md"
+            ):
+                materials = material_groups.setdefault(f"Tài liệu · {unit}", [])
+                sample_id = re.match(r"WS-\d+\b", row[5])
+                if sample_id:
+                    related = sample_index.get((unit, sample_id[0]), [])
+                    if len(related) == 1:
+                        materials.append({**related[0], "detail": "Bài áp dụng theo lộ trình"})
+                summary = str(parent / "TOM_TAT.md")
+                try:
+                    summary_note = vault.read(summary)
+                except (OSError, ValueError):
+                    pass
+                else:
+                    materials.append(vault.item(summary, _heading(summary_note, "Tóm tắt bài học")))
+            review = str(parent / "RETRIEVAL.md")
+            try:
+                review_note = vault.read(review)
+            except FileNotFoundError:
+                continue
+            if materials is not None:
+                materials.insert(
+                    0,
+                    {
+                        **vault.item(review, f"{unit} · Câu hỏi tự ôn"),
+                        "learning_kind": "retrieval",
+                    },
+                )
+            schedule = _section(review_note, "Lịch")
+            for mark, _, day, result in _table(schedule, "Mốc", 4):
+                item = vault.item(
+                    review, f"{_plain(row[0])} · Ôn {mark}", detail=result, day=_day(day)
+                )
+                reviews.append(item)
+    return {
+        **({"Lộ trình học": overview} if overview else {}),
+        "Đang học": study,
+        **{name: rows for name, rows in material_groups.items() if rows},
+        "Lịch ôn": reviews[:MAX_ROWS],
+        "Bài áp dụng": samples,
+    }
+
+
+def _rd_lab(vault: Vault) -> dict[str, list[dict[str, str]]]:
+    register = "00_HOME/RESEARCH_REGISTER.md"
+    rows = _table(_section(vault.read(register), "Thread"), "ID", 8)
+    items = []
+    for identity, title, question, stage, confidence, uncertainty, _, day in rows:
+        items.append(
+            vault.item(
+                _link(identity, "20_THREADS/R-") or register,
+                f"{_plain(identity)} · {title}",
+                status=stage,
+                detail=f"{question} · Tin cậy: {confidence} · Bất định: {uncertainty}",
+                day=_day(day),
+            )
+        )
+        if len(items) >= MAX_ROWS:
+            break
+    return {"Đề tài nghiên cứu": items}
+
+
+Reader = Callable[[Vault], dict[str, list[dict[str, str]]]]
+READERS: dict[str, Reader] = {
+    "personal_os": _personal_os,
+    "work_knowledge": _work_knowledge,
+    "strategist_lab": _strategist,
+    "rd_lab": _rd_lab,
+}
+
+
+@contextmanager
+def _open_vault(root: Path) -> Iterator[Vault]:
+    if not root.is_absolute() or not root.name or ".." in root.parts:
+        raise ValueError("invalid_root")
+    base = os.open(root.anchor, DIRECTORY_FLAGS)
+    try:
+        with _directory(base, root.parts[1:]) as fd:
+            yield Vault(fd, root.name)
+    finally:
+        os.close(base)
+
+
+def _snapshot(root: Path | None, reader: Reader) -> dict[str, object]:
+    if root is None:
+        return {"status": "not_configured"}
+    try:
+        with _open_vault(root) as vault:
+            groups = reader(vault)
+    except OSError:
+        return {"status": "unavailable"}
+    except ValueError:
+        return {"status": "invalid_source"}
+    return {"status": "ready", "read_at": datetime.now(UTC).isoformat(), "groups": groups}
+
+
+def read_workspace_note(root: Path | None, source: str, note_id: str) -> str | None:
+    reader = READERS.get(source)
+    if root is None or reader is None or re.fullmatch(r"[0-9a-f]{64}", note_id) is None:
+        return None
+    try:
+        with _open_vault(root) as vault:
+            for group in reader(vault).values():
+                for item in group:
+                    if item.get("note_id") != note_id:
+                        continue
+                    return _note_body(vault.read(_item_path(item)))
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def _item_path(item: dict[str, str]) -> str:
+    return parse_qs(urlsplit(item["url"]).query)["file"][0]
+
+
+def _note_body(note: str) -> str:
+    return re.sub(r"\A---\r?\n.*?\r?\n---(?:\r?\n|\Z)", "", note, count=1, flags=re.S).strip()
+
+
+def _metadata(note: str, key: str) -> str:
+    header = re.match(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", note, re.S)
+    if header is None:
+        return ""
+    values = re.findall(rf"^{re.escape(key)}:[ \t]*([^\r\n]*)", header[1], re.M)
+    return values[0].strip().strip("\"'") if len(values) == 1 else ""
+
+
+def _linked_research(personal: Vault, research: Vault) -> dict[str, list[dict[str, str]]]:
+    candidates: dict[str, dict[str, str]] = {}
+    ambiguous = set()
+    for group in _rd_lab(research).values():
+        for item in group:
+            path = _item_path(item)
+            match = re.fullmatch(r"20_THREADS/(R-\d{3})_[^/]+/(R-\d{3}-KC\d+)_[^/]+\.md", path)
+            if match is None or not match[2].startswith(f"{match[1]}-"):
+                continue
+            try:
+                note = research.read(path)
+            except (OSError, ValueError):
+                continue
+            if (
+                _metadata(note, "candidate_id") != match[2]
+                or _metadata(note, "promotion_status") != "APPROVED"
+            ):
+                continue
+            if match[2] in candidates:
+                ambiguous.add(match[2])
+            candidates[match[2]] = research.item(
+                path, _heading(note, match[2]), status="Hồ sơ duyệt nghiên cứu"
+            )
+
+    adopted, evidence = [], {}
+    if not candidates:
+        return {"personal_os": [], "rd_lab": []}
+    for project in personal.names("20_PROJECTS", directories=True)[:16]:
+        directory = f"20_PROJECTS/{project}/TEST"
+        try:
+            packages = personal.names(directory, directories=True)[:16]
+        except FileNotFoundError:
+            continue
+        for package in packages:
+            path = f"{directory}/{package}/00_RUNBOOK_HOME.md"
+            try:
+                note = personal.read(path)
+            except (OSError, ValueError):
+                continue
+            identity = _metadata(note, "promoted_from")
+            if (
+                identity not in candidates
+                or identity in ambiguous
+                or _metadata(note, "canonical") != "true"
+            ):
+                continue
+            candidate = candidates[identity]
+            adopted.append(
+                {
+                    **personal.item(
+                        path, _heading(note, package), status="Runbook Personal OS", detail=identity
+                    ),
+                    "note_source": "personal_os",
+                }
+            )
+            evidence[candidate["note_id"]] = {**candidate, "note_source": "rd_lab"}
+            thread = str(PurePosixPath(_item_path(candidate)).parent)
+            for reference in dict.fromkeys(
+                re.findall(r"`RD_LAB/(20_THREADS/[^`\r\n]+\.md)`", note)
+            ):
+                if not reference.startswith(f"{thread}/") or len(evidence) >= MAX_ROWS:
+                    continue
+                try:
+                    evidence_note = research.read(reference)
+                except (OSError, ValueError):
+                    continue
+                if reference == _item_path(candidate):
+                    continue
+                evidence_item = research.item(
+                    reference,
+                    _heading(evidence_note, PurePosixPath(reference).stem),
+                    status="Bằng chứng tham chiếu",
+                    detail=identity,
+                )
+                evidence[evidence_item["note_id"]] = {**evidence_item, "note_source": "rd_lab"}
+            if len(adopted) >= 12:
+                return {"personal_os": list(evidence.values()), "rd_lab": adopted}
+    return {"personal_os": list(evidence.values()), "rd_lab": adopted}
+
+
+def _research_links(
+    personal_os: Path | None, rd_lab: Path | None
+) -> dict[str, list[dict[str, str]]]:
+    if personal_os is None or rd_lab is None:
+        return {}
+    try:
+        with _open_vault(personal_os) as personal, _open_vault(rd_lab) as research:
+            return _linked_research(personal, research)
+    except (OSError, ValueError):
+        return {}
+
+
+def read_linked_workspace_note(
+    personal_os: Path | None, rd_lab: Path | None, source: str, note_id: str
+) -> str | None:
+    if source not in {"personal_os", "rd_lab"} or re.fullmatch(r"[0-9a-f]{64}", note_id) is None:
+        return None
+    root = personal_os if source == "personal_os" else rd_lab
+    if root is None:
+        return None
+    for rows in _research_links(personal_os, rd_lab).values():
+        for row in rows:
+            if row["note_source"] != source or row["note_id"] != note_id:
+                continue
+            try:
+                with _open_vault(root) as vault:
+                    return _note_body(vault.read(_item_path(row)))
+            except (OSError, ValueError):
+                return None
+    return None
+
+
+def read_workspace_vaults(
+    *,
+    personal_os: Path | None,
+    work_knowledge: Path | None,
+    strategist_lab: Path | None,
+    rd_lab: Path | None,
+) -> dict[str, dict[str, object]]:
+    snapshots = {
+        "personal_os": _snapshot(personal_os, _personal_os),
+        "work_knowledge": _snapshot(work_knowledge, _work_knowledge),
+        "strategist_lab": _snapshot(strategist_lab, _strategist),
+        "rd_lab": _snapshot(rd_lab, _rd_lab),
+    }
+    if all(snapshots[source]["status"] == "ready" for source in ("personal_os", "rd_lab")):
+        relations = _research_links(personal_os, rd_lab)
+        for source, title in (
+            ("personal_os", "Bằng chứng từ RD_LAB"),
+            ("rd_lab", "Đã áp dụng trong Personal OS"),
+        ):
+            groups = snapshots[source].get("groups")
+            if isinstance(groups, dict) and relations.get(source):
+                groups[title] = relations[source]
+    return snapshots

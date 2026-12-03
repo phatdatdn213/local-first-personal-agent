@@ -4,7 +4,8 @@
   --border: #2d3a4f;
   --text: #e7ecf3;
   --muted: #8b9cb3;
-  --accent: #3b82f6;
+  --accent: #8ae1c4;
+  --on-accent: #10271f;
   --green: #22c55e;
 }
 
@@ -65,7 +66,7 @@ nav button.active,
 nav button:hover {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: var(--on-accent);
 }
 
 nav button.reminder-pending {
@@ -120,7 +121,7 @@ main {
   background: var(--accent);
   border: none;
   border-radius: 8px;
-  color: white;
+  color: var(--on-accent);
   cursor: pointer;
   padding: 0.5rem 0.75rem;
 }

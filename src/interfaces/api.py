@@ -9,7 +9,7 @@ from secrets import compare_digest
 from typing import Any, cast
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -32,6 +32,11 @@ from src.memory.profile import ProfileStore
 from src.memory.store import DataStore
 from src.services.scheduler import SchedulerService
 from src.services.todos import TodoService, TodoStatus
+from src.services.workspace_vaults import (
+    read_linked_workspace_note,
+    read_workspace_note,
+    read_workspace_vaults,
+)
 from src.tools.registry import create_store
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -238,6 +243,45 @@ def create_app(
                 detail="Cần cấu hình API_KEY trước khi phê duyệt qua HTTP.",
             )
         verify_api_key(x_api_key)
+
+    @app.get("/workspace-vaults", dependencies=[Depends(verify_approval_access)])
+    def workspace_vaults(
+        request: Request, source: str | None = None, note_id: str | None = None
+    ) -> JSONResponse:
+        headers = {"Cache-Control": "no-store"}
+        if (
+            request.url.hostname not in {"127.0.0.1", "localhost", "::1"}
+            or request.client is None
+            or request.client.host not in {"127.0.0.1", "::1"}
+            or any(
+                name in request.headers
+                for name in (
+                    "forwarded",
+                    "x-forwarded-for",
+                    "x-forwarded-host",
+                    "x-forwarded-proto",
+                )
+            )
+        ):
+            return JSONResponse({"detail": "Nguồn vault chỉ mở trên máy."}, 403, headers)
+        roots = {
+            "personal_os": _settings.workspace_personal_os_root,
+            "work_knowledge": _settings.workspace_work_knowledge_root,
+            "strategist_lab": _settings.workspace_strategist_lab_root,
+            "rd_lab": _settings.workspace_rd_lab_root,
+        }
+        if source is None and note_id is None:
+            return JSONResponse(read_workspace_vaults(**roots), headers=headers)
+        if source is None or note_id is None:
+            return JSONResponse({"detail": "Thiếu thông tin ghi chú."}, 422, headers)
+        body = read_workspace_note(roots.get(source), source, note_id)
+        if body is None:
+            body = read_linked_workspace_note(
+                roots["personal_os"], roots["rd_lab"], source, note_id
+            )
+        if body is None:
+            return JSONResponse({"detail": "Ghi chú không còn khả dụng."}, 404, headers)
+        return JSONResponse({"body": body}, headers=headers)
 
     def current_sessions() -> SessionManager:
         sessions = cast(SessionManager | None, getattr(app.state, "sessions", None))

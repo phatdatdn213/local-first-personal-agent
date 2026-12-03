@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     mcp_config_path: Path = Path("mcp_servers.json")
     notes_dir: Path = Path("./data/notes")
     api_host: str = "127.0.0.1"
+    workspace_personal_os_root: Path | None = None
+    workspace_work_knowledge_root: Path | None = None
+    workspace_strategist_lab_root: Path | None = None
+    workspace_rd_lab_root: Path | None = None
     api_port: int = Field(default=8000, ge=1, le=65535)
     api_key: str = ""
     api_auth_required: bool = True

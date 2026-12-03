@@ -70,10 +70,16 @@
 
   .nav-primary-tabs > button,
   .nav-more > summary {
+    flex-direction: column;
+    gap: 0.12rem;
     font-size: 0.72rem;
     min-height: 50px;
     padding: 0.4rem 0.25rem;
     width: 100%;
+  }
+
+  .nav-more > summary::after {
+    display: none;
   }
 
   .nav-more-menu {

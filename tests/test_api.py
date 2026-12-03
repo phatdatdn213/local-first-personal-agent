@@ -401,9 +401,13 @@ def test_dashboard_has_external_assets_and_no_inline_handlers(tmp_path: Path):
         dashboard = response.text
 
     assert response.headers["cache-control"] == "no-store"
-    assert 'href="/static/dashboard.css?v=20260729-approval-pomodoro-2"' in dashboard
-    assert 'href="/static/dashboard-ux.css?v=20260729-approval-pomodoro-2"' in dashboard
-    assert 'src="/static/js/app.js?v=20260729-approval-pomodoro-2"' in dashboard
+    assert 'href="/static/dashboard.css?v=workspace-1"' in dashboard
+    assert 'href="/static/dashboard-ux.css?v=workspace-1"' in dashboard
+    assert 'src="/static/js/app.js?v=workspace-1"' in dashboard
+    nav = re.search(r'<nav\b[^>]*id="primaryNavigation"[^>]*>(.*?)</nav>', dashboard, re.S)
+    assert nav is not None
+    buttons = re.findall(r'<button\b[^>]*data-panel="[^"]+"[^>]*>(.*?)</button>', nav[1], re.S)
+    assert buttons and all(button.count('class="nav-icon" aria-hidden="true"') == 1 for button in buttons)
     assert "<style" not in dashboard.lower()
     assert not re.search(r"<script(?![^>]*\bsrc=)", dashboard, re.IGNORECASE)
     assert not re.search(r"\son[a-z]+\s*=", dashboard, re.IGNORECASE)
