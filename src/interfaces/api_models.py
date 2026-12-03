@@ -19,6 +19,15 @@ class ChatRequest(BaseModel):
     session_mode: SessionMode = SessionMode.LOCAL_ASSISTANT
 
 
+class WorkspaceReminderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: Literal["work_knowledge", "strategist_lab"]
+    key: str = Field(pattern=r"^[0-9a-f]{64}$")
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    time: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+
+
 class ChatResponse(BaseModel):
     response: str
     finished: bool

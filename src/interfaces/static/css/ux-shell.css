@@ -222,7 +222,9 @@ html {
   min-height: 44px;
 }
 
-.nav-primary-tabs > button {
+.nav-primary-tabs > button,
+.nav-more-menu button,
+.nav-more > summary {
   gap: 0.45rem;
 }
 
@@ -283,7 +285,6 @@ html {
 
 .nav-more > summary::after {
   content: "⌄";
-  margin-left: 0.45rem;
 }
 
 .nav-more[open] > summary {

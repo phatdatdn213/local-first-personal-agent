@@ -71,8 +71,11 @@
 
     </div>
     <details class="nav-more" id="navMore">
-      <summary>Thêm</summary>
+      <summary><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></span><span>Thêm</span></summary>
       <div class="nav-more-menu" data-navigation-more-menu>
+      <button id="workspace-vaults-nav" data-panel="workspace-vaults" type="button" hidden>
+        <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zm9 9-9 5-9-5m18 4-9 5-9-5"/></svg></span><span>Không gian làm việc</span>
+      </button>
       <button id="projects-nav" data-panel="projects" type="button">
         <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><span>Mục tiêu</span>
       </button>
@@ -85,7 +88,7 @@
             Kiến thức
           </strong>
           <button data-panel="knowledge-search" type="button">
-            Kiến thức &amp; Nghiên cứu
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7c-3-3-6-3-9-2v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 2zm0 0v14"/></svg></span><span>Kiến thức &amp; Nghiên cứu</span>
           </button>
         </div>
         <div
@@ -96,14 +99,18 @@
           <strong class="nav-menu-group-label" id="planningNavigationGroup">
             Lịch &amp; Ghi chú
           </strong>
-          <button data-panel="calendar" type="button">Lịch &amp; nhắc</button>
-          <button data-panel="notes" type="button">Ghi chú &amp; ý tưởng</button>
+          <button data-panel="calendar" type="button">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4m-4 3h7"/></svg></span><span>Lịch &amp; nhắc</span>
+          </button>
+          <button data-panel="notes" type="button">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></svg></span><span>Ghi chú &amp; ý tưởng</span>
+          </button>
           <button
             id="morning-briefings-nav"
             data-panel="morning-briefings"
             type="button"
           >
-            Bản tin sáng
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 19h18M6 16a6 6 0 0 1 12 0M12 4v3M4 8l2 2m14-2-2 2"/></svg></span><span>Bản tin sáng</span>
           </button>
         </div>
         <div
@@ -115,7 +122,7 @@
             Xem lại
           </strong>
           <button data-panel="cloud-handoff" type="button">
-            Trợ lý chuyên môn &amp; Xem lại
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3M4 13h16m-10 0v2h4v-2"/></svg></span><span>Trợ lý chuyên môn &amp; Xem lại</span>
           </button>
         </div>
         <div
@@ -126,8 +133,12 @@
           <strong class="nav-menu-group-label" id="settingsNavigationGroup">
             Cài đặt
           </strong>
-          <button data-panel="memories" type="button">Ký ức</button>
-          <button data-panel="profile" type="button">Cài đặt &amp; Hồ sơ</button>
+          <button data-panel="memories" type="button">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="4" rx="1"/><path d="M6 8v12h12V8m-8 4h4"/></svg></span><span>Ký ức</span>
+          </button>
+          <button data-panel="profile" type="button">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M14 4v4M8 10v4m8 2v4"/></svg></span><span>Cài đặt &amp; Hồ sơ</span>
+          </button>
         </div>
       </div>
     </details>
@@ -145,6 +156,23 @@
   ></section>
 
   <main>
+    <section id="workspace-vaults" class="panel">
+      <div class="panel-heading">
+        <h2>Không gian làm việc</h2>
+        <button class="button button-secondary" id="workspaceVaultRefresh" type="button">Làm mới</button>
+      </div>
+      <label>Nguồn Obsidian
+        <select id="workspaceVaultSource">
+          <option value="overview">Tổng quan bốn vault</option>
+          <option value="personal_os">Personal OS</option>
+          <option value="work_knowledge">Work Knowledge v2</option>
+          <option value="strategist_lab">Strategist Lab</option>
+          <option value="rd_lab">RD Lab · Nghiên cứu &amp; thử nghiệm</option>
+        </select>
+      </label>
+      <p class="meta" id="workspaceVaultStatus" role="status"></p>
+      <div id="workspaceVaultContent"></div>
+    </section>
     <section id="today" class="panel active">
       <div class="today-heading">
         <div>
@@ -1847,6 +1875,10 @@
           <summary id="scheduledTasksHeading">Nhắc &amp; tự động</summary>
           <div id="scheduled-list"></div>
         </details>
+        <section class="card" id="workspaceCalendarReminders" hidden aria-labelledby="workspaceCalendarHeading">
+          <h3 id="workspaceCalendarHeading">Nhắc việc từ vault</h3>
+          <ul id="workspaceCalendarReminderList"></ul>
+        </section>
       </div>
     </section>
     <section

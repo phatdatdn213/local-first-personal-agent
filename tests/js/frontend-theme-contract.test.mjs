@@ -184,8 +184,9 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Focus and Projects share the dark palette and desktop timer layout.
   // Notes and Morning Briefing reuse the palette and add desktop columns.
   // Knowledge, Specialist, Memory, and Settings complete the dark desktop/mobile layouts.
-  modularCssBytes: 86_696,
-  javascriptFiles: 155,
+  // Shared Clean palette and navigation icon spacing add less than 1 KiB.
+  modularCssBytes: 87_720,
+  javascriptFiles: 156,
   // Personal OS adds one local-human form module (+16 KiB ceiling).
   // Hybrid Storage adds bounded vault health and two approval-backed proposal
   // surfaces without a package or framework; keep a narrow reviewed ceiling.
@@ -210,7 +211,8 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Today adds a short context summary and an explicit Focus start action.
   // Tasks places the existing notification controls in a disclosure.
   // Personal OS adds status-based draft recovery after validation errors.
-  javascriptBytes: 822_480,
+  // The local vault dashboard adds one module and a small application hook.
+  javascriptBytes: 843_168,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });
@@ -295,6 +297,14 @@ const appearanceState = await readFile(
   "utf8",
 );
 const tokens = await readFile(new URL("tokens.css", CSS_ROOT), "utf8");
+
+test("Clean theme shares its mint accent with the shell and logo", () => {
+  const cleanRoot = tokens.match(/:root\[data-appearance-theme="clean"\]\s*\{([^}]+)\}/u)?.[1];
+  assert.ok(cleanRoot);
+  assert.match(cleanRoot, /--accent:\s*#8ae1c4;/u);
+  assert.match(cleanRoot, /--brand-background:[^;]*var\(--accent\)[^;]*var\(--accent-hover\)/u);
+  assert.match(cleanRoot, /--navigation-background:[^;]+;/u);
+});
 const rootBlock = tokens.match(/:root\s*\{([^}]*)\}/u)?.[1];
 assert.ok(rootBlock);
 const cleanTokenInventory = Object.fromEntries(declarations(rootBlock));
@@ -481,7 +491,7 @@ test("retains the Phase 12.10 baseline and enforces the Phase 13 size budget", a
 
   assert.equal(PHASE_12_10_ASSET_BASELINE.totalBytes, 838_140);
   assert.equal(PHASE_13_1_ASSET_BASELINE.totalBytes, 848_233);
-  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 5);
+  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 6);
   assert.equal(actual.modularCssFiles, PHASE_13_1_ASSET_BASELINE.modularCssFiles + 2);
   assert.ok(actual.modularCssFiles <= ASSET_SIZE_BUDGET.modularCssFiles);
   assert.ok(actual.modularCssBytes <= ASSET_SIZE_BUDGET.modularCssBytes);

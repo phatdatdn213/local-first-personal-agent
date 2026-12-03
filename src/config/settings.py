@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     memory_search_limit: int = Field(default=3, ge=1, le=20)
     approval_grants_path: Path = Path("./data/approval_grants.json")
     read_file_roots: str = "."
+    workspace_personal_os_root: Path | None = None
+    workspace_work_knowledge_root: Path | None = None
+    workspace_strategist_lab_root: Path | None = None
+    workspace_rd_lab_root: Path | None = None
+    workspace_reminders_enabled: bool = False
 
     # Phase 2
     mcp_config_path: Path = Path("mcp_servers.json")

@@ -51,6 +51,7 @@ class TodoRepository(Repository):
         title: str,
         description: str,
         due_at: str | None = None,
+        remind_at: str | None = None,
     ) -> int | None:
         """Insert once using the existing description column as a source receipt."""
 
@@ -63,7 +64,54 @@ class TodoRepository(Repository):
                    )""",
                 (title, description, due_at, utcnow(), description),
             )
-            return inserted_id(cursor) if cursor.rowcount == 1 else None
+            if cursor.rowcount != 1:
+                return None
+            todo_id = inserted_id(cursor)
+            if remind_at is not None:
+                conn.execute(
+                    "INSERT INTO todo_metadata (todo_id, remind_at, updated_at) VALUES (?, ?, ?)",
+                    (todo_id, remind_at, utcnow()),
+                )
+            return todo_id
+
+    def find_description(self, description: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                """SELECT t.id, t.due_at, t.completed, m.archived_at, m.remind_at
+                   FROM todos t LEFT JOIN todo_metadata m ON m.todo_id = t.id
+                   WHERE t.description = ? ORDER BY t.id LIMIT 1""",
+                (description,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def reschedule_linked(
+        self,
+        todo_id: int,
+        description: str,
+        *,
+        expected_due: str | None,
+        expected_reminder: str | None,
+        due_at: str,
+        remind_at: str,
+    ) -> bool:
+        with self._connect() as conn:
+            cursor = conn.execute(
+                """UPDATE todos SET due_at = ? WHERE id = ? AND description = ?
+                   AND due_at IS ? AND completed = 0 AND NOT EXISTS (
+                       SELECT 1 FROM todo_metadata WHERE todo_id = todos.id
+                       AND archived_at IS NOT NULL
+                   ) AND ((SELECT remind_at FROM todo_metadata WHERE todo_id = todos.id) IS ?)""",
+                (due_at, todo_id, description, expected_due, expected_reminder),
+            )
+            if cursor.rowcount != 1:
+                return False
+            conn.execute(
+                """INSERT INTO todo_metadata (todo_id, remind_at, updated_at) VALUES (?, ?, ?)
+                   ON CONFLICT(todo_id) DO UPDATE SET remind_at=excluded.remind_at,
+                       updated_at=excluded.updated_at""",
+                (todo_id, remind_at, utcnow()),
+            )
+            return True
 
     def has_description(self, description: str) -> bool:
         with self._connect() as conn:

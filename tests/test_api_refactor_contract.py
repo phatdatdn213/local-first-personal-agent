@@ -8,7 +8,7 @@ from src.interfaces.api import create_app
 from tests.test_api import make_test_settings
 
 
-def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_focus_additions(tmp_path):
+def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_additions(tmp_path):
     expected = json.loads(
         (Path(__file__).parent / "fixtures/api-refactor-contract.json").read_text()
     )
@@ -42,5 +42,20 @@ def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_focus_
     schemas["ClearDailyTargetAction"] = clear
 
     after = create_app(make_test_settings(tmp_path)).openapi()
-    assert after["paths"] == paths
+    current_paths = after["paths"]
+    workspace = current_paths.pop("/workspace-vaults")
+    assert set(workspace) == {"get"}
+    assert {parameter["name"] for parameter in workspace["get"]["parameters"]} == {
+        "source",
+        "note_id",
+        "x-api-key",
+    }
+    reminder = current_paths.pop("/workspace-vaults/reminders")
+    assert set(reminder) == {"post"}
+    assert reminder["post"]["requestBody"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/WorkspaceReminderRequest"
+    }
+    reminder_schema = after["components"]["schemas"].pop("WorkspaceReminderRequest")
+    assert set(reminder_schema["required"]) == {"source", "key", "day", "time"}
+    assert current_paths == paths
     assert after["components"] == expected["components"]

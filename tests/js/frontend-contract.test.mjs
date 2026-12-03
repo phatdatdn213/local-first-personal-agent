@@ -6,7 +6,7 @@ const STATIC_ROOT = new URL("../../src/interfaces/static/", import.meta.url);
 const JAVASCRIPT_ROOT = new URL("js/", STATIC_ROOT);
 const CSS_ROOT = new URL("css/", STATIC_ROOT);
 const dashboardUx = await readFile(new URL("dashboard-ux.css", STATIC_ROOT), "utf8");
-const CURRENT_JAVASCRIPT_FILE_BUDGET = 155;
+const CURRENT_JAVASCRIPT_FILE_BUDGET = 156;
 
 const BASELINE = Object.freeze({
   capturedAt: "2026-08-15",

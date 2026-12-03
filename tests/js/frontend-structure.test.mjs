@@ -38,6 +38,7 @@ const EXPECTED_PANELS = Object.freeze([
   "calendar",
   "notes",
   "morning-briefings",
+  "workspace-vaults",
   "cloud-handoff",
   "memories",
   "profile",
@@ -167,6 +168,17 @@ test("every navigation target resolves to one valid dashboard panel", () => {
   assert.deepEqual([...navigationTargets].sort(), [...EXPECTED_PANELS].sort());
   assert.deepEqual([...panelIds].sort(), [...EXPECTED_PANELS].sort());
   assert.equal(new Set(navigationTargets).size, navigationTargets.length);
+});
+
+test("each navigation destination and the More trigger have one decorative icon", () => {
+  const nav = dashboard.match(/<nav\b[^>]*id="primaryNavigation"[^>]*>([\s\S]*?)<\/nav>/u)?.[1];
+  assert.ok(nav);
+  const buttons = [...nav.matchAll(/<button\b[^>]*data-panel="([^"]+)"[^>]*>([\s\S]*?)<\/button>/gu)];
+  assert.equal(buttons.length, EXPECTED_PANELS.length);
+  for (const [, panel, body] of buttons) {
+    assert.equal([...body.matchAll(/class="nav-icon" aria-hidden="true"/gu)].length, 1, panel);
+  }
+  assert.match(nav, /<summary>\s*<span class="nav-icon" aria-hidden="true">[\s\S]*?<span>Thêm<\/span><\/summary>/u);
 });
 
 test("navigation exposes conversation with the primary capabilities and keeps four bounded groups", () => {

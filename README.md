@@ -189,6 +189,41 @@ Google sync, Telegram send, scheduled-task run/cancel trên iPhone, permanent
 delete và Profile/memory remote write đều intentionally disabled. Local failure
 không được đổi model, retry hoặc fallback sang Cloud.
 
+## Không gian làm việc · Obsidian local
+
+Trên dashboard `LOCAL_FULL` có xác thực, mở **Thêm → Không gian làm việc**.
+**Tổng quan** gom các mục nổi bật và dẫn tới màn hình chi tiết của từng vault.
+Khai báo các biến môi trường sau cho tiến trình Assistant bằng đường dẫn thư
+mục vault tuyệt đối. Mỗi nguồn là tùy chọn và được đọc độc lập.
+
+- `WORKSPACE_PERSONAL_OS_ROOT` — ghi chú chấm phiên và báo cáo tuần chất lượng
+  bot AI CRM, cùng báo cáo `YYYY-MM-DD_RUN_TEST_…` hoặc `YYYY-MM-DD_TEST_TONG_…`
+  trong `20_PROJECTS/*/TASK_NOTES/`.
+- `WORKSPACE_WORK_KNOWLEDGE_ROOT` — hồ sơ `BK`, `TR`, `PB`, `EX` trong các thư
+  mục con trực tiếp của `10-Cong-viec/`.
+- `WORKSPACE_STRATEGIST_LAB_ROOT` — `10_LEARN/CURRICULUM.md`, lịch ôn của bài
+  đang học và ghi chú `WS-…` trong `50_WORK_SAMPLES/`. Lộ trình hiển thị mục tiêu,
+  tiến độ, các bài và bài tổng hợp theo từng giai đoạn. Tài liệu theo bài gồm
+  câu hỏi tự ôn, `TOM_TAT.md` nếu có, và bài áp dụng khớp mã trong lộ trình.
+- `WORKSPACE_RD_LAB_ROOT` — `00_HOME/RESEARCH_REGISTER.md`.
+
+Dashboard đọc lại mỗi phút khi mục này đang mở. **Đọc tại đây** mở phần thân
+ghi chú trên dashboard; liên kết Obsidian mở ghi chú gốc. Đường dẫn thư mục
+phải dùng vị trí thật, không qua
+symlink. Hạn và lịch ôn được hiển thị từ nguồn. Cấu hình này chỉ dùng cho
+profile local có API key, kể cả khi các biến trên hiện diện trong profile
+Tailnet. Bản đọc vault không sao chép nội dung ghi chú vào SQLite.
+
+Personal OS hiển thị **Bằng chứng từ RD_LAB** và RD_LAB hiển thị **Đã áp dụng
+trong Personal OS** khi runbook canonical khai báo `promoted_from` khớp hồ sơ
+đã duyệt trong sổ nghiên cứu. Các mục được đọc tại chỗ trong đúng vault nguồn.
+
+Để bật đề xuất nhắc việc trên phiên `LOCAL_FULL` có xác thực, đặt
+`WORKSPACE_REMINDERS_ENABLED=true`. Work Knowledge và các mốc ôn chưa chấm
+trong Strategist Lab dùng ngày từ vault và giờ do bạn chọn. Duyệt một lần tạo
+hoặc cập nhật đúng một Todo gắn ghi chú, hiển thị trong **Lịch & nhắc**.
+Dashboard cần mở để phát thông báo Todo đúng giờ.
+
 ## Cài đặt
 
 ```bash

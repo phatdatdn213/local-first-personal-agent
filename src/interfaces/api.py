@@ -15,6 +15,12 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from src.interfaces.resources_api import create_resources_router
+from src.services.workspace_vaults import (
+    read_linked_workspace_note,
+    read_workspace_note,
+    read_workspace_vaults,
+)
+from src.services.workspace_reminders import WorkspaceReminderError, WorkspaceReminderService
 from src.interfaces.todos_api import create_todos_router
 from src.interfaces.calendar_api import create_calendar_router
 from src.interfaces.frontend_assets import FrontendAssets
@@ -40,6 +46,7 @@ from src.interfaces.api_models import (
     MentorTodoSelectionRequest as MentorTodoSelectionRequest,
     MentorTodoProposalRequest as MentorTodoProposalRequest,
     MentorTodoProposalResponse as MentorTodoProposalResponse,
+    WorkspaceReminderRequest,
 )
 
 from src.config.settings import Settings, get_settings
@@ -265,6 +272,18 @@ def create_app(
     enable_tailnet_local_chat: bool = False,
 ) -> FastAPI:
     _settings = settings or get_settings()
+    workspace_roots = {
+        "personal_os": _settings.workspace_personal_os_root,
+        "work_knowledge": _settings.workspace_work_knowledge_root,
+        "strategist_lab": _settings.workspace_strategist_lab_root,
+        "rd_lab": _settings.workspace_rd_lab_root,
+    }
+    workspace_reminders_enabled = (
+        _settings.workspace_reminders_enabled
+        and _settings.access_profile is AccessProfile.LOCAL_FULL
+        and _settings.api_auth_required
+        and bool(_settings.api_key)
+    )
     tailnet_local_chat = (
         enable_tailnet_local_chat
         and _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
@@ -303,6 +322,13 @@ def create_app(
         )
         store, profile_store = create_store(_settings)
         app.state.store = store
+        app.state.workspace_reminders = (
+            WorkspaceReminderService(
+                TodoService(store), workspace_roots, _settings.scheduler_timezone
+            )
+            if workspace_reminders_enabled
+            else None
+        )
         if deletion_backup is not None:
             app.state.data_deletion_service = DataDeletionService(
                 DataDeletionRepository(
@@ -640,6 +666,72 @@ def create_app(
                 detail="Cần cấu hình API_KEY trước khi phê duyệt qua HTTP.",
             )
         verify_api_key(x_api_key)
+
+    @app.get("/workspace-vaults", dependencies=[Depends(verify_approval_access)])
+    def workspace_vaults(source: str | None = None, note_id: str | None = None) -> JSONResponse:
+        if _settings.access_profile is not AccessProfile.LOCAL_FULL:
+            raise HTTPException(status_code=403, detail="access_profile_denied")
+        headers = {"Cache-Control": "no-store"}
+        if source is None and note_id is None:
+            data = read_workspace_vaults(
+                personal_os=workspace_roots["personal_os"],
+                work_knowledge=workspace_roots["work_knowledge"],
+                strategist_lab=workspace_roots["strategist_lab"],
+                rd_lab=workspace_roots["rd_lab"],
+            )
+            if workspace_reminders_enabled:
+                reminders = current_workspace_reminders()
+                for vault in ("work_knowledge", "strategist_lab"):
+                    groups = cast(dict[str, list[dict[str, str]]], data[vault].get("groups", {}))
+                    for rows in groups.values():
+                        for row in rows:
+                            if "reminder_key" in row and "reminder_state" not in row:
+                                reminders.project(vault, row)
+            return JSONResponse(data, headers=headers)
+        if source is None or note_id is None:
+            return JSONResponse({"detail": "Thiếu thông tin ghi chú."}, 422, headers=headers)
+        body = read_workspace_note(workspace_roots.get(source), source, note_id)
+        if body is None:
+            body = read_linked_workspace_note(
+                workspace_roots["personal_os"], workspace_roots["rd_lab"], source, note_id
+            )
+        if body is None:
+            return JSONResponse({"detail": "Ghi chú không còn khả dụng."}, 404, headers=headers)
+        return JSONResponse({"body": body}, headers=headers)
+
+    def current_workspace_reminders() -> WorkspaceReminderService:
+        service = getattr(app.state, "workspace_reminders", None)
+        if not workspace_reminders_enabled or service is None:
+            raise HTTPException(status_code=403, detail="Nhắc việc từ vault chưa được bật.")
+        return cast(WorkspaceReminderService, service)
+
+    def workspace_reminder_error(error: WorkspaceReminderError) -> HTTPException:
+        messages = {
+            "workspace_time_past": "Giờ nhắc đã qua.",
+            "workspace_date_changed": "Ghi chú đã thay đổi. Hãy làm mới rồi tạo đề xuất mới.",
+            "workspace_reminder_exists": "Đã có lời nhắc vào giờ này.",
+            "workspace_reminder_closed": "Công việc liên kết đã đóng.",
+        }
+        return HTTPException(
+            status_code=error.status_code,
+            detail=messages.get(
+                error.code, "Không thể xử lý lời nhắc. Hãy làm mới để kiểm tra trạng thái."
+            ),
+        )
+
+    @app.post(
+        "/workspace-vaults/reminders",
+        dependencies=[Depends(verify_approval_access)],
+        response_model=TodoProposalResponse,
+    )
+    def workspace_reminder_proposal(body: WorkspaceReminderRequest) -> TodoProposalResponse:
+        try:
+            session, proposal = current_workspace_reminders().stage(
+                body.source, body.key, body.day, body.time
+            )
+        except WorkspaceReminderError as error:
+            raise workspace_reminder_error(error) from None
+        return TodoProposalResponse(session_id=session, pending_approval=proposal)
 
     def verify_cloud_access(x_api_key: str | None = Header(default=None)) -> None:
         if not _settings.api_key:
@@ -1356,6 +1448,8 @@ def create_app(
     )
 
     def approval_error_response(error: ApprovalError) -> HTTPException:
+        if isinstance(error, WorkspaceReminderError):
+            return workspace_reminder_error(error)
         if isinstance(error, DataDeletionError):
             return data_deletion_error(error)
         if isinstance(error, ContextExchangeError):
@@ -1395,6 +1489,9 @@ def create_app(
                 activity=current_remote_activity_write_service,
                 deletion=current_data_deletion_service if deletion_backup is not None else None,
                 tailnet_local_chat=tailnet_local_chat,
+                workspace_reminders=current_workspace_reminders
+                if workspace_reminders_enabled
+                else None,
             ),
             current_sessions=current_sessions,
             verify_approval_access=verify_approval_access,

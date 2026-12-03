@@ -23,6 +23,7 @@ from src.services.remote_todo_write import RemoteTodoWriteService
 from src.services.remote_project_write import RemoteProjectWriteService
 from src.services.calendar import RemoteCalendarWriteService
 from src.services.activity_history import RemoteActivityWriteService
+from src.services.workspace_reminders import WorkspaceReminderService
 
 ApprovalOwner: TypeAlias = (
     ContextExchangeService
@@ -33,6 +34,7 @@ ApprovalOwner: TypeAlias = (
     | RemoteCalendarWriteService
     | RemoteActivityWriteService
     | DataDeletionService
+    | WorkspaceReminderService
 )
 
 
@@ -49,8 +51,13 @@ class ApprovalDispatch:
     activity: Callable[[], RemoteActivityWriteService]
     deletion: Callable[[], DataDeletionService] | None = None
     tailnet_local_chat: bool = False
+    workspace_reminders: Callable[[], WorkspaceReminderService] | None = None
 
     def owner(self, session_id: str, action_id: str | None = None) -> ApprovalOwner | None:
+        if self.workspace_reminders is not None and WorkspaceReminderService.owns_session(
+            session_id if action_id is None else action_id
+        ):
+            return self.workspace_reminders()
         if self.deletion is not None:
             deletion = self.deletion()
             if (
@@ -134,7 +141,7 @@ class ApprovalDispatch:
             return None
         if not approve:
             return owner.reject(session_id=session_id, action_id=action_id)
-        if isinstance(owner, DataDeletionService):
+        if isinstance(owner, (DataDeletionService, WorkspaceReminderService)):
             return await to_thread(
                 owner.approve, session_id=session_id, action_id=action_id, always_allow=always_allow
             )
