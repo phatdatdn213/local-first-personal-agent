@@ -36,6 +36,7 @@ import {
 import {
   initializePomodoroAlerts,
 } from "./pomodoro-alerts.js?v=20260728-pomodoro-chime-2";
+import { initializeFocusSoundscape } from "./focus-soundscape.js?v=focus-soundscapes-1";
 import {
   initializePomodoro,
   startFocusPomodoro,
@@ -200,6 +201,7 @@ function initializeDashboard() {
     isFocusSessionActive,
   });
   initializePomodoroAlerts();
+  initializeFocusSoundscape();
   initializePomodoro();
   initializeMorningBriefings({
     onFailure(error) {

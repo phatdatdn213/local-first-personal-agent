@@ -10,7 +10,7 @@
   />
   <link
     rel="stylesheet"
-    href="/static/dashboard-ux.css?v=20260729-approval-pomodoro-2"
+    href="/static/dashboard-ux.css?v=focus-soundscapes-1"
   />
 </head>
 <body>
@@ -277,6 +277,96 @@
           aria-live="polite"
         ></p>
       </div>
+
+      <section
+        class="card focus-soundscape-card"
+        aria-labelledby="focusSoundscapeHeading"
+      >
+        <div>
+          <h3 id="focusSoundscapeHeading">Âm thanh tập trung</h3>
+          <p class="meta">
+            Tạo trực tiếp trong trình duyệt, không tải nhạc và không gửi dữ liệu
+            ra ngoài.
+          </p>
+        </div>
+        <fieldset class="pomodoro-alert-settings">
+          <legend>Tổ hợp gợi ý</legend>
+          <div class="focus-soundscape-controls">
+            <label for="focusSoundPreset">
+              Chọn theo việc đang làm
+              <select id="focusSoundPreset">
+                <option value="">Chọn một tổ hợp</option>
+                <option value="reading">Đọc và viết — Mưa cửa kính + Piano</option>
+                <option value="deep_work">Tập trung sâu — Ồn nâu + Hợp âm dịu</option>
+                <option value="routine">Việc thường ngày — Gió qua lá + Lo-fi</option>
+                <option value="planning">Lên kế hoạch — Suối nhẹ + Guitar</option>
+                <option value="break">Nghỉ ngắn — Sóng xa + Giai điệu chậm</option>
+              </select>
+            </label>
+            <button class="button button-secondary" id="focusSoundPresetPlay" type="button" disabled>
+              Phát tổ hợp
+            </button>
+          </div>
+        </fieldset>
+        <fieldset class="pomodoro-alert-settings">
+          <legend>Âm thanh môi trường</legend>
+          <div class="focus-soundscape-controls">
+            <label for="focusEnvironmentSource">
+              Chọn âm thanh môi trường
+              <select id="focusEnvironmentSource">
+                <option value="window_rain">Mưa rơi trên cửa kính</option>
+                <option value="distant_waves">Sóng biển xa</option>
+                <option value="gentle_stream">Suối chảy nhẹ</option>
+                <option value="leaf_wind">Gió qua tán lá</option>
+                <option value="brown_noise">Tiếng ồn nâu</option>
+                <option value="fire">Tiếng lửa</option>
+                <option value="night_garden">Vườn đêm — dế và côn trùng</option>
+                <option value="wind_chimes">Chuông gió</option>
+              </select>
+            </label>
+            <label class="focus-soundscape-volume" for="focusEnvironmentVolume">
+              Âm lượng
+              <input id="focusEnvironmentVolume" aria-label="Âm lượng âm thanh môi trường"
+                type="range" min="0" max="100" value="35" />
+              <output id="focusEnvironmentVolumeValue" for="focusEnvironmentVolume" aria-live="off">35%</output>
+            </label>
+            <button class="button" id="focusEnvironmentToggle" type="button">
+              Phát âm thanh môi trường
+            </button>
+          </div>
+          <p class="meta focus-soundscape-status" id="focusEnvironmentStatus" role="status"></p>
+        </fieldset>
+        <fieldset class="pomodoro-alert-settings">
+          <legend>Nhạc nền</legend>
+          <p class="meta">Mỗi bản dài 12 ô nhịp, lặp sau khoảng 36–48 giây.</p>
+          <div class="focus-soundscape-controls">
+            <label for="focusMusicSource">
+              Chọn nhạc nền
+              <select id="focusMusicSource">
+                <option value="ambient_music">Hợp âm dịu</option>
+                <option value="gentle_melody">Giai điệu chậm</option>
+                <option value="soft_keys">Phím đàn êm</option>
+                <option value="sparse_piano">Piano thưa nốt</option>
+                <option value="acoustic_guitar">Guitar mộc chậm</option>
+                <option value="soft_lofi">Lo-fi nhẹ</option>
+                <option value="light_harp">Đàn hạc nhẹ</option>
+                <option value="warm_synth">Synth trầm êm</option>
+                <option value="gentle_flute">Sáo nhẹ</option>
+              </select>
+            </label>
+            <label class="focus-soundscape-volume" for="focusMusicVolume">
+              Âm lượng
+              <input id="focusMusicVolume" aria-label="Âm lượng nhạc nền"
+                type="range" min="0" max="100" value="35" />
+              <output id="focusMusicVolumeValue" for="focusMusicVolume" aria-live="off">35%</output>
+            </label>
+            <button class="button" id="focusMusicToggle" type="button">
+              Phát nhạc nền
+            </button>
+          </div>
+          <p class="meta focus-soundscape-status" id="focusMusicStatus" role="status"></p>
+        </fieldset>
+      </section>
 
       <div class="card daily-focus-card">
         <h3>Daily Focus</h3>
@@ -771,7 +861,7 @@
 
   <script
     type="module"
-    src="/static/js/app.js?v=20260729-approval-pomodoro-2"
+    src="/static/js/app.js?v=focus-soundscapes-1"
   ></script>
 </body>
 </html>
