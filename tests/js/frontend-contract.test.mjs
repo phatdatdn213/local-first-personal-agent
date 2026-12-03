@@ -6,7 +6,8 @@ const STATIC_ROOT = new URL("../../src/interfaces/static/", import.meta.url);
 const JAVASCRIPT_ROOT = new URL("js/", STATIC_ROOT);
 const CSS_ROOT = new URL("css/", STATIC_ROOT);
 const dashboardUx = await readFile(new URL("dashboard-ux.css", STATIC_ROOT), "utf8");
-const CURRENT_JAVASCRIPT_FILE_BUDGET = 156;
+// Focus soundscapes add one isolated, lifecycle-owned Web Audio module.
+const CURRENT_JAVASCRIPT_FILE_BUDGET = 157;
 
 const BASELINE = Object.freeze({
   capturedAt: "2026-08-15",
@@ -44,6 +45,7 @@ const STORAGE_KEYS = Object.freeze([
   { scope: "session", key: "tro-li-api-key" },
   { scope: "session", key: "tro-li-cloud-execution-id-v2" },
   { scope: "local", key: "tro-li-focus-sessions-v1" },
+  { scope: "local", key: "tro-li-focus-soundscape-settings-v1" },
   { scope: "local", key: "tro-li-pomodoro-state-v1" },
   { scope: "local", key: "tro-li-pomodoro-state-v2" },
   { scope: "local", key: "tro-li-pomodoro-state-v3" },
@@ -267,7 +269,7 @@ test("every relative JavaScript and CSS import resolves to a current asset", asy
 });
 
 test("freezes the complete browser-storage key inventory", () => {
-  assert.equal(STORAGE_KEYS.length, 17);
+  assert.equal(STORAGE_KEYS.length, 18);
   const joined = [...javascriptSources.values()].join("\n");
   for (const item of STORAGE_KEYS) {
     if (item.dynamicPrefix) {

@@ -186,7 +186,8 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Knowledge, Specialist, Memory, and Settings complete the dark desktop/mobile layouts.
   // Shared Clean palette and navigation icon spacing add less than 1 KiB.
   modularCssBytes: 87_720,
-  javascriptFiles: 156,
+  // Focus soundscapes add one isolated, lifecycle-owned Web Audio module.
+  javascriptFiles: 157,
   // Personal OS adds one local-human form module (+16 KiB ceiling).
   // Hybrid Storage adds bounded vault health and two approval-backed proposal
   // surfaces without a package or framework; keep a narrow reviewed ceiling.
@@ -212,7 +213,12 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Tasks places the existing notification controls in a disclosure.
   // Personal OS adds status-based draft recovery after validation errors.
   // The local vault dashboard adds one module and a small application hook.
-  javascriptBytes: 843_168,
+  // The local soundscape module includes synthesis, preferences, and suggested mixes.
+  // Procedural wind chimes add at most 1.25 KiB, with no media asset.
+  // The longer progressions and two synthesized instruments add at most 1,664 bytes.
+  // The synthesized flute and its score add at most 1.25 KiB.
+  // Seamless release tails for two music tracks add at most 0.5 KiB.
+  javascriptBytes: 860_192,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });
@@ -491,7 +497,7 @@ test("retains the Phase 12.10 baseline and enforces the Phase 13 size budget", a
 
   assert.equal(PHASE_12_10_ASSET_BASELINE.totalBytes, 838_140);
   assert.equal(PHASE_13_1_ASSET_BASELINE.totalBytes, 848_233);
-  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 6);
+  assert.equal(actual.javascriptFiles, PHASE_13_1_ASSET_BASELINE.javascriptFiles + 7);
   assert.equal(actual.modularCssFiles, PHASE_13_1_ASSET_BASELINE.modularCssFiles + 2);
   assert.ok(actual.modularCssFiles <= ASSET_SIZE_BUDGET.modularCssFiles);
   assert.ok(actual.modularCssBytes <= ASSET_SIZE_BUDGET.modularCssBytes);
