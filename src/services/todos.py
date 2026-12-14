@@ -74,6 +74,7 @@ class TodoService:
         title: str,
         description: str,
         due_at: object = None,
+        remind_at: object = None,
     ) -> int | None:
         normalized_title = title.strip()
         if not normalized_title:
@@ -83,7 +84,14 @@ class TodoService:
             normalized_title,
             description,
             normalized_due,
+            normalize_todo_timestamp(remind_at, field_name="remind_at", require_timezone=True),
         )
+
+    def find_description(self, description: str) -> dict[str, Any] | None:
+        return self._store.find_todo_description(description)
+
+    def reschedule_linked(self, todo_id: int, description: str, **values: Any) -> bool:
+        return self._store.reschedule_linked_todo(todo_id, description, **values)
 
     def has_description(self, description: str) -> bool:
         return self._store.has_todo_description(description)

@@ -19,6 +19,7 @@ from src.services.remote_todo_write import RemoteTodoWriteError
 from src.services.remote_project_write import RemoteProjectWriteError
 from src.services.calendar import RemoteCalendarWriteError
 from src.services.activity_history import RemoteActivityWriteError
+from src.services.workspace_reminders import WorkspaceReminderError
 
 ApprovalError = (
     ContextExchangeError
@@ -29,6 +30,7 @@ ApprovalError = (
     | RemoteCalendarWriteError
     | RemoteActivityWriteError
     | DataDeletionError
+    | WorkspaceReminderError
 )
 DOMAIN_ERRORS = (
     ContextExchangeError,
@@ -39,6 +41,7 @@ DOMAIN_ERRORS = (
     RemoteCalendarWriteError,
     RemoteActivityWriteError,
     DataDeletionError,
+    WorkspaceReminderError,
 )
 
 

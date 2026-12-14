@@ -1,4 +1,5 @@
 import { createPersonalOsWorkspace } from "./personal-os.js";
+import { createVaultWorkspace, renderVaultReminders } from "./workspace-vaults.js";
 import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260916-todo-preview-1";
 import { createApprovalRuntime } from "./approval-runtime.js";
 import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
@@ -61,6 +62,7 @@ const refreshCoordinator = createRefreshCoordinator();
 let latestReadableAssistantResponse = "";
 let approvalRuntime = null;
 let personalOsWorkspace = null;
+let vaultWorkspace = null;
 let chatController = null;
 let optionalVoiceRuntime = null;
 let specialistWorkspaceController = null;
@@ -131,6 +133,8 @@ async function fetchDashboardSnapshot() {
   await api("/health");
   const capabilities = await loadAccessCapabilities();
   personalOsWorkspace?.refresh(capabilities);
+  vaultWorkspace?.setAvailable(Boolean(state.apiKey) && capabilities.profile === "local_full" &&
+    dashboardRequestAllowed("/workspace-vaults"));
   const todos = await fetchTodos();
   return { capabilities, todos };
 }
@@ -144,6 +148,10 @@ function handlePartialFailure(error) {
 }
 
 function applyDashboardSnapshot(snapshot, { background }) {
+  renderVaultReminders(
+    snapshot.capabilities.profile === "local_full" ? snapshot.todos : [],
+    snapshot.capabilities.runtimeCapabilities.timezone || undefined,
+  );
   const chatAvailable = snapshot.capabilities.runtimeCapabilities.chat &&
     dashboardRequestAllowed("/chat", { method: "POST" });
   if (chatAvailable && snapshot.capabilities.profile === "tailnet_work_write") lockSessionToLocal();
@@ -277,7 +285,9 @@ async function runDashboardRefresh({
     });
   }
 
+  const reconnecting = isBackgroundRefreshBlocked();
   markConnectionReady();
+  if (reconnecting || foreground) void vaultWorkspace?.refresh();
   if (loadEverything) {
     try {
       await approvalRuntime?.loadPendingApprovals();
@@ -318,6 +328,8 @@ async function loadAll({ sourcePanel = null } = {}) {
 
 async function reloadAfterAuthChange() {
   personalOsWorkspace?.clear();
+  vaultWorkspace?.setAvailable(false);
+  renderVaultReminders([]);
   const result = await loadAll();
   if (result?.ready !== true || !specialistWorkspaceController) return result;
   try {
@@ -360,6 +372,23 @@ function initializeDashboard() {
     reloadAll: loadAll,
   });
   personalOsWorkspace = createPersonalOsWorkspace({ apiRequest: api, approvalPort: approvalRuntime });
+  vaultWorkspace = createVaultWorkspace({
+    apiRequest: api,
+    active: () => getCurrentPanel() === "workspace-vaults",
+    blocked: isBackgroundRefreshBlocked,
+    async stageReminder(payload, button, statusElement) {
+      const proposal = await api("/workspace-vaults/reminders", {
+        method: "POST", isolatedProposal: true, body: JSON.stringify(payload),
+      });
+      rememberActiveSession(proposal.session_id, "local_assistant");
+      approvalRuntime.captureSource("workspace-vaults", button);
+      approvalRuntime.render([proposal.pending_approval]);
+      approvalRuntime.trackStatus(proposal.pending_approval.id, statusElement);
+    },
+    onFailure(error) {
+      if (handlePartialFailure(error) && !state.apiKey) vaultWorkspace.setAvailable(false);
+    },
+  });
   focusFeature = createFocusFeature({
     onRequestTodoCompletion: requestFocusedTodoCompletion,
   });
@@ -490,6 +519,7 @@ function initializeDashboard() {
   featureRegistry.mount("morning-briefings");
   featureRegistry.mount("focus");
   window.addEventListener(DASHBOARD_PANEL_CHANGE_EVENT, () => {
+    void vaultWorkspace.refresh();
     if (getCurrentPanel() === "today") {
       refreshTodayFeature({ values: { focus: focusFeature.snapshot() } });
     }

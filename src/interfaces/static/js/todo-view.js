@@ -162,12 +162,20 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
       ${schedule.length ? `<p class="todo-schedule">${escapeHtml(schedule.join(" · "))}</p>` : ""}
       ${(todo.description || technicalDetails.length) ? `<details class="todo-card-details">
         <summary>Chi tiết</summary>
-        ${todo.description ? `<p>${escapeHtml(todo.description)}</p>` : ""}
+        ${linkedVaultDescription(todo.description)}
         ${technicalDetails.length ? `<p class="meta">${escapeHtml(technicalDetails.join(" · "))}</p>` : ""}
       </details>` : ""}
       <div class="todo-actions">${actions}</div>
     </div>
   `;
+}
+
+function linkedVaultDescription(description) {
+  if (!description) return "";
+  const linked = /^Nguồn Obsidian: (obsidian:\/\/open\?[^\s]+)\nworkspace:(?:work_knowledge|strategist_lab):[0-9a-f]{64}$/.exec(description);
+  return linked
+    ? `<p><a href="${escapeHtml(linked[1])}">Mở ghi chú nguồn trong Obsidian</a></p>`
+    : `<p>${escapeHtml(description)}</p>`;
 }
 
 const TODO_GROUPS = {

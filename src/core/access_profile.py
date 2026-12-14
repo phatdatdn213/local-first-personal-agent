@@ -286,6 +286,8 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
     _route("GET", "/memories", RouteCategory.DOMAIN_READ),
     _route("GET", "/profile", RouteCategory.DOMAIN_READ),
     _route("GET", "/notes", RouteCategory.DOMAIN_READ, tailnet_work_notes_read=True),
+    _route("GET", "/workspace-vaults", RouteCategory.DOMAIN_READ),
+    _route("POST", "/workspace-vaults/reminders", RouteCategory.PROPOSAL),
     _route(
         "GET",
         "/notes/vault-health",

@@ -187,8 +187,15 @@ class DataStore:
         title: str,
         description: str,
         due_at: str | None = None,
+        remind_at: str | None = None,
     ) -> int | None:
-        return self._todos.insert_unique_description(title, description, due_at)
+        return self._todos.insert_unique_description(title, description, due_at, remind_at)
+
+    def find_todo_description(self, description: str) -> dict[str, Any] | None:
+        return self._todos.find_description(description)
+
+    def reschedule_linked_todo(self, todo_id: int, description: str, **values: Any) -> bool:
+        return self._todos.reschedule_linked(todo_id, description, **values)
 
     def has_todo_description(self, description: str) -> bool:
         return self._todos.has_description(description)

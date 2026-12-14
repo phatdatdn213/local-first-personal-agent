@@ -215,6 +215,23 @@ def _add_todo(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
     )
 
 
+def build_workspace_reminder_presentation(
+    *, title: str, origin: str, day: str, remind_at: str, previous: str | None, reschedule: bool
+) -> ApprovalPresentation:
+    return _presentation(
+        title="Dời lịch nhắc từ vault" if reschedule else "Tạo lịch nhắc từ vault",
+        description="Lưu giờ nhắc vào Công việc trên máy. Dashboard cần mở để báo đúng giờ.",
+        risk="local_write",
+        fields=_fields(
+            _field("Công việc", title),
+            _field("Ghi chú nguồn", origin),
+            _field("Mốc trong vault", day),
+            _field("Giờ nhắc cũ", _format_datetime(previous)) if previous else None,
+            _field("Giờ nhắc mới", _format_datetime(remind_at)),
+        ),
+    )
+
+
 def build_data_deletion_presentation(
     group: str,
     count: int,

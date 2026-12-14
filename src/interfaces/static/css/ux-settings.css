@@ -2,7 +2,8 @@
   margin-bottom: 1rem;
 }
 
-.settings-grid {
+.settings-grid,
+.workspace-overview-grid {
   align-items: start;
   display: grid;
   gap: 1rem;
@@ -222,7 +223,8 @@
 }
 
 @media (max-width: 48rem) {
-  .settings-grid {
+  .settings-grid,
+  .workspace-overview-grid {
     grid-template-columns: 1fr;
   }
 

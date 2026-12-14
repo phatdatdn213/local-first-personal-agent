@@ -91,9 +91,24 @@
   --today-priority-border: var(--card-border-color);
 }
 
+:root[data-appearance-theme="clean"] {
+  --accent: #8ae1c4;
+  --accent-hover: #b3efd9;
+  --accent-soft: #8ae1c4;
+  --on-accent: #10271f;
+  --focus-ring: #8ae1c4;
+  --info: #8ae1c4;
+  --info-soft: #b3efd9;
+  --brand-background: linear-gradient(145deg, var(--accent), var(--accent-hover));
+  --brand-shadow: 0 8px 24px rgb(138 225 196 / 18%);
+  --navigation-background: rgb(23 33 39 / 92%);
+  --navigation-mobile-background: rgb(23 33 39 / 98%);
+}
+
 [data-appearance-theme="clean"] :is(
   #today, #chat, #todos, #inbox, #calendar, #pomodoro, #projects, #notes,
-  #morning-briefings, #knowledge-search, #cloud-handoff, #memories, #profile
+  #morning-briefings, #knowledge-search, #cloud-handoff, #memories, #profile,
+  #workspace-vaults
 ) {
   --card-background: #192229;
   --card-border-color: #314049;
@@ -101,10 +116,6 @@
   --muted: #b0bfc3;
   --surface-raised: #243038;
   --surface-soft: #172127;
-  --accent: #8ae1c4;
-  --accent-hover: #b3efd9;
-  --on-accent: #10271f;
-  --info: #8ae1c4;
 }
 
 #profile {
