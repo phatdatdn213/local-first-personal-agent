@@ -49,6 +49,13 @@ async function createFixture() {
     export function destroyPomodoroAlerts() { destroyCount += 1; return true; }
     export function captured() { return { initializeCount, destroyCount }; }
   `);
+  const soundscapeUrl = dataModule(`
+    let initializeCount = 0;
+    let destroyCount = 0;
+    export function initializeFocusSoundscape() { initializeCount += 1; }
+    export function destroyFocusSoundscape() { destroyCount += 1; return true; }
+    export function captured() { return { initializeCount, destroyCount }; }
+  `);
   const pomodoroUrl = dataModule(`
     let initializeCount = 0;
     let destroyCount = 0;
@@ -83,6 +90,10 @@ async function createFixture() {
         JSON.stringify(alertsUrl),
       )
       .replace(
+        '"../../focus-soundscape.js?v=20261203-focus-audio-12"',
+        JSON.stringify(soundscapeUrl),
+      )
+      .replace(
         '"../../pomodoro.js?v=20260815-focus-feature-1"',
         JSON.stringify(pomodoroUrl),
       ),
@@ -93,6 +104,7 @@ async function createFixture() {
     featureModule: await import(featureUrl),
     pomodoro: await import(pomodoroUrl),
     session: await import(sessionUrl),
+    soundscape: await import(soundscapeUrl),
   };
 }
 
@@ -112,6 +124,7 @@ test("Focus feature owns one lifecycle without duplicate initialization", async 
   assert.equal(fixture.daily.captured().initializeCount, 1);
   assert.equal(fixture.session.captured().initializeCount, 1);
   assert.equal(fixture.alerts.captured().initializeCount, 1);
+  assert.equal(fixture.soundscape.captured().initializeCount, 1);
   assert.equal(fixture.pomodoro.captured().initializeCount, 1);
   assert.deepEqual(fixture.pomodoro.captured().starts, []);
   assert.deepEqual(completionRequests, []);
@@ -140,11 +153,13 @@ test("Focus feature owns one lifecycle without duplicate initialization", async 
   assert.equal(fixture.daily.captured().destroyCount, 1);
   assert.equal(fixture.session.captured().destroyCount, 1);
   assert.equal(fixture.alerts.captured().destroyCount, 1);
+  assert.equal(fixture.soundscape.captured().destroyCount, 1);
   assert.equal(fixture.pomodoro.captured().destroyCount, 1);
 
   assert.equal(feature.initialize({ mountElement }), true);
   assert.equal(fixture.daily.captured().initializeCount, 2);
   assert.equal(fixture.pomodoro.captured().initializeCount, 2);
+  assert.equal(fixture.soundscape.captured().initializeCount, 2);
 });
 
 test("Daily Focus start stays explicit and preserves the auto-run request", async () => {

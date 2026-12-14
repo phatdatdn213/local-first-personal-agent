@@ -17,6 +17,10 @@ import {
   initializePomodoroAlerts,
 } from "../../pomodoro-alerts.js?v=20260901-ux-refresh-1";
 import {
+  destroyFocusSoundscape,
+  initializeFocusSoundscape,
+} from "../../focus-soundscape.js?v=20261203-focus-audio-12";
+import {
   cancelPomodoroAutoRunForTodo,
   destroyPomodoro,
   getPomodoroSnapshot,
@@ -56,6 +60,7 @@ export function createFocusFeature({ onRequestTodoCompletion } = {}) {
       onStartFocus: startDailyFocus,
     });
     initializePomodoroAlerts();
+    initializeFocusSoundscape();
     initializePomodoro();
     if (mountElement) mountElement.dataset.featureView = "focus";
     initialized = true;
@@ -80,6 +85,7 @@ export function createFocusFeature({ onRequestTodoCompletion } = {}) {
   function destroy() {
     if (!initialized) return false;
     destroyPomodoro();
+    destroyFocusSoundscape();
     destroyPomodoroAlerts();
     destroyDailyFocus();
     destroyFocusSession();
