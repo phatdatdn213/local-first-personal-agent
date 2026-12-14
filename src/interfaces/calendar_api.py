@@ -11,7 +11,7 @@ from src.interfaces.api_models import (
     CalendarLocalActionRequest,
     CalendarActionProposalResponse,
 )
-from src.core.access_profile import calendar_action_allowed
+from src.core.access_profile import AccessProfile, calendar_action_allowed
 from src.services.calendar import (
     CalendarService,
     RemoteCalendarWriteService,
@@ -20,6 +20,7 @@ from src.services.calendar import (
     MAX_CALENDAR_EVENTS_PER_PAGE,
     MAX_CALENDAR_OFFSET,
 )
+from src.services.workspace_vaults import read_workspace_calendar_events
 
 
 def create_calendar_router(
@@ -38,23 +39,43 @@ def create_calendar_router(
         "/calendar",
         dependencies=[Depends(verify_api_key)],
         response_model=list[CalendarItemResponse],
+        response_model_exclude_defaults=True,
     )
     def list_calendar(
         days_ahead: int = Query(default=7, ge=1, le=MAX_CALENDAR_DAYS_AHEAD),
         limit: int = Query(default=50, ge=1, le=MAX_CALENDAR_EVENTS_PER_PAGE),
         offset: int = Query(default=0, ge=0, le=MAX_CALENDAR_OFFSET),
     ) -> list[CalendarItemResponse]:
+        local_workspace = _settings.access_profile is AccessProfile.LOCAL_FULL
+        tailnet_workspace = (
+            _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
+            and _settings.workspace_tailnet_calendar_enabled
+        )
+        workspace_events = (
+            read_workspace_calendar_events(
+                work_knowledge=_settings.workspace_work_knowledge_root,
+                strategist_lab=_settings.workspace_strategist_lab_root,
+                timezone_name=_settings.scheduler_timezone,
+                days_ahead=days_ahead,
+                tailnet=tailnet_workspace,
+            )
+            if local_workspace or tailnet_workspace
+            else []
+        )
         events = CalendarService(current_store(), _settings).list_local_page(
             days_ahead=days_ahead,
             limit=limit,
             offset=offset,
+            additional_events=workspace_events,
         )
         return [
             CalendarItemResponse(
                 id=event["id"],
                 title=event["title"],
                 start_at=event["start_at"],
+                end_at=event.get("end_at"),
                 source=event.get("source") or "local",
+                all_day=event.get("all_day") is True,
             )
             for event in events
         ]

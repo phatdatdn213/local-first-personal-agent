@@ -73,7 +73,9 @@ class CalendarItemResponse(BaseModel):
     id: int
     title: str
     start_at: str
+    end_at: str | None = None
     source: str
+    all_day: bool = False
 
 
 class CalendarLocalActionRequest(BaseModel):

@@ -30,7 +30,7 @@ test("resource request adapter keeps five exact reads and one Calendar proposal"
   requests.fetchProfile();
   requests.stageCalendarAction({ action: "delete_local_calendar_event", event_id: 7 });
   assert.deepEqual(globalThis.__resourceRequestCalls, [
-    ["/calendar?days_ahead=14&limit=50&offset=0"],
+    ["/calendar?days_ahead=31&limit=50&offset=0"],
     ["/scheduled"],
     ["/memories"],
     ["/notes?limit=25&offset=0"],

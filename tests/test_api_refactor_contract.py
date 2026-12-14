@@ -34,6 +34,15 @@ def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_additi
     action_body["discriminator"]["mapping"]["clear_daily_focus_target"] = clear_ref
 
     schemas = expected["components"]["schemas"]
+    calendar_item = schemas["CalendarItemResponse"]
+    calendar_item["properties"] = {
+        "all_day": {"default": False, "title": "All Day", "type": "boolean"},
+        "end_at": {
+            "anyOf": [{"type": "string"}, {"type": "null"}],
+            "title": "End At",
+        },
+        **calendar_item["properties"],
+    }
     clear = deepcopy(schemas["SetDailyTargetAction"])
     clear["title"] = "ClearDailyTargetAction"
     clear["properties"]["action"]["const"] = "clear_daily_focus_target"

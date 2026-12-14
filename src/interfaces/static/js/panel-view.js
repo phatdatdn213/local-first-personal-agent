@@ -86,6 +86,9 @@ export function renderCalendarEvents(container, items, mutable = true) {
   const timing = new Intl.DateTimeFormat("vi-VN", {
     timeZone: timezone, dateStyle: "short", timeStyle: "short",
   });
+  const allDayTiming = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: timezone, dateStyle: "long",
+  });
   const openItems = new Set(Array.from(
     container.querySelectorAll?.(".calendar-event-actions[open]") || [], (node) => node.dataset.eventId,
   ));
@@ -97,7 +100,10 @@ export function renderCalendarEvents(container, items, mutable = true) {
       card.className = "card calendar-event";
       const start = new Date(event.start_at || "");
       if (Number.isFinite(start.getTime())) {
-        card.appendChild(createTextElement(container, "p", timing.format(start), "calendar-event-time"));
+        const label = event.all_day === true
+          ? `${allDayTiming.format(start)} · Cả ngày`
+          : timing.format(start);
+        card.appendChild(createTextElement(container, "p", label, "calendar-event-time"));
       }
       card.appendChild(
         createTextElement(
@@ -107,7 +113,12 @@ export function renderCalendarEvents(container, items, mutable = true) {
         ),
       );
       const id = positiveResourceId(event.id);
-      appendMetadata(container, card, [event.location, event.source === "google" ? "Google Calendar" : ""]);
+      const sourceLabel = event.source === "google"
+        ? "Google Calendar"
+        : String(event.source || "").startsWith("vault:")
+          ? "Từ Vault · Chỉ đọc"
+          : "";
+      appendMetadata(container, card, [event.location, sourceLabel]);
       const local = !event.source || event.source === "local";
       const edit = mutable === "remote" && id !== null && local;
       const actions = edit ? documentFor(container).createElement("details") : card;
@@ -155,7 +166,7 @@ export function renderCalendarEvents(container, items, mutable = true) {
       }
       return card;
     },
-    "Chưa có sự kiện trong 14 ngày tới.",
+    "Chưa có sự kiện trong 31 ngày tới.",
   );
 }
 

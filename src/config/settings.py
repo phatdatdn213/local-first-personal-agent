@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     workspace_strategist_lab_root: Path | None = None
     workspace_rd_lab_root: Path | None = None
     workspace_reminders_enabled: bool = False
+    workspace_tailnet_calendar_enabled: bool = False
 
     # Phase 2
     mcp_config_path: Path = Path("mcp_servers.json")

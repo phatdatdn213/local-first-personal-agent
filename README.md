@@ -210,9 +210,24 @@ mục vault tuyệt đối. Mỗi nguồn là tùy chọn và được đọc đ
 Dashboard đọc lại mỗi phút khi mục này đang mở. **Đọc tại đây** mở phần thân
 ghi chú trên dashboard; liên kết Obsidian mở ghi chú gốc. Đường dẫn thư mục
 phải dùng vị trí thật, không qua
-symlink. Hạn và lịch ôn được hiển thị từ nguồn. Cấu hình này chỉ dùng cho
-profile local có API key, kể cả khi các biến trên hiện diện trong profile
-Tailnet. Bản đọc vault không sao chép nội dung ghi chú vào SQLite.
+symlink. Hạn và lịch ôn được hiển thị từ nguồn. Trang **Không gian làm việc**
+chỉ có ở profile local có API key. Bản đọc vault không sao chép nội dung ghi
+chú vào SQLite.
+
+Trong profile `LOCAL_FULL`, **Lịch & nhắc** cũng hợp nhất một projection chỉ đọc
+từ đúng hai nhóm **Hạn theo dõi** và **Lịch ôn** mỗi khi lịch được làm mới. Các
+mục này hiển thị là sự kiện cả ngày với nhãn **Từ Vault · Chỉ đọc**, có ID ổn
+định để chống trùng và không được ghi vào SQLite, sửa hoặc xóa qua Calendar.
+Màn lịch dùng cửa sổ `31` ngày; phần tổng quan Hôm nay vẫn chỉ chọn sự kiện gần
+nhất trong `14` ngày.
+Nguồn lỗi, ngày lỗi và hàng không có identity nhắc việc hợp lệ bị bỏ theo hướng
+fail-closed. `TAILNET_WORK_WRITE` chỉ nhận projection khi server bật riêng
+`WORKSPACE_TAILNET_CALENDAR_ENABLED=true`; từng ghi chú còn phải có
+`tailnet_calendar: true` và một `tailnet_title` an toàn. Tailnet chỉ nhận ID mờ,
+tiêu đề an toàn, ngày và nhãn nguồn; không nhận nội dung, trạng thái, detail,
+đường dẫn hay URL Obsidian. Work Knowledge đọc hai field opt-in này từ
+frontmatter của ghi chú; Strategist Lab đọc chúng từ frontmatter của
+`RETRIEVAL.md` và áp dụng cho các mốc ôn chưa hoàn tất.
 
 Personal OS hiển thị **Bằng chứng từ RD_LAB** và RD_LAB hiển thị **Đã áp dụng
 trong Personal OS** khi runbook canonical khai báo `promoted_from` khớp hồ sơ
