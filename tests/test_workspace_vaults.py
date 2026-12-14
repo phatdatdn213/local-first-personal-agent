@@ -1,5 +1,5 @@
 from pathlib import Path
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 
 from fastapi.testclient import TestClient
@@ -7,7 +7,10 @@ from fastapi.testclient import TestClient
 from src.config.settings import Settings
 from src.core.access_profile import AccessProfile, build_route_matrix, decide_access
 from src.interfaces.api import create_app
-from src.services.workspace_vaults import read_workspace_vaults
+from src.services.workspace_vaults import (
+    read_workspace_calendar_events,
+    read_workspace_vaults,
+)
 
 
 def write(root: Path, path: str, content: str) -> Path:
@@ -51,6 +54,7 @@ def test_four_sources_and_refresh(tmp_path):
     write(
         study,
         "10_LEARN/LU-002/RETRIEVAL.md",
+        "---\ntailnet_calendar: true\ntailnet_title: Ôn AI Strategist\n---\n"
         "## Lịch\n\n| Mốc | Câu | Ngày | Đạt/tổng |\n|---|---|---|---|\n"
         "| +5 | 1 | 04/12/2026 | 70% |\n| +30 | 1 | 29/12/2026 | |\n",
     )
@@ -102,6 +106,16 @@ def test_four_sources_and_refresh(tmp_path):
     assert materials[1]["status"] == "DRAFT"
     assert result["rd_lab"]["groups"]["Đề tài nghiên cứu"][0]["status"] == "EXPERIMENT"
     assert result["work_knowledge"]["groups"]["Hạn theo dõi"][0]["date"] == "2026-12-04"
+    tailnet_calendar = read_workspace_calendar_events(
+        work_knowledge=work,
+        strategist_lab=study,
+        timezone_name="Asia/Ho_Chi_Minh",
+        days_ahead=20,
+        tailnet=True,
+        now=datetime(2026, 12, 12, 18, tzinfo=UTC),
+    )
+    assert [event["title"] for event in tailnet_calendar] == ["Ôn AI Strategist"]
+    assert "LU-002" not in str(tailnet_calendar)
 
     write(work, booking, '---\ntrang_thai: "Đang làm"\nhan:\n---\n# Demo')
     write(research, "00_HOME/RESEARCH_REGISTER.md", "# Invalid")
@@ -110,6 +124,119 @@ def test_four_sources_and_refresh(tmp_path):
     assert latest["work_knowledge"]["groups"]["Việc đang mở"][0]["status"] == "Đang làm"
     assert latest["rd_lab"] == {"status": "invalid_source"}
     assert latest["personal_os"]["status"] == "ready"
+
+
+def test_workspace_deadlines_project_as_stable_read_only_all_day_events(tmp_path):
+    work = tmp_path.resolve() / "work"
+    note = "10-Cong-viec/Food/BK-2026-002.md"
+    write(
+        work,
+        note,
+        '---\ntrang_thai: "Đang làm"\nhan: 2026-12-14\n---\n# Kiểm tra CRM',
+    )
+
+    def projected():
+        return read_workspace_calendar_events(
+            work_knowledge=work,
+            strategist_lab=None,
+            timezone_name="Asia/Ho_Chi_Minh",
+            days_ahead=14,
+            now=datetime(2026, 12, 12, 18, tzinfo=UTC),
+        )
+
+    assert projected() == [
+        {
+            "id": projected()[0]["id"],
+            "title": "Kiểm tra CRM",
+            "start_at": "2026-12-14T00:00:00+07:00",
+            "end_at": "2026-12-15T00:00:00+07:00",
+            "source": "vault:work_knowledge",
+            "all_day": True,
+        }
+    ]
+    stable_id = projected()[0]["id"]
+    assert -(2**53 - 1) <= stable_id < 0
+    write(
+        work,
+        note,
+        '---\ntrang_thai: "Đang làm"\nhan: 2026-12-14\n---\n# Kiểm tra CRM mới',
+    )
+    assert projected()[0]["id"] == stable_id
+    assert projected()[0]["title"] == "Kiểm tra CRM mới"
+
+
+def test_calendar_api_merges_vault_projection_without_persisting_it(tmp_path):
+    work = tmp_path.resolve() / "work"
+    deadline = date.today() + timedelta(days=2)
+    write(
+        work,
+        "10-Cong-viec/Food/BK-2026-003.md",
+        f'---\ntrang_thai: "Đang làm"\nhan: {deadline.isoformat()}\n---\n# Hạn từ Vault',
+    )
+    settings = Settings(
+        _env_file=None,
+        access_profile=AccessProfile.LOCAL_FULL,
+        api_key="synthetic-vault-calendar-key",
+        data_dir=tmp_path / "data",
+        notes_dir=tmp_path / "notes",
+        llm_provider="disabled",
+        scheduler_enabled=False,
+        workspace_work_knowledge_root=work,
+    )
+    with TestClient(create_app(settings), headers={"X-API-Key": settings.api_key}) as client:
+        response = client.get("/calendar", params={"days_ahead": 14})
+        assert response.status_code == 200
+        assert response.json() == [
+            {
+                "id": response.json()[0]["id"],
+                "title": "Hạn từ Vault",
+                "start_at": f"{deadline.isoformat()}T00:00:00+07:00",
+                "end_at": f"{(deadline + timedelta(days=1)).isoformat()}T00:00:00+07:00",
+                "source": "vault:work_knowledge",
+                "all_day": True,
+            }
+        ]
+        assert client.app.state.store.list_calendar_events() == []
+
+
+def test_tailnet_calendar_requires_activation_and_per_note_safe_title(tmp_path):
+    work = tmp_path.resolve() / "work"
+    deadline = date.today() + timedelta(days=2)
+    write(
+        work,
+        "10-Cong-viec/Private/BK-2026-004.md",
+        f'---\ntrang_thai: "Đang làm"\nhan: {deadline.isoformat()}\n'
+        'buoc_tiep_theo: "Nội dung không được phát"\ntailnet_calendar: true\n'
+        'tailnet_title: "Mốc công việc"\n---\n# Tiêu đề nội bộ',
+    )
+
+    def settings(enabled: bool, name: str) -> Settings:
+        return Settings(
+            _env_file=None,
+            access_profile=AccessProfile.TAILNET_WORK_WRITE,
+            api_key="a" * 32,
+            data_dir=tmp_path / name,
+            notes_dir=tmp_path / f"{name}-notes",
+            llm_provider="disabled",
+            scheduler_enabled=False,
+            remote_write_backup_snapshot_id="b" * 32,
+            workspace_work_knowledge_root=work,
+            workspace_tailnet_calendar_enabled=enabled,
+        )
+
+    with TestClient(create_app(settings(False, "off")), headers={"X-API-Key": "a" * 32}) as client:
+        assert client.get("/calendar", params={"days_ahead": 14}).json() == []
+
+    with TestClient(create_app(settings(True, "on")), headers={"X-API-Key": "a" * 32}) as client:
+        response = client.get("/calendar", params={"days_ahead": 14})
+        assert response.status_code == 200
+        (event,) = response.json()
+        assert event["title"] == "Mốc công việc"
+        assert event["source"] == "vault:work_knowledge"
+        assert event["all_day"] is True
+        assert "Nội dung không được phát" not in response.text
+        assert "Tiêu đề nội bộ" not in response.text
+        assert "obsidian" not in response.text.casefold()
 
 
 def test_symlink_and_remote_profile_are_denied(tmp_path):

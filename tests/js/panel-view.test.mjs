@@ -226,6 +226,27 @@ test("Phase 23 Calendar renders update/delete but scheduled state stays read-onl
   assert.equal(descendants(scheduled, "button").length, 0);
 });
 
+test("Vault Calendar projection is labelled all-day and remains read-only", () => {
+  const calendar = container();
+  view.renderCalendarEvents(
+    calendar,
+    [{
+      id: -7,
+      title: "Hạn từ Vault",
+      start_at: "2026-12-14T00:00:00+07:00",
+      end_at: "2026-12-15T00:00:00+07:00",
+      source: "vault:work_knowledge",
+      all_day: true,
+    }],
+    "remote",
+  );
+  const event = descendants(calendar, "article")[0];
+  assert.match(event.children[0].textContent, /Cả ngày/);
+  assert.match(event.children[2].textContent, /Từ Vault · Chỉ đọc/);
+  assert.equal(descendants(calendar, "button").length, 0);
+  assert.equal(descendants(calendar, "details").length, 0);
+});
+
 test("separates scheduled cancellation from terminal record deletion", () => {
   const target = container();
   view.renderScheduledTasks(target, [

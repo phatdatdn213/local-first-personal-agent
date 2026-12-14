@@ -1,7 +1,7 @@
 import { api } from "../../api.js";
 
 export function fetchCalendarEvents() {
-  return api("/calendar?days_ahead=14&limit=50&offset=0");
+  return api("/calendar?days_ahead=31&limit=50&offset=0");
 }
 
 export function stageCalendarAction(payload) {

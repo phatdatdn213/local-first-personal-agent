@@ -7,10 +7,11 @@ import re
 import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, urlencode, urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MAX_NOTE_BYTES = 256 * 1024
 MAX_DIRECTORY_ENTRIES = 512
@@ -146,7 +147,14 @@ def _frontmatter(text: str) -> dict[str, str]:
     values = {}
     for line in lines[1 : lines.index("---", 1)]:
         key, delimiter, value = line.partition(":")
-        if delimiter and key in {"trang_thai", "buoc_tiep_theo", "cho_ai", "han"}:
+        if delimiter and key in {
+            "trang_thai",
+            "buoc_tiep_theo",
+            "cho_ai",
+            "han",
+            "tailnet_calendar",
+            "tailnet_title",
+        }:
             if key in values:
                 raise ValueError("duplicate_property")
             values[key] = value.strip().strip("\"'")
@@ -246,6 +254,10 @@ def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
             item = vault.item(path, _heading(note, name), status=status, detail=detail, day=day)
             if day:
                 item["reminder_key"] = item["note_id"]
+                tailnet_title = _plain(fields.get("tailnet_title", ""), 120)
+                if fields.get("tailnet_calendar", "").casefold() == "true" and tailnet_title:
+                    item["tailnet_calendar"] = "true"
+                    item["tailnet_title"] = tailnet_title
             work.append(item)
             if len(work) >= MAX_ROWS:
                 break
@@ -377,12 +389,19 @@ def _strategist(vault: Vault) -> dict[str, list[dict[str, str]]]:
                     },
                 )
             schedule = _section(review_note, "Lịch")
+            tailnet_title = _plain(_metadata(review_note, "tailnet_title"), 120)
+            tailnet_calendar = _metadata(
+                review_note, "tailnet_calendar"
+            ).casefold() == "true" and bool(tailnet_title)
             for mark, _, day, result in _table(schedule, "Mốc", 4):
                 item = vault.item(
                     review, f"{_plain(row[0])} · Ôn {mark}", detail=result, day=_day(day)
                 )
                 if item["date"] and not result and mark in {"+1", "+5", "+30"}:
                     item["reminder_key"] = sha256(f"{review}:{mark}".encode()).hexdigest()
+                    if tailnet_calendar:
+                        item["tailnet_calendar"] = "true"
+                        item["tailnet_title"] = tailnet_title
                 reviews.append(item)
     return {
         **({"Lộ trình học": overview} if overview else {}),
@@ -627,3 +646,90 @@ def read_workspace_vaults(
             if isinstance(groups, dict) and relations.get(source):
                 groups[title] = relations[source]
     return snapshots
+
+
+def read_workspace_calendar_events(
+    *,
+    work_knowledge: Path | None,
+    strategist_lab: Path | None,
+    timezone_name: str,
+    days_ahead: int,
+    tailnet: bool = False,
+    now: datetime | None = None,
+) -> list[dict[str, object]]:
+    """Project dated vault rows as read-only, all-day Calendar items."""
+    if type(days_ahead) is not int or days_ahead < 1:
+        raise ValueError("workspace_calendar_days_invalid")
+    try:
+        zone = ZoneInfo(timezone_name)
+    except (TypeError, ZoneInfoNotFoundError) as error:
+        raise ValueError("workspace_calendar_timezone_invalid") from error
+    instant = now or datetime.now(UTC)
+    if instant.tzinfo is None:
+        raise ValueError("workspace_calendar_now_invalid")
+    first_day = instant.astimezone(zone).date()
+    last_day = first_day + timedelta(days=days_ahead)
+    snapshots = {
+        "work_knowledge": _snapshot(work_knowledge, _work_knowledge),
+        "strategist_lab": _snapshot(strategist_lab, _strategist),
+    }
+    selected = (
+        ("work_knowledge", "Hạn theo dõi"),
+        ("strategist_lab", "Lịch ôn"),
+    )
+    events: list[dict[str, object]] = []
+    seen: set[tuple[str, str]] = set()
+    for source, group_name in selected:
+        snapshot = snapshots[source]
+        groups = snapshot.get("groups")
+        if snapshot.get("status") != "ready" or not isinstance(groups, dict):
+            continue
+        rows = groups.get(group_name)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            identity = row.get("reminder_key")
+            raw_day = row.get("date")
+            title = row.get("tailnet_title") if tailnet else row.get("title")
+            if (
+                not isinstance(identity, str)
+                or re.fullmatch(r"[0-9a-f]{64}", identity) is None
+                or not isinstance(raw_day, str)
+                or not isinstance(title, str)
+                or not title.strip()
+            ):
+                continue
+            if tailnet and row.get("tailnet_calendar") != "true":
+                continue
+            try:
+                event_day = date.fromisoformat(raw_day)
+            except ValueError:
+                continue
+            key = (source, identity)
+            if key in seen or not first_day <= event_day <= last_day:
+                continue
+            seen.add(key)
+            start = datetime.combine(event_day, time.min, zone)
+            digest = sha256(f"{source}:{identity}".encode()).digest()
+            # Keep the ID exact in browser JavaScript (53-bit safe integers).
+            stable_id = -(int.from_bytes(digest[:8], "big") >> 11 or 1)
+            events.append(
+                {
+                    "id": stable_id,
+                    "title": _plain(title),
+                    "start_at": start.isoformat(),
+                    "end_at": (start + timedelta(days=1)).isoformat(),
+                    "source": f"vault:{source}",
+                    "all_day": True,
+                }
+            )
+    events.sort(
+        key=lambda event: (
+            str(event["start_at"]),
+            str(event["source"]),
+            str(event["id"]),
+        )
+    )
+    return events

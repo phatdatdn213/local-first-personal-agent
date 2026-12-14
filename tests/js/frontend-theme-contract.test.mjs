@@ -218,7 +218,8 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // The longer progressions and two synthesized instruments add at most 1,664 bytes.
   // The synthesized flute and its score add at most 1.25 KiB.
   // Seamless release tails for two music tracks add at most 0.5 KiB.
-  javascriptBytes: 860_192,
+  // Read-only Vault Calendar labels and all-day presentation add at most 0.5 KiB.
+  javascriptBytes: 860_704,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });

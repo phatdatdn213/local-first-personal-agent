@@ -5,6 +5,7 @@ from __future__ import annotations
 import secrets
 import unicodedata
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from threading import RLock
@@ -139,6 +140,7 @@ class CalendarService:
         days_ahead: int,
         limit: int,
         offset: int,
+        additional_events: Iterable[dict[str, Any]] = (),
     ) -> list[dict[str, Any]]:
         if type(days_ahead) is not int or not 1 <= days_ahead <= MAX_CALENDAR_DAYS_AHEAD:
             raise ValueError("calendar_days_ahead_invalid")
@@ -147,12 +149,18 @@ class CalendarService:
         if type(offset) is not int or not 0 <= offset <= MAX_CALENDAR_OFFSET:
             raise ValueError("calendar_offset_invalid")
         now = datetime.now(timezone.utc)
-        return self._store.list_calendar_event_page(
+        extra = [dict(event) for event in additional_events]
+        local = self._store.list_calendar_event_page(
             start_from=now.isoformat(),
             start_to=(now + timedelta(days=days_ahead)).isoformat(),
-            limit=limit,
-            offset=offset,
+            limit=limit + offset if extra else limit,
+            offset=0 if extra else offset,
         )
+        if not extra:
+            return local
+        local.extend(extra)
+        local.sort(key=lambda event: (event["start_at"], event["id"]))
+        return local[offset : offset + limit]
 
     def delete_event(self, event_id: int) -> bool:
         """Delete a local event only; never mutate an external calendar."""
