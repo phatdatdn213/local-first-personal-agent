@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Hành trình · Trợ lý cá nhân</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="shell top-inner"><a class="brand" href="/dashboard" aria-label="Trở về Trợ lý cá nhân"><span aria-hidden="true">✧</span> Trợ lý cá nhân</a><span class="demo">Hành trình · Trên máy</span></div></header>
+  <main class="shell">
+    <div class="page-heading"><h1>Hành trình</h1><p>Biến việc cần làm thành tiến độ của nhân vật.</p></div>
+    <div class="layout">
+      <aside class="character" id="character" aria-label="Nhân vật của bạn"></aside>
+      <div class="play">
+        <nav class="tabs" aria-label="Khu vực trò chơi">
+          <button data-panel="quests" aria-pressed="true">Nhiệm vụ</button><button data-panel="class" aria-pressed="false">Chức nghiệp</button><button data-panel="boss" aria-pressed="false">Boss tuần</button><button data-panel="shop" aria-pressed="false">Cửa hàng</button><button data-panel="log" aria-pressed="false">Nhật ký</button>
+        </nav>
+        <section id="panel" class="panel" aria-label="Nhiệm vụ"></section>
+      </div>
+    </div>
+    <footer><span>Tiến độ Hành trình lưu riêng trong trình duyệt này.</span></footer>
+  </main>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <dialog id="confirm" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2><p id="dialog-description"></p>
+      <label id="category-field" hidden>Nhóm nhiệm vụ
+        <select id="work-category">
+          <option value="general">Việc thường · +20 EXP</option>
+          <option value="study">Học tập / nghiên cứu · +2 INT</option>
+          <option value="work">Công việc · +5 vàng</option>
+          <option value="gym">Tập luyện · +2 STR, +1 DEX</option>
+          <option value="recovery">Nghỉ ngơi / hồi phục · +2 VIT</option>
+          <option value="care">Chăm sóc / kết nối · +2 CHA</option>
+          <option value="reflection">Đời sống tinh thần · +2 SPI</option>
+        </select>
+      </label>
+      <div class="dialog-actions"><button class="secondary" value="cancel" autofocus>Quay lại</button><button class="primary" id="dialog-accept" value="accept">Xác nhận</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

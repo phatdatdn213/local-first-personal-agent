@@ -252,7 +252,9 @@ def test_phase22_exact_matrix_capabilities_and_locked_mutations(tmp_path: Path) 
         assert ("POST", "/chat") not in allowed
         assert ("GET", "/workspace-vaults") not in allowed
         assert ("POST", "/workspace-vaults/reminders") not in allowed
-        assert len(APPLICATION_ROUTE_MATRIX) == 77
+        assert ("GET", "/life-journey/work") in allowed
+        assert ("POST", "/life-journey/work") not in allowed
+        assert len(APPLICATION_ROUTE_MATRIX) == 78
         for payload in (
             {"action": "convert_inbox_to_note", "item_id": item_id, "title": "N", "extra": 1},
             {

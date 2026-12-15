@@ -66,5 +66,14 @@ def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_additi
     }
     reminder_schema = after["components"]["schemas"].pop("WorkspaceReminderRequest")
     assert set(reminder_schema["required"]) == {"source", "key", "day", "time"}
+    journey = current_paths.pop("/life-journey/work")
+    assert set(journey) == {"get"}
+    assert journey["get"]["responses"]["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/JourneyWorkDay"
+    }
+    journey_day = after["components"]["schemas"].pop("JourneyWorkDay")
+    journey_item = after["components"]["schemas"].pop("JourneyWorkItem")
+    assert set(journey_day["required"]) == {"day", "items", "complete_snapshot"}
+    assert set(journey_item["required"]) == {"key", "title", "kind", "ready", "required"}
     assert current_paths == paths
     assert after["components"] == expected["components"]
