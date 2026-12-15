@@ -21,6 +21,7 @@ from src.services.workspace_vaults import (
     read_workspace_vaults,
 )
 from src.services.workspace_reminders import WorkspaceReminderError, WorkspaceReminderService
+from src.services.life_journey import JourneyWorkDay, journey_work_day
 from src.interfaces.todos_api import create_todos_router
 from src.interfaces.calendar_api import create_calendar_router
 from src.interfaces.frontend_assets import FrontendAssets
@@ -589,7 +590,11 @@ def create_app(
             response.headers["X-Trace-ID"] = trace.trace_id
             if not request.url.path.startswith("/static/"):
                 response.headers["Cache-Control"] = "no-store"
-            if request.url.path in {"/dashboard", "/static/dashboard.html"}:
+            if request.url.path in {
+                "/dashboard",
+                "/static/dashboard.html",
+                "/static/life-journey/index.html",
+            }:
                 response.headers["Cache-Control"] = "no-store"
                 response.headers["Content-Security-Policy"] = (
                     "default-src 'self'; connect-src 'self'; img-src 'self' data:; "
@@ -597,7 +602,9 @@ def create_app(
                     "frame-ancestors 'none'; form-action 'self'"
                 )
                 response.headers["Permissions-Policy"] = (
-                    "microphone=(self), on-device-speech-recognition=(self)"
+                    "microphone=()"
+                    if request.url.path == "/static/life-journey/index.html"
+                    else "microphone=(self), on-device-speech-recognition=(self)"
                 )
             elif request.url.path == "/access-capabilities":
                 response.headers["Cache-Control"] = "no-store"
@@ -1177,6 +1184,10 @@ def create_app(
     @app.get("/dashboard")
     def dashboard() -> Response:
         return frontend_assets.dashboard()
+
+    @app.get("/life-journey/work", dependencies=[Depends(verify_api_key)])
+    def life_journey_work() -> JourneyWorkDay:
+        return journey_work_day(current_store())
 
     @app.get("/access-capabilities", dependencies=[Depends(verify_api_key)])
     def access_capabilities() -> dict[str, object]:

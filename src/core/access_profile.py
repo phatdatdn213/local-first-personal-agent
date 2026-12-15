@@ -238,6 +238,7 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
     _route("HEAD", "/redoc", RouteCategory.STATIC),
     _route("GET", "/health", RouteCategory.HEALTH, tailnet_read_only=True),
     _route("GET", "/dashboard", RouteCategory.STATIC, tailnet_read_only=True),
+    _route("GET", "/life-journey/work", RouteCategory.DOMAIN_READ, tailnet_work_shared=True),
     _route("GET", "/access-capabilities", RouteCategory.DOMAIN_READ, tailnet_read_only=True),
     _route("POST", "/chat", RouteCategory.ADVISORY_MODEL),
     _route(
