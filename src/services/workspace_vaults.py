@@ -175,6 +175,7 @@ def _link(cell: str, prefix: str) -> str:
 def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
     crm_notes = "20_PROJECTS/AI_CRM/TASK_NOTES"
     quality = []
+    weekly = []
     try:
         crm_files = vault.names(crm_notes)
     except FileNotFoundError:
@@ -196,8 +197,10 @@ def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
         fallback = "Báo cáo tuần chất lượng bot"
         if session:
             fallback = f"Chấm phiên bot {'–'.join(session[:-1])}/{session[-1]}"
-        quality.append(vault.item(path, _heading(note, fallback), status=recorded, day=day))
-        if len(quality) == 8:
+        target = quality if session else weekly
+        if len(target) < 8:
+            target.append(vault.item(path, _heading(note, fallback), status=recorded, day=day))
+        if len(quality) == 8 and len(weekly) == 8:
             break
     reports: list[str] = []
     for project in vault.names("20_PROJECTS", directories=True)[:MAX_ROWS]:
@@ -225,7 +228,11 @@ def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
                 day=_day(PurePosixPath(path).name[:10]),
             )
         )
-    return {"Theo dõi chất lượng bot AI CRM": quality, "Báo cáo kiểm thử": results}
+    return {
+        "Theo dõi chất lượng bot AI CRM": quality,
+        "Báo cáo tuần": weekly,
+        "Báo cáo kiểm thử": results,
+    }
 
 
 def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
@@ -255,8 +262,7 @@ def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
             if day:
                 item["reminder_key"] = item["note_id"]
                 tailnet_title = _plain(fields.get("tailnet_title", ""), 120)
-                if fields.get("tailnet_calendar", "").casefold() == "true" and tailnet_title:
-                    item["tailnet_calendar"] = "true"
+                if tailnet_title:
                     item["tailnet_title"] = tailnet_title
             work.append(item)
             if len(work) >= MAX_ROWS:
@@ -264,7 +270,8 @@ def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
         if len(work) >= MAX_ROWS:
             break
     return {
-        "Việc đang mở": work,
+        "Đang làm": [item for item in work if item["status"] == "Đang làm"],
+        "Đang chờ": [item for item in work if item["status"] == "Đang chờ"],
         "Hạn theo dõi": sorted(
             (item for item in work if item["date"]), key=lambda item: item["date"]
         ),
@@ -390,17 +397,13 @@ def _strategist(vault: Vault) -> dict[str, list[dict[str, str]]]:
                 )
             schedule = _section(review_note, "Lịch")
             tailnet_title = _plain(_metadata(review_note, "tailnet_title"), 120)
-            tailnet_calendar = _metadata(
-                review_note, "tailnet_calendar"
-            ).casefold() == "true" and bool(tailnet_title)
             for mark, _, day, result in _table(schedule, "Mốc", 4):
                 item = vault.item(
                     review, f"{_plain(row[0])} · Ôn {mark}", detail=result, day=_day(day)
                 )
                 if item["date"] and not result and mark in {"+1", "+5", "+30"}:
                     item["reminder_key"] = sha256(f"{review}:{mark}".encode()).hexdigest()
-                    if tailnet_calendar:
-                        item["tailnet_calendar"] = "true"
+                    if tailnet_title:
                         item["tailnet_title"] = tailnet_title
                 reviews.append(item)
     return {
@@ -692,7 +695,7 @@ def read_workspace_calendar_events(
                 continue
             identity = row.get("reminder_key")
             raw_day = row.get("date")
-            title = row.get("tailnet_title") if tailnet else row.get("title")
+            title = _tailnet_calendar_title(source, row) if tailnet else row.get("title")
             if (
                 not isinstance(identity, str)
                 or re.fullmatch(r"[0-9a-f]{64}", identity) is None
@@ -700,8 +703,6 @@ def read_workspace_calendar_events(
                 or not isinstance(title, str)
                 or not title.strip()
             ):
-                continue
-            if tailnet and row.get("tailnet_calendar") != "true":
                 continue
             try:
                 event_day = date.fromisoformat(raw_day)
@@ -733,3 +734,179 @@ def read_workspace_calendar_events(
         )
     )
     return events
+
+
+def _projection_id(source: str, identity: str) -> int:
+    digest = sha256(f"{source}:{identity}".encode()).digest()
+    return -(int.from_bytes(digest[:8], "big") >> 11 or 1)
+
+
+def _projection_timestamp(day: str) -> str:
+    return f"{day}T00:00:00+07:00" if _day(day) else "1970-01-01T00:00:00+07:00"
+
+
+def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]]:
+    """Project open Work Knowledge identities as immutable Todo-shaped rows."""
+    snapshot = _snapshot(root, _work_knowledge)
+    groups = snapshot.get("groups")
+    if snapshot.get("status") != "ready" or not isinstance(groups, dict):
+        return []
+    projected: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for group_name in ("Đang làm", "Đang chờ"):
+        rows = groups.get(group_name)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            note_id = row.get("note_id")
+            try:
+                identity = PurePosixPath(_item_path(row)).stem
+            except (KeyError, ValueError):
+                continue
+            if (
+                not isinstance(note_id, str)
+                or re.fullmatch(r"[0-9a-f]{64}", note_id) is None
+                or re.fullmatch(r"(?:BK|TR|PB|EX)-\d{4}-\d+", identity) is None
+                or note_id in seen
+            ):
+                continue
+            seen.add(note_id)
+            projected.append(
+                {
+                    "id": _projection_id("work_knowledge", note_id),
+                    "title": identity,
+                    "description": f"Từ Work Knowledge · {group_name} · Chỉ đọc",
+                    "due_at": row.get("date") or None,
+                    "remind_at": None,
+                    "completed": False,
+                    "archived_at": None,
+                    "status": "active",
+                    "source": "vault:work_knowledge",
+                    "read_only": True,
+                }
+            )
+    return projected
+
+
+def read_workspace_personal_os_note_projections(
+    root: Path | None,
+) -> list[dict[str, object]]:
+    """Project Personal OS report metadata without returning note bodies or paths."""
+    snapshot = _snapshot(root, _personal_os)
+    groups = snapshot.get("groups")
+    if snapshot.get("status") != "ready" or not isinstance(groups, dict):
+        return []
+    projected: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for group_name, rows in groups.items():
+        if not isinstance(group_name, str) or not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            note_id = row.get("note_id")
+            title = row.get("title")
+            if (
+                not isinstance(note_id, str)
+                or re.fullmatch(r"[0-9a-f]{64}", note_id) is None
+                or not isinstance(title, str)
+                or not title.strip()
+                or note_id in seen
+            ):
+                continue
+            seen.add(note_id)
+            day = row.get("date") if isinstance(row.get("date"), str) else ""
+            status = row.get("status") if isinstance(row.get("status"), str) else ""
+            lines = [f"Nhóm: {group_name}"]
+            if status:
+                lines.append(f"Trạng thái: {status}")
+            if day:
+                lines.append(f"Ngày: {day}")
+            lines.append("Nguồn: Personal OS · Chỉ đọc")
+            timestamp = _projection_timestamp(day)
+            projected.append(
+                {
+                    "id": _projection_id("personal_os", note_id),
+                    "title": _plain(title),
+                    "slug": f"vault-personal-os-{note_id}",
+                    "tags": ["personal-os", "vault", "chỉ-đọc"],
+                    "created_at": timestamp,
+                    "updated_at": timestamp,
+                    "content": "\n".join(lines),
+                    "read_only": True,
+                }
+            )
+    return projected
+
+
+def read_workspace_research_projections(root: Path | None) -> list[dict[str, object]]:
+    """Project the RD register into safe, read-only Research records."""
+    snapshot = _snapshot(root, _rd_lab)
+    groups = snapshot.get("groups")
+    if snapshot.get("status") != "ready" or not isinstance(groups, dict):
+        return []
+    rows = groups.get("Đề tài nghiên cứu")
+    if not isinstance(rows, list):
+        return []
+    projected: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        note_id = row.get("note_id")
+        title = row.get("title")
+        if (
+            not isinstance(note_id, str)
+            or re.fullmatch(r"[0-9a-f]{64}", note_id) is None
+            or not isinstance(title, str)
+            or not title.strip()
+            or note_id in seen
+        ):
+            continue
+        seen.add(note_id)
+        day = row.get("date") if isinstance(row.get("date"), str) else ""
+        status = row.get("status") if isinstance(row.get("status"), str) else ""
+        identity = title.split(" · ", 1)[0]
+        if re.fullmatch(r"R-\d{3,}", identity) is None:
+            continue
+        timestamp = _projection_timestamp(day)
+        content = [f"Mã nguồn: {identity}"]
+        if status:
+            content.append(f"Giai đoạn: {status}")
+        if day:
+            content.append(f"Cập nhật: {day}")
+        content.append("Nguồn: RD Lab · Chỉ đọc")
+        projected.append(
+            {
+                "id": _projection_id("rd_lab", note_id),
+                "title": _plain(title),
+                "tags": ["rd-lab", "vault", "chỉ-đọc", *([status] if status else [])],
+                "created_at": timestamp,
+                "updated_at": timestamp,
+                "content": "\n".join(content),
+                "sources": [],
+                "read_only": True,
+            }
+        )
+    return projected
+
+
+def _tailnet_calendar_title(source: str, row: dict[str, str]) -> str:
+    explicit = _plain(row.get("tailnet_title", ""), 120)
+    if explicit:
+        return explicit
+    if source == "work_knowledge":
+        try:
+            identity = PurePosixPath(_item_path(row)).stem
+        except (KeyError, ValueError):
+            return ""
+        if re.fullmatch(r"(?:BK|TR|PB|EX)-\d{4}-\d+", identity):
+            return f"{identity} · Hạn theo dõi"
+        return ""
+    if source == "strategist_lab":
+        match = re.fullmatch(r"((?:LU|CAP)-\d+) · Ôn (\+(?:1|5|30))", row.get("title", ""))
+        if match is not None:
+            return f"{match[1]} · Ôn {match[2]}"
+    return ""

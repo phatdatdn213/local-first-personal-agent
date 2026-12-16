@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from src.memory.store import DataStore
 from src.services.research_library import ResearchLibraryService
+from src.services.workspace_vaults import read_workspace_research_projections
 
 
 class ResearchSearchRequest(BaseModel):
@@ -46,6 +47,7 @@ def create_research_router(
     *,
     get_store: Callable[[], DataStore],
     notes_dir: Path,
+    rd_lab_root: Path | None,
     verify_research_access: Callable[..., None],
 ) -> APIRouter:
     router = APIRouter(
@@ -60,7 +62,37 @@ def create_research_router(
     @router.post("/search", response_model=ResearchNotePage)
     def search_research(body: ResearchSearchRequest) -> ResearchNotePage:
         try:
-            return ResearchNotePage(**service().list(**body.model_dump()))
+            query = body.query.strip().casefold()
+            projected = [
+                item
+                for item in read_workspace_research_projections(rd_lab_root)
+                if not query
+                or query
+                in " ".join(
+                    [str(item.get("title", "")), *map(str, item.get("tags", []))]
+                ).casefold()
+            ]
+            projected_summaries = [
+                {key: item[key] for key in ("id", "title", "tags", "created_at", "updated_at")}
+                for item in projected
+            ]
+            if body.offset < len(projected_summaries):
+                projected_page = projected_summaries[body.offset : body.offset + body.limit]
+                remaining = body.limit - len(projected_page)
+                managed = service().list(query=body.query, limit=max(remaining, 1), offset=0)
+                items = projected_page + (managed["items"][:remaining] if remaining else [])
+                has_more = body.offset + len(projected_page) < len(projected_summaries) or bool(
+                    managed["items"] if not remaining else managed["has_more"]
+                )
+            else:
+                managed = service().list(
+                    query=body.query,
+                    limit=body.limit,
+                    offset=body.offset - len(projected_summaries),
+                )
+                items = managed["items"]
+                has_more = managed["has_more"]
+            return ResearchNotePage(items=items, has_more=has_more)
         except ValueError:
             raise HTTPException(
                 status_code=422,
@@ -69,13 +101,35 @@ def create_research_router(
 
     @router.get("/{note_id}", response_model=ResearchNoteDetail)
     def get_research(note_id: int) -> ResearchNoteDetail:
-        value = service().get(note_id)
+        value = next(
+            (
+                item
+                for item in read_workspace_research_projections(rd_lab_root)
+                if item["id"] == note_id
+            ),
+            None,
+        )
+        if value is None and note_id > 0:
+            value = service().get(note_id)
         if value is None:
             raise HTTPException(
                 status_code=404,
                 detail="Không tìm thấy ghi chú nghiên cứu này.",
             )
-        return ResearchNoteDetail(**value)
+        return ResearchNoteDetail(
+            **{
+                key: value[key]
+                for key in (
+                    "id",
+                    "title",
+                    "tags",
+                    "created_at",
+                    "updated_at",
+                    "content",
+                    "sources",
+                )
+            }
+        )
 
     return router
 

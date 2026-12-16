@@ -10,6 +10,7 @@ from src.interfaces.api_models import TodoProposalRequest, TodoProposalResponse
 from src.core.access_profile import todo_action_allowed
 from src.services.todos import TodoService, TodoStatus
 from src.services.remote_todo_write import RemoteTodoWriteError, RemoteTodoWriteService
+from src.services.workspace_vaults import read_workspace_todo_projections
 
 
 def create_todos_router(
@@ -30,11 +31,14 @@ def create_todos_router(
         include_archived: bool = False,
         status: TodoStatus | None = None,
     ) -> list[dict[str, Any]]:
-        return TodoService(current_store()).list(
+        stored = TodoService(current_store()).list(
             include_completed=include_completed,
             include_archived=include_archived,
             status=status,
         )
+        if status not in {TodoStatus.COMPLETED, TodoStatus.ARCHIVED}:
+            stored.extend(read_workspace_todo_projections(_settings.workspace_work_knowledge_root))
+        return stored
 
     @router.post(
         "/todos/proposals",

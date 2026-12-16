@@ -9,6 +9,9 @@ from src.core.access_profile import AccessProfile, build_route_matrix, decide_ac
 from src.interfaces.api import create_app
 from src.services.workspace_vaults import (
     read_workspace_calendar_events,
+    read_workspace_personal_os_note_projections,
+    read_workspace_research_projections,
+    read_workspace_todo_projections,
     read_workspace_vaults,
 )
 
@@ -26,6 +29,11 @@ def test_four_sources_and_refresh(tmp_path):
         personal,
         "20_PROJECTS/AI_CRM/TASK_NOTES/2026-12-02_CHAM_PHIEN_01_12.md",
         "---\nstatus: Đang xem xét\n---\n\nNội dung chi tiết",
+    )
+    write(
+        personal,
+        "20_PROJECTS/AI_CRM/TASK_NOTES/2026-12-01_BAO_CAO_TUAN_BOT.md",
+        "---\nstatus: Đã duyệt\n---\n# Báo cáo tuần bot",
     )
     write(
         personal,
@@ -96,6 +104,10 @@ def test_four_sources_and_refresh(tmp_path):
     latest_review = result["personal_os"]["groups"]["Theo dõi chất lượng bot AI CRM"][0]
     assert latest_review["title"] == "Chấm phiên bot 01/12"
     assert latest_review["status"] == "Đang xem xét"
+    assert len(result["personal_os"]["groups"]["Theo dõi chất lượng bot AI CRM"]) == 1
+    weekly = result["personal_os"]["groups"]["Báo cáo tuần"]
+    assert [item["title"] for item in weekly] == ["Báo cáo tuần bot"]
+    assert weekly[0]["status"] == "Đã duyệt"
     graded, upcoming = result["strategist_lab"]["groups"]["Lịch ôn"]
     assert graded["date"] == "2026-12-04"
     assert "reminder_key" not in graded
@@ -106,6 +118,10 @@ def test_four_sources_and_refresh(tmp_path):
     assert materials[1]["status"] == "DRAFT"
     assert result["rd_lab"]["groups"]["Đề tài nghiên cứu"][0]["status"] == "EXPERIMENT"
     assert result["work_knowledge"]["groups"]["Hạn theo dõi"][0]["date"] == "2026-12-04"
+    assert result["work_knowledge"]["groups"]["Đang làm"] == []
+    waiting = result["work_knowledge"]["groups"]["Đang chờ"]
+    assert [item["title"] for item in waiting] == ["Demo"]
+    assert waiting[0]["status"] == "Đang chờ"
     tailnet_calendar = read_workspace_calendar_events(
         work_knowledge=work,
         strategist_lab=study,
@@ -121,9 +137,88 @@ def test_four_sources_and_refresh(tmp_path):
     write(research, "00_HOME/RESEARCH_REGISTER.md", "# Invalid")
     latest = refresh()
     assert latest["work_knowledge"]["groups"]["Hạn theo dõi"] == []
-    assert latest["work_knowledge"]["groups"]["Việc đang mở"][0]["status"] == "Đang làm"
+    assert latest["work_knowledge"]["groups"]["Đang làm"][0]["status"] == "Đang làm"
+    assert latest["work_knowledge"]["groups"]["Đang chờ"] == []
     assert latest["rd_lab"] == {"status": "invalid_source"}
     assert latest["personal_os"]["status"] == "ready"
+
+
+def test_tailnet_projects_vaults_into_modules_without_exposing_workspace(tmp_path):
+    personal = tmp_path.resolve() / "personal"
+    work = tmp_path.resolve() / "work"
+    research = tmp_path.resolve() / "research"
+    write(
+        personal,
+        "20_PROJECTS/AI_CRM/TASK_NOTES/2026-12-02_CHAM_PHIEN_01_12.md",
+        "---\nstatus: Đã duyệt\n---\n# Báo cáo an toàn\n\nPRIVATE_PERSONAL_BODY",
+    )
+    write(
+        work,
+        "10-Cong-viec/Food/BK-2026-002.md",
+        '---\ntrang_thai: "Đang làm"\nbuoc_tiep_theo: "PRIVATE_WORK_DETAIL"\n---\n# Private title',
+    )
+    write(
+        research,
+        "00_HOME/RESEARCH_REGISTER.md",
+        r"""## Thread
+| ID | Tên | Câu hỏi | Stage | Confidence | Uncertainty | Cost | Cập nhật |
+|---|---|---|---|---|---|---|---|
+| [[20_THREADS/R-001_DEMO/QUESTION\|R-001]] | Demo | PRIVATE_RESEARCH_QUESTION | EXPERIMENT | HIGH | LOW | LOW | 2026-12-01 |
+""",
+    )
+    settings = Settings(
+        _env_file=None,
+        access_profile=AccessProfile.TAILNET_WORK_WRITE,
+        api_key="a" * 32,
+        remote_write_backup_snapshot_id="b" * 32,
+        data_dir=tmp_path / "data",
+        notes_dir=tmp_path / "notes",
+        llm_provider="disabled",
+        scheduler_enabled=False,
+        workspace_personal_os_root=personal,
+        workspace_work_knowledge_root=work,
+        workspace_rd_lab_root=research,
+    )
+    headers = {"X-API-Key": settings.api_key}
+    with TestClient(create_app(settings), headers=headers) as client:
+        todos = client.get("/todos", params={"status": "all"})
+        notes = client.get("/notes")
+        note_detail = client.get(f"/notes/{notes.json()[0]['slug']}")
+        research_page = client.post("/research-notes/search", json={})
+        assert research_page.status_code == 200, research_page.text
+        research_detail = client.get(f"/research-notes/{research_page.json()['items'][0]['id']}")
+        capabilities = client.get("/access-capabilities").json()
+        workspace = client.get("/workspace-vaults")
+
+    assert todos.status_code == 200
+    assert todos.json() == [
+        {
+            "id": todos.json()[0]["id"],
+            "title": "BK-2026-002",
+            "description": "Từ Work Knowledge · Đang làm · Chỉ đọc",
+            "due_at": None,
+            "remind_at": None,
+            "completed": False,
+            "archived_at": None,
+            "status": "active",
+            "source": "vault:work_knowledge",
+            "read_only": True,
+        }
+    ]
+    assert todos.json()[0]["id"] < 0
+    assert "PRIVATE_WORK_DETAIL" not in todos.text
+    assert notes.status_code == 200 and notes.json()[0]["id"] < 0
+    assert note_detail.status_code == 200
+    assert "PRIVATE_PERSONAL_BODY" not in note_detail.text
+    assert research_page.status_code == 200
+    assert research_page.json()["items"][0]["id"] < 0
+    assert research_detail.status_code == 200
+    assert "PRIVATE_RESEARCH_QUESTION" not in research_detail.text
+    assert capabilities["remote_write_capabilities"]["research_read"] is True
+    assert workspace.status_code == 403
+    assert read_workspace_todo_projections(work)[0]["id"] < 0
+    assert read_workspace_personal_os_note_projections(personal)[0]["id"] < 0
+    assert read_workspace_research_projections(research)[0]["id"] < 0
 
 
 def test_workspace_deadlines_project_as_stable_read_only_all_day_events(tmp_path):
@@ -199,15 +294,14 @@ def test_calendar_api_merges_vault_projection_without_persisting_it(tmp_path):
         assert client.app.state.store.list_calendar_events() == []
 
 
-def test_tailnet_calendar_requires_activation_and_per_note_safe_title(tmp_path):
+def test_tailnet_calendar_requires_activation_and_uses_source_id_fallback(tmp_path):
     work = tmp_path.resolve() / "work"
     deadline = date.today() + timedelta(days=2)
     write(
         work,
         "10-Cong-viec/Private/BK-2026-004.md",
         f'---\ntrang_thai: "Đang làm"\nhan: {deadline.isoformat()}\n'
-        'buoc_tiep_theo: "Nội dung không được phát"\ntailnet_calendar: true\n'
-        'tailnet_title: "Mốc công việc"\n---\n# Tiêu đề nội bộ',
+        'buoc_tiep_theo: "Nội dung không được phát"\n---\n# Tiêu đề nội bộ',
     )
 
     def settings(enabled: bool, name: str) -> Settings:
@@ -231,7 +325,7 @@ def test_tailnet_calendar_requires_activation_and_per_note_safe_title(tmp_path):
         response = client.get("/calendar", params={"days_ahead": 14})
         assert response.status_code == 200
         (event,) = response.json()
-        assert event["title"] == "Mốc công việc"
+        assert event["title"] == "BK-2026-004 · Hạn theo dõi"
         assert event["source"] == "vault:work_knowledge"
         assert event["all_day"] is True
         assert "Nội dung không được phát" not in response.text
@@ -410,15 +504,18 @@ def test_vault_reminder_create_and_reschedule_are_approved_once(tmp_path):
                 json=body,
             )
 
+        def stored_todos():
+            return [item for item in client.get("/todos").json() if item["id"] > 0]
+
         assert row()["reminder_state"] == "new"
         first, duplicate = stage(day), stage(day)
-        assert client.get("/todos").json() == []
+        assert stored_todos() == []
         assert decide(first, always_allow=True).status_code == 403
         assert decide(first).status_code == 200
         assert decide(first).status_code == 409
         assert decide(duplicate).status_code == 409
         assert row()["reminder_state"] == "scheduled"
-        (saved,) = client.get("/todos").json()
+        (saved,) = stored_todos()
         assert saved["remind_at"].startswith(f"{day}T09:00")
         assert "obsidian://open?" in saved["description"]
 
@@ -427,8 +524,8 @@ def test_vault_reminder_create_and_reschedule_are_approved_once(tmp_path):
         assert decide(obsolete).status_code == 409
         assert row()["reminder_state"] == "reschedule"
         assert decide(stage(moved), "reject").status_code == 200
-        assert client.get("/todos").json()[0]["remind_at"] == saved["remind_at"]
+        assert stored_todos()[0]["remind_at"] == saved["remind_at"]
         assert decide(stage(moved, "10:00")).status_code == 200
-        (updated,) = client.get("/todos").json()
+        (updated,) = stored_todos()
         assert updated["id"] == saved["id"]
         assert updated["remind_at"].startswith(f"{moved}T10:00")

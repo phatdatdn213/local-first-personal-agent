@@ -192,6 +192,15 @@ không được đổi model, retry hoặc fallback sang Cloud.
 ## Không gian làm việc · Obsidian local
 
 Trên dashboard `LOCAL_FULL` có xác thực, mở **Thêm → Không gian làm việc**.
+Khi dashboard chính `TAILNET_WORK_WRITE` được mở bằng đúng loopback
+`http://127.0.0.1:8000` hoặc `http://localhost:8000` trên Mac, cùng nút này chỉ
+chuyển trình duyệt sang `http://127.0.0.1:8766/dashboard#workspace-vaults`.
+Nút không xuất hiện khi dashboard chính được mở bằng hostname Tailnet; runtime
+`8000` không proxy hoặc cấp quyền đọc `/workspace-vaults`.
+Runtime `8766` xác thực bằng biến `PERSONAL_OS_API_KEY` riêng trong `.env` có
+quyền file `0600`; biến này không được dùng lại cho runtime `8000`.
+Trên dashboard `8766`, panel **Không gian làm việc** ở lại local; các nút panel
+khác chuyển về đúng hash tương ứng trên `http://127.0.0.1:8000/dashboard`.
 **Tổng quan** gom các mục nổi bật và dẫn tới màn hình chi tiết của từng vault.
 Khai báo các biến môi trường sau cho tiến trình Assistant bằng đường dẫn thư
 mục vault tuyệt đối. Mỗi nguồn là tùy chọn và được đọc độc lập.
@@ -222,16 +231,30 @@ Màn lịch dùng cửa sổ `31` ngày; phần tổng quan Hôm nay vẫn chỉ
 nhất trong `14` ngày.
 Nguồn lỗi, ngày lỗi và hàng không có identity nhắc việc hợp lệ bị bỏ theo hướng
 fail-closed. `TAILNET_WORK_WRITE` chỉ nhận projection khi server bật riêng
-`WORKSPACE_TAILNET_CALENDAR_ENABLED=true`; từng ghi chú còn phải có
-`tailnet_calendar: true` và một `tailnet_title` an toàn. Tailnet chỉ nhận ID mờ,
-tiêu đề an toàn, ngày và nhãn nguồn; không nhận nội dung, trạng thái, detail,
-đường dẫn hay URL Obsidian. Work Knowledge đọc hai field opt-in này từ
-frontmatter của ghi chú; Strategist Lab đọc chúng từ frontmatter của
-`RETRIEVAL.md` và áp dụng cho các mốc ôn chưa hoàn tất.
+`WORKSPACE_TAILNET_CALENDAR_ENABLED=true`. Tailnet chỉ nhận ID mờ, tiêu đề an
+toàn, ngày và nhãn nguồn; không nhận nội dung, trạng thái, detail, đường dẫn hay
+URL Obsidian. Nếu ghi chú có `tailnet_title` an toàn thì projection dùng giá trị
+đó. Nếu không, Work Knowledge dựng tiêu đề từ ID hồ sơ `BK`/`TR`/`PB`/`EX`, còn
+Strategist Lab dựng từ ID bài `LU`/`CAP` và mốc ôn. Vì vậy ngày hợp lệ được hiển
+thị đọc-only mà không cần duyệt hoặc opt-in từng ghi chú.
 
 Personal OS hiển thị **Bằng chứng từ RD_LAB** và RD_LAB hiển thị **Đã áp dụng
 trong Personal OS** khi runbook canonical khai báo `promoted_from` khớp hồ sơ
 đã duyệt trong sổ nghiên cứu. Các mục được đọc tại chỗ trong đúng vault nguồn.
+
+Các module Trợ lý còn nhận projection chỉ đọc, không sao chép vào SQLite:
+
+- **Công việc** nhận ID hồ sơ Work Knowledge đang làm/đang chờ, trạng thái và
+  ngày hạn; không nhận tiêu đề hoặc bước tiếp theo của note.
+- **Nghiên cứu** nhận tiêu đề sổ RD Lab, stage và ngày cập nhật; không nhận câu
+  hỏi, nội dung thread, đường dẫn hoặc nguồn ngoài.
+- **Ghi chú** nhận tiêu đề, nhóm, trạng thái và ngày của các báo cáo Personal
+  OS; không nhận thân note.
+
+Các thẻ này dùng ID âm ổn định, có nhãn **Từ Vault · Chỉ đọc**, không xuất hiện
+trong catalog mutation và không có nút sửa/xóa. `TAILNET_WORK_WRITE` được phép
+đọc đúng các projection trên nhưng vẫn không được gọi `/workspace-vaults` hoặc
+đọc note gốc.
 
 Để bật đề xuất nhắc việc trên phiên `LOCAL_FULL` có xác thực, đặt
 `WORKSPACE_REMINDERS_ENABLED=true`. Work Knowledge và các mốc ôn chưa chấm

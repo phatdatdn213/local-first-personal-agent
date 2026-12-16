@@ -99,7 +99,8 @@ function todoActionButton(label, action, todoId, danger = false) {
 
 function todoCard(todo, { allowMutations = true, remoteMutations = false } = {}) {
   const todoId = Number(todo.id);
-  if (!validTodoId(todoId)) return "";
+  if (!Number.isSafeInteger(todoId) || todoId === 0) return "";
+  const mutableId = validTodoId(todoId) && todo.read_only !== true;
   const status = ["active", "completed", "archived"].includes(todo.status)
     ? todo.status
     : todo.completed
@@ -110,12 +111,15 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
   if (todo.due_at) schedule.push(`Hạn: ${formatLocalTime(todo.due_at)}`);
   if (todo.remind_at) schedule.push(`Nhắc: ${formatLocalTime(todo.remind_at)}`);
   const technicalDetails = [];
+  if (todo.read_only === true || String(todo.source || "").startsWith("vault:")) {
+    technicalDetails.push("Từ Vault · Chỉ đọc");
+  }
   if (todo.archived_at) {
     technicalDetails.push(`Đã lưu trữ: ${formatLocalTime(todo.archived_at)}`);
   }
 
   let actions = "";
-  if (!allowMutations) {
+  if (!allowMutations || !mutableId) {
     actions = "";
   } else if (status === "active") {
     actions = `

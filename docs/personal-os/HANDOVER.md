@@ -305,8 +305,10 @@ readback. Evidence: manual-chatgpt-applied-result.json. Only the existing note
 20_PROJECTS/AI_AGENT/TASK_NOTES/PERSONAL_OS_CONNECTION.md, section Kết quả công việc.
 2026-09-15 read-only audit confirms current note hash equals terminal evidence
 and that request's receipt is still applied. This is not a fresh live execution.
-Dedicated runtime: Assistant8766, n8n5686, tunnel8782; Keychain authentication,
-not the main 8000/.env service. Pending UI is per authenticated browser tab.
+Dedicated runtime: Assistant8766, n8n5686, tunnel8782; API authentication uses
+the dedicated `PERSONAL_OS_API_KEY` in private `.env`, never the main port-8000
+`API_KEY`; remaining runtime secrets stay in Keychain. Pending UI is per
+authenticated browser tab.
 
 FACT: Assistant baseline 1df4853, 15 modified tracked files and 30 untracked
 files (25 documentation/artifacts + 5 implementation/test files); Orchestrator

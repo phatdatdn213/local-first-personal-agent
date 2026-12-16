@@ -126,6 +126,23 @@ test("bounded remote-write rendering hides unrelated Todo mutations", () => {
   assert.doesNotMatch(todoList.innerHTML, /data-set-todo-reminder=/u);
 });
 
+test("renders negative vault projections without mutation controls", () => {
+  view.renderTodos([
+    {
+      id: -42,
+      title: "BK-2026-004",
+      description: "Từ Work Knowledge · Đang làm · Chỉ đọc",
+      source: "vault:work_knowledge",
+      read_only: true,
+      status: "active",
+    },
+  ]);
+
+  assert.match(todoList.innerHTML, /BK-2026-004/u);
+  assert.match(todoList.innerHTML, /Từ Vault · Chỉ đọc/u);
+  assert.doesNotMatch(todoList.innerHTML, /data-todo-action|data-set-todo-reminder/u);
+});
+
 test("Phase 23 remote Todo renders exact lifecycle controls without permanent delete", () => {
   view.renderTodos(
     [

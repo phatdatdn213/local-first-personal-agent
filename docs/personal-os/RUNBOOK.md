@@ -2,7 +2,8 @@
 
 Current acceptance: [HANDOVER.md](HANDOVER.md). Commands run from the Assistant
 repository. This runbook does not authorize activation or writes. Existing T11
-runtime uses port 8766 and Keychain, not port 8000 or `.env`.
+runtime uses port 8766 and the dedicated `PERSONAL_OS_API_KEY` in the private,
+mode-`0600` repository `.env`; it never reuses the port-8000 `API_KEY`.
 
 ## Daily T11
 
@@ -10,10 +11,9 @@ runtime uses port 8766 and Keychain, not port 8000 or `.env`.
    `online` requires fresh health checks AND the expected supervisor process;
    `recorded_state=RUNNING` alone is insufficient. Inspection denied by the OS is
    not evidence of offline status. No automatic start, restart or retry.
-2. Open `http://127.0.0.1:8766/dashboard#profile`. Enter the existing Keychain API
-   credential locally; it is scoped to that browser tab. Do not paste secrets in
-   ChatGPT or use the main runtime `.env` key. For manual access, Keychain item
-   service is `ai-agent-personal-os-runtime-v1`, account `api`.
+2. Open `http://127.0.0.1:8766/dashboard#profile`. Enter `PERSONAL_OS_API_KEY`
+   from the repository `.env`; it is scoped to that browser tab. Do not paste
+   secrets in ChatGPT and do not use the main `API_KEY` for port 8000.
 3. The accepted ChatGPT T11 path accepts only user-authored authorized result data
    and source metadata. It does not export existing note/T08 content. Existing
    prepared payloads are single-use historical artifacts, not reusable examples.

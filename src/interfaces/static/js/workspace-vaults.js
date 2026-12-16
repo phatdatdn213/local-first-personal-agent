@@ -5,8 +5,8 @@ const messages = Object.freeze({
 });
 
 const overviewSources = [
-  ["personal_os", "Personal OS", "Kết quả gần đây", ["Theo dõi chất lượng bot AI CRM", "Báo cáo kiểm thử"]],
-  ["work_knowledge", "Work Knowledge v2", "Hạn theo dõi", ["Hạn theo dõi", "Việc đang mở"]],
+  ["personal_os", "Personal OS", "Kết quả gần đây", ["Theo dõi chất lượng bot AI CRM", "Báo cáo tuần", "Báo cáo kiểm thử"]],
+  ["work_knowledge", "Work Knowledge v2", "Hạn theo dõi", ["Hạn theo dõi", "Đang làm", "Đang chờ"]],
   ["strategist_lab", "STRATEGIST_LAB", "Bài đang học", ["Đang học"]],
   ["rd_lab", "RD_LAB", "Đề tài cập nhật gần nhất", ["Đề tài nghiên cứu"]],
 ];
@@ -40,6 +40,8 @@ export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, s
   const status = document.getElementById("workspaceVaultStatus");
   const content = document.getElementById("workspaceVaultContent");
   let available = false;
+  let handoffUrl = "";
+  let mainHandoffUrl = "";
   let revision = 0;
   let pending = false;
   let snapshot = null;
@@ -147,12 +149,13 @@ export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, s
   function renderOverview() {
     const cards = overviewSources.map(([key, title, label, groups]) => {
       const source = snapshot[key];
-      const rows = groups.map(group => source?.groups?.[group]).find(group => group?.length) || [];
+      const selectedGroup = groups.find(group => source?.groups?.[group]?.length) || "";
+      const rows = source?.groups?.[selectedGroup] || [];
       const row = key === "rd_lab"
         ? rows.reduce((latest, item) => item.date > latest.date ? item : latest, rows[0] || {})
         : rows[0];
       return {
-        key, title, label, row, status: source?.status,
+        key, title, label, row, selectedGroup, status: source?.status,
         progress: key === "strategist_lab" ? source?.groups?.["Lộ trình học"]?.[0]?.status : "",
         usingDeadline: key === "work_knowledge" && Boolean(source?.groups?.["Hạn theo dõi"]?.length),
       };
@@ -172,7 +175,9 @@ export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, s
       }
       if (card.progress) append(section, "p", card.progress, "meta");
       if (card.row?.title) {
-        const caption = card.key === "work_knowledge" && !card.usingDeadline ? "Việc đang mở" : card.label;
+        const caption = card.key === "work_knowledge" && !card.usingDeadline
+          ? card.selectedGroup
+          : card.label;
         append(section, "p", caption, "meta");
         append(section, "p", card.row.title);
         const meta = [card.row.status, card.row.date].filter(Boolean).join(" · ");
@@ -210,9 +215,20 @@ export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, s
     const fragment = document.createDocumentFragment();
     for (const [title, rows] of Object.entries(source.groups)) {
       const section = append(fragment, "section", "", "card");
-      append(section, "h3", title);
-      if (!rows.length) append(section, "p", "Chưa có mục nào trong nguồn.", "meta");
-      const list = append(section, "ul", "");
+      const heading = append(section, "div", "", "workspace-group-heading");
+      append(heading, "h3", title);
+      const groupBody = append(section, "div", "", "workspace-group-body");
+      groupBody.hidden = true;
+      const toggle = append(heading, "button", "Mở rộng", "button button-secondary");
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.addEventListener("click", () => {
+        groupBody.hidden = !groupBody.hidden;
+        toggle.textContent = groupBody.hidden ? "Mở rộng" : "Thu nhỏ";
+        toggle.setAttribute("aria-expanded", String(!groupBody.hidden));
+      });
+      if (!rows.length) append(groupBody, "p", "Chưa có mục nào trong nguồn.", "meta");
+      const list = append(groupBody, "ul", "");
       const stageLists = new Map();
       for (const row of rows) {
         let target = list;
@@ -266,18 +282,57 @@ export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, s
 
   picker.addEventListener("change", render);
   trigger.addEventListener("click", () => void refresh({ manual: true }));
+  nav.addEventListener("click", (event) => {
+    if (!handoffUrl) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.location.assign(handoffUrl);
+  }, true);
+  for (const button of document.querySelectorAll?.("button[data-panel]") || []) {
+    button.addEventListener("click", (event) => {
+      const panel = button.dataset.panel;
+      if (!mainHandoffUrl || panel === "workspace-vaults") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.location.assign(`${mainHandoffUrl}#${panel}`);
+    }, true);
+  }
   document.addEventListener("visibilitychange", () => void refresh());
   window.setInterval(() => void refresh(), 60_000);
   return {
     refresh,
-    setAvailable(value) {
-      if (value === available) return;
-      available = value;
-      nav.hidden = !value;
+    setAccess({ direct = false, localHandoffUrl = "", mainDashboardHandoffUrl = "" } = {}) {
+      const nextHandoff = direct ? "" : localHandoffUrl;
+      if (
+        direct === available &&
+        nextHandoff === handoffUrl &&
+        mainDashboardHandoffUrl === mainHandoffUrl
+      ) return;
+      available = direct;
+      handoffUrl = nextHandoff;
+      mainHandoffUrl = mainDashboardHandoffUrl;
+      nav.hidden = !available && !handoffUrl;
       revision += 1;
       snapshot = null;
       render();
-      if (value) void refresh();
+      if (available) void refresh();
+    },
+    setAvailable(value) {
+      this.setAccess({ direct: value });
     },
   };
+}
+
+export function localWorkspaceHandoffUrl({ profile, locationRef = globalThis.location } = {}) {
+  if (profile !== "tailnet_work_write") return "";
+  if (!locationRef || locationRef.protocol !== "http:" || locationRef.port !== "8000") return "";
+  if (!new Set(["127.0.0.1", "localhost"]).has(locationRef.hostname)) return "";
+  return "http://127.0.0.1:8766/dashboard#workspace-vaults";
+}
+
+export function mainDashboardHandoffUrl({ profile, locationRef = globalThis.location } = {}) {
+  if (profile !== "local_full") return "";
+  if (!locationRef || locationRef.protocol !== "http:" || locationRef.port !== "8766") return "";
+  if (!new Set(["127.0.0.1", "localhost"]).has(locationRef.hostname)) return "";
+  return "http://127.0.0.1:8000/dashboard";
 }

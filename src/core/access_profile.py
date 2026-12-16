@@ -141,6 +141,7 @@ class RouteContract:
     tailnet_work_notes_read: bool = False
     tailnet_work_local_ai_status_read: bool = False
     tailnet_work_secretary: bool = False
+    tailnet_work_research_read: bool = False
 
     def __post_init__(self) -> None:
         if self.method not in {"GET", "HEAD", "POST", "DELETE"}:
@@ -202,6 +203,7 @@ def _route(
     tailnet_work_notes_read: bool = False,
     tailnet_work_local_ai_status_read: bool = False,
     tailnet_work_secretary: bool = False,
+    tailnet_work_research_read: bool = False,
 ) -> RouteContract:
     return RouteContract(
         method,
@@ -222,6 +224,7 @@ def _route(
         tailnet_work_notes_read,
         tailnet_work_local_ai_status_read,
         tailnet_work_secretary,
+        tailnet_work_research_read,
     )
 
 
@@ -367,8 +370,18 @@ APPLICATION_ROUTE_MATRIX: tuple[RouteContract, ...] = (
         "/orchestrator/cloud/handoffs/{execution_id}/mentor-project-execution/actions",
         RouteCategory.PROPOSAL,
     ),
-    _route("POST", "/research-notes/search", RouteCategory.DOMAIN_READ),
-    _route("GET", "/research-notes/{note_id}", RouteCategory.DOMAIN_READ),
+    _route(
+        "POST",
+        "/research-notes/search",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_research_read=True,
+    ),
+    _route(
+        "GET",
+        "/research-notes/{note_id}",
+        RouteCategory.DOMAIN_READ,
+        tailnet_work_research_read=True,
+    ),
     _route("POST", "/knowledge-search", RouteCategory.ADVISORY_MODEL),
     _route(
         "GET",
@@ -639,6 +652,7 @@ def _route_allowed(profile: AccessProfile, route: RouteContract) -> bool:
                 or route.tailnet_work_notes_read
                 or route.tailnet_work_local_ai_status_read
                 or route.tailnet_work_secretary
+                or route.tailnet_work_research_read
             )
         )
     )
@@ -717,6 +731,8 @@ def capability_projection(
         and any(route.tailnet_work_scheduled_read for route in allowed),
         "local_ai_status_read": profile is AccessProfile.TAILNET_WORK_WRITE
         and any(route.tailnet_work_local_ai_status_read for route in allowed),
+        "research_read": profile is AccessProfile.TAILNET_WORK_WRITE
+        and any(route.tailnet_work_research_read for route in allowed),
         "secretary_read": profile is AccessProfile.TAILNET_WORK_WRITE
         and any(
             route.tailnet_work_secretary and route.category is RouteCategory.DOMAIN_READ

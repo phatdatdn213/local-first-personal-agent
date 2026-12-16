@@ -1,4 +1,4 @@
-"""Explicitly provisioned Personal OS runtime; no dotenv or automatic restarts."""
+"""Explicitly provisioned Personal OS runtime; no automatic restarts."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def keychain_read(account: str) -> str:
 
 def keychain_create(account: str, value: str) -> None:
     # Values are generated hex; stdin avoids credentials in the process command line.
-    assert account in {"backup", "api", "n8n-inbound", "n8n-encryption"}
+    assert account in {"backup", "n8n-inbound", "n8n-encryption"}
     assert len(value) == 64 and all(c in "0123456789abcdef" for c in value)
     command = f"add-generic-password -s {KEYCHAIN} -a {account} -w {value}\n"
     subprocess.run(
@@ -72,6 +72,25 @@ def keychain_create(account: str, value: str) -> None:
     )
     if keychain_read(account) != value:
         raise ValueError("keychain_readback_failed")
+
+
+def personal_os_api_key(env_path: Path | None = None) -> str:
+    """Read the dedicated 8766 key from the private repository dotenv file."""
+
+    path = env_path or (REPO / ".env")
+    metadata = path.lstat()
+    if not stat.S_ISREG(metadata.st_mode) or stat.S_IMODE(metadata.st_mode) & 0o077:
+        raise ValueError("personal_os_env_invalid")
+    prefix = "PERSONAL_OS_API_KEY="
+    values = [
+        line[len(prefix) :] for line in path.read_text().splitlines() if line.startswith(prefix)
+    ]
+    if len(values) != 1:
+        raise ValueError("personal_os_api_key_invalid")
+    value = values[0]
+    if len(value) != 64 or any(character not in "0123456789abcdef" for character in value):
+        raise ValueError("personal_os_api_key_invalid")
+    return value
 
 
 def service(config: dict[str, Any]) -> PersonalOSService:
@@ -84,7 +103,48 @@ def service(config: dict[str, Any]) -> PersonalOSService:
     )
 
 
-def runtime_settings(root: Path, api_key: str) -> Settings:
+def _workspace_roots(config: dict[str, Any] | None) -> dict[str, Path | None]:
+    configured_roots = (config or {}).get("workspace_roots", {})
+    if not isinstance(configured_roots, dict) or any(
+        key not in {"personal_os", "work_knowledge", "strategist_lab", "rd_lab"}
+        for key in configured_roots
+    ):
+        raise ValueError("workspace_roots_invalid")
+
+    workspace_roots: dict[str, Path | None] = {}
+    for key in ("personal_os", "work_knowledge", "strategist_lab", "rd_lab"):
+        value = configured_roots.get(key)
+        if value is None:
+            workspace_roots[key] = None
+            continue
+        if not isinstance(value, str) or not value:
+            raise ValueError("workspace_root_invalid")
+        path = Path(value)
+        if not path.is_absolute() or not path.is_dir() or path.is_symlink():
+            raise ValueError("workspace_root_invalid")
+        workspace_roots[key] = path
+    return workspace_roots
+
+
+def _backup_config_matches_runtime(backed_up: object, current: dict[str, Any]) -> bool:
+    if backed_up == current:
+        return True
+    if not isinstance(backed_up, dict):
+        return False
+    if set(current) != set(backed_up) | {"workspace_roots"}:
+        return False
+    if any(current.get(key) != value for key, value in backed_up.items()):
+        return False
+    try:
+        _workspace_roots(current)
+    except ValueError:
+        return False
+    return True
+
+
+def runtime_settings(root: Path, api_key: str, config: dict[str, Any] | None = None) -> Settings:
+    workspace_roots = _workspace_roots(config)
+
     return Settings(  # type: ignore[call-arg]  # Pydantic runtime-only dotenv override.
         _env_file=None,
         api_host="127.0.0.1",
@@ -101,6 +161,12 @@ def runtime_settings(root: Path, api_key: str) -> Settings:
         notes_dir=root / "managed-notes",
         approval_grants_path=root / "approval-grants.json",
         scheduler_receipts_path=root / "scheduler.json",
+        workspace_personal_os_root=workspace_roots["personal_os"],
+        workspace_work_knowledge_root=workspace_roots["work_knowledge"],
+        workspace_strategist_lab_root=workspace_roots["strategist_lab"],
+        workspace_rd_lab_root=workspace_roots["rd_lab"],
+        workspace_reminders_enabled=False,
+        workspace_tailnet_calendar_enabled=False,
     )
 
 
@@ -162,7 +228,7 @@ def provision() -> None:
         "rule": plan["confirmed_allowed_notes"][0],
     }
     private_write(ROOT / "config.json", canonical_json(config))
-    for account in ("backup", "api", "n8n-inbound", "n8n-encryption"):
+    for account in ("backup", "n8n-inbound", "n8n-encryption"):
         keychain_create(account, secrets.token_hex(32))
     receipts = PersonalOSReceiptRepository(ROOT / "receipts.sqlite")
     receipts.initialize()
@@ -210,7 +276,7 @@ def provision() -> None:
             "id": "personal-os-assistant",
             "name": "Personal OS Assistant",
             "type": "httpHeaderAuth",
-            "data": {"name": "X-API-Key", "value": keychain_read("api")},
+            "data": {"name": "X-API-Key", "value": personal_os_api_key()},
         },
     ]
     private_write(ROOT / "credentials-import.json", canonical_json(credentials))
@@ -235,7 +301,7 @@ def component(name: str) -> None:
         import uvicorn
 
         app = create_app(
-            runtime_settings(ROOT, keychain_read("api")),
+            runtime_settings(ROOT, personal_os_api_key(), config),
             personal_os_service=service(config),
             orchestrator_cloud_bridge=UnavailableOrchestratorCloudBridge(),
         )
@@ -305,7 +371,9 @@ def supervise() -> bool:
         archive = (ROOT / "backups/preactivation.posbackup").read_bytes()
         assert backup["verified"] and sha256(archive) == backup["archive_sha256"]
         restored = json.loads(decrypt(archive, keychain_read("backup")))
-        assert restored["config"] == private_json(ROOT / "config.json")
+        assert _backup_config_matches_runtime(
+            restored["config"], private_json(ROOT / "config.json")
+        )
         env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(REPO), "PYTHONDONTWRITEBYTECODE": "1"}
         for name in ("assistant", "n8n"):
             phase = "start_" + name

@@ -149,3 +149,14 @@ test("renders note body and returned sources without executable HTML or links", 
   assert.equal(descendants(sources, "li")[0].textContent, "javascript:alert(1)");
   assert.equal(documentRef.getElementById("researchDetailCard").hidden, false);
 });
+
+test("renders signed vault research IDs without delete controls", () => {
+  const documentRef = installDocument();
+  view.renderResearchList([
+    { id: -71, title: "R-001 · Demo", tags: ["rd-lab"], read_only: true },
+  ]);
+
+  const buttons = descendants(documentRef.getElementById("researchList"), "button");
+  assert.equal(buttons.length, 1);
+  assert.equal(buttons[0].dataset.researchNoteId, "-71");
+});

@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from src.interfaces.resources_api import create_resources_router
 from src.services.workspace_vaults import (
     read_linked_workspace_note,
+    read_workspace_personal_os_note_projections,
     read_workspace_note,
     read_workspace_vaults,
 )
@@ -1340,6 +1341,25 @@ def create_app(
         limit: int = Query(default=25, ge=1, le=MAX_REMOTE_NOTES_PER_PAGE),
         offset: int = Query(default=0, ge=0, le=MAX_REMOTE_NOTES_OFFSET),
     ) -> list[NoteSummaryResponse]:
+        projected = read_workspace_personal_os_note_projections(
+            _settings.workspace_personal_os_root
+        )
+        if offset < len(projected):
+            selected = projected[offset : offset + limit]
+            remaining = limit - len(selected)
+            stored = (
+                NotesService(current_store(), _settings.notes_dir).list_page(
+                    limit=remaining, offset=0
+                )
+                if remaining
+                else []
+            )
+            notes = [*selected, *stored]
+        else:
+            notes = NotesService(current_store(), _settings.notes_dir).list_page(
+                limit=limit,
+                offset=offset - len(projected),
+            )
         return [
             NoteSummaryResponse(
                 id=note["id"],
@@ -1349,10 +1369,7 @@ def create_app(
                 created_at=note["created_at"],
                 updated_at=note["updated_at"],
             )
-            for note in NotesService(current_store(), _settings.notes_dir).list_page(
-                limit=limit,
-                offset=offset,
-            )
+            for note in notes
         ]
 
     @app.get("/notes/vault-health", dependencies=[Depends(verify_api_key)])
@@ -1414,7 +1431,18 @@ def create_app(
     def get_note(slug: str) -> NoteDetailResponse:
         if not 1 <= len(slug) <= MAX_NOTE_SLUG_CHARS:
             raise HTTPException(status_code=404, detail="Note không tồn tại.")
-        note = NotesService(current_store(), _settings.notes_dir).get(slug)
+        note = next(
+            (
+                item
+                for item in read_workspace_personal_os_note_projections(
+                    _settings.workspace_personal_os_root
+                )
+                if item["slug"] == slug
+            ),
+            None,
+        )
+        if note is None:
+            note = NotesService(current_store(), _settings.notes_dir).get(slug)
         if note is None:
             raise HTTPException(status_code=404, detail="Note không tồn tại.")
         return NoteDetailResponse(
@@ -1526,6 +1554,7 @@ def create_app(
         create_research_router(
             get_store=current_store,
             notes_dir=_settings.notes_dir,
+            rd_lab_root=_settings.workspace_rd_lab_root,
             verify_research_access=verify_research_access,
         )
     )

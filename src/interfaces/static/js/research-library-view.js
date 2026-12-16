@@ -12,9 +12,9 @@ function textNode(tagName, text, className = "") {
   return createSafeTextNode(element("researchList"), tagName, text, className);
 }
 
-function positiveId(value) {
+function displayId(value) {
   const normalized = Number(value);
-  return Number.isSafeInteger(normalized) && normalized > 0 ? normalized : null;
+  return Number.isSafeInteger(normalized) && normalized !== 0 ? normalized : null;
 }
 
 export function setResearchStatus(message, kind = "info") {
@@ -34,7 +34,7 @@ export function renderResearchList(items, selectedId = null) {
   container.replaceChildren();
   const collection = Array.isArray(items) ? items : [];
   for (const note of collection) {
-    const noteId = positiveId(note?.id);
+    const noteId = displayId(note?.id);
     if (noteId === null) continue;
     const card = documentRef().createElement("article");
     card.className = "card research-note-card";
@@ -61,17 +61,19 @@ export function renderResearchList(items, selectedId = null) {
       card.appendChild(textNode("p", metadata.join(" · "), "meta"));
     }
 
-    const actions = documentRef().createElement("div");
-    actions.className = "resource-actions";
-    const deleteButton = textNode(
-      "button",
-      "Yêu cầu xóa",
-      "button button-secondary button-danger",
-    );
-    deleteButton.type = "button";
-    deleteButton.dataset.researchDeleteId = String(noteId);
-    actions.appendChild(deleteButton);
-    card.appendChild(actions);
+    if (note?.read_only !== true && noteId > 0) {
+      const actions = documentRef().createElement("div");
+      actions.className = "resource-actions";
+      const deleteButton = textNode(
+        "button",
+        "Yêu cầu xóa",
+        "button button-secondary button-danger",
+      );
+      deleteButton.type = "button";
+      deleteButton.dataset.researchDeleteId = String(noteId);
+      actions.appendChild(deleteButton);
+      card.appendChild(actions);
+    }
     container.appendChild(card);
   }
   if (!container.children.length) {

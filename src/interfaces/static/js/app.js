@@ -1,5 +1,10 @@
 import { createPersonalOsWorkspace } from "./personal-os.js";
-import { createVaultWorkspace, renderVaultReminders } from "./workspace-vaults.js";
+import {
+  createVaultWorkspace,
+  localWorkspaceHandoffUrl,
+  mainDashboardHandoffUrl,
+  renderVaultReminders,
+} from "./workspace-vaults.js";
 import { api, isApiKeyFailure, loadAccessCapabilities } from "./api.js?v=20260916-todo-preview-1";
 import { createApprovalRuntime } from "./approval-runtime.js";
 import { currentAccessCapabilities, dashboardRequestAllowed } from "./access-capabilities.js?v=20260916-todo-preview-1";
@@ -133,8 +138,18 @@ async function fetchDashboardSnapshot() {
   await api("/health");
   const capabilities = await loadAccessCapabilities();
   personalOsWorkspace?.refresh(capabilities);
-  vaultWorkspace?.setAvailable(Boolean(state.apiKey) && capabilities.profile === "local_full" &&
-    dashboardRequestAllowed("/workspace-vaults"));
+  vaultWorkspace?.setAccess({
+    direct: Boolean(state.apiKey) && capabilities.profile === "local_full" &&
+      dashboardRequestAllowed("/workspace-vaults"),
+    localHandoffUrl: localWorkspaceHandoffUrl({
+      profile: capabilities.profile,
+      locationRef: window.location,
+    }),
+    mainDashboardHandoffUrl: mainDashboardHandoffUrl({
+      profile: capabilities.profile,
+      locationRef: window.location,
+    }),
+  });
   const todos = await fetchTodos();
   return { capabilities, todos };
 }

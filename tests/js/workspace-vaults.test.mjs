@@ -3,7 +3,12 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const source = await readFile(new URL("../../src/interfaces/static/js/workspace-vaults.js", import.meta.url));
-const { createVaultWorkspace, renderVaultReminders } = await import(`data:text/javascript;base64,${source.toString("base64")}`);
+const {
+  createVaultWorkspace,
+  localWorkspaceHandoffUrl,
+  mainDashboardHandoffUrl,
+  renderVaultReminders,
+} = await import(`data:text/javascript;base64,${source.toString("base64")}`);
 
 class Node extends EventTarget {
   children = [];
@@ -59,9 +64,12 @@ test("loads only when open, refreshes a changed source and clears on disconnect"
       return {
         personal_os: { status: "ready", read_at: "2026-12-02T00:00:00Z", groups: {
           "Theo dõi chất lượng bot AI CRM": [{ title: "Chấm chất lượng", status: "Đang làm", date: "2026-12-02", url: "" }],
+          "Báo cáo tuần": [{ title: "Tuần 49", status: "Đã duyệt", date: "2026-12-01", url: "" }],
         } },
         work_knowledge: { status: "ready", read_at: "2026-12-02T00:00:00Z", groups: {
-          "Việc đang mở": [{ title, status: "Đang làm", date: "", detail: "", url: "obsidian://open?file=demo", note_id: "demo", note_source: "rd_lab" }],
+          "Đang làm": [{ title, status: "Đang làm", date: "", detail: "", url: "obsidian://open?file=demo", note_id: "demo", note_source: "rd_lab" }],
+          "Đang chờ": [{ title: "Brand demo", status: "Đang chờ", date: "", detail: "",
+            url: "obsidian://open?file=brand-demo", note_id: "brand-demo" }],
           "Hạn theo dõi": [{ title, status: "Đang làm", date: "2026-12-04", detail: "",
             url: "obsidian://open?file=demo", reminder_key: "sample-key", reminder_state: "new",
             reminder_timezone: "Asia/Ho_Chi_Minh" }],
@@ -83,20 +91,35 @@ test("loads only when open, refreshes a changed source and clears on disconnect"
   await workspace.refresh();
   assert.match(JSON.stringify(content.children), /Việc cũ/);
   assert.equal(detailCalls, 0);
-  const row = content.children[0].children[0].children[1].children[0];
+  const workSections = content.children[0].children;
+  assert.equal(workSections.length, 3);
+  for (const section of workSections) {
+    assert.equal(section.children[0].children[1].textContent, "Mở rộng");
+    assert.equal(section.children[1].hidden, true);
+  }
+  workSections[0].children[0].children[1].dispatchEvent(new Event("click"));
+  const row = workSections[0].children[1].children[0].children[0];
   const expanded = row.children.at(-1);
   expanded.open = true;
   expanded.dispatchEvent(new Event("toggle"));
   await Promise.resolve();
   assert.equal(detailCalls, 1);
   assert.equal(expanded.children.at(-1).textContent, "# Đầy đủ\n<script>dummy</script>");
-  const deadline = content.children[0].children[1].children[1].children[0];
+  workSections[2].children[0].children[1].dispatchEvent(new Event("click"));
+  const deadline = workSections[2].children[1].children[0].children[0];
   const form = deadline.children.at(-1).children[1];
   form.children[0].children[0].value = "09:00";
   form.dispatchEvent(new Event("submit", { cancelable: true }));
   await Promise.resolve();
   assert.deepEqual(proposals, [{ source: "work_knowledge", key: "sample-key", day: "2026-12-04", time: "09:00" }]);
   assert.match(form.children.at(-1).textContent, /chờ bạn duyệt/);
+  const waitingToggle = workSections[1].children[0].children[1];
+  waitingToggle.dispatchEvent(new Event("click"));
+  assert.equal(waitingToggle.textContent, "Thu nhỏ");
+  assert.equal(workSections[1].children[1].hidden, false);
+  waitingToggle.dispatchEvent(new Event("click"));
+  assert.equal(waitingToggle.textContent, "Mở rộng");
+  assert.equal(workSections[1].children[1].hidden, true);
   title = "Việc mới";
   tick();
   await Promise.resolve();
@@ -104,12 +127,17 @@ test("loads only when open, refreshes a changed source and clears on disconnect"
   assert.match(JSON.stringify(content.children), /Việc mới/);
   picker.value = "strategist_lab";
   picker.dispatchEvent(new Event("change"));
-  const roadmap = content.children[0].children[0].children[1];
+  const strategistSections = content.children[0].children;
+  assert.equal(strategistSections[0].children[1].hidden, true);
+  assert.equal(strategistSections[1].children[1].hidden, true);
+  strategistSections[0].children[0].children[1].dispatchEvent(new Event("click"));
+  const roadmap = strategistSections[0].children[1].children[0];
   assert.equal(roadmap.children[0].children[0].textContent, "Mục tiêu chung");
   const stage = roadmap.children[1].children[0];
   assert.equal(stage.children[0].textContent, "Giai đoạn 1");
   assert.equal(stage.children[1].children[0].children[0].textContent, "LU-002");
-  const review = content.children[0].children[1].children[1].children[0].children.at(-1);
+  strategistSections[1].children[0].children[1].dispatchEvent(new Event("click"));
+  const review = strategistSections[1].children[1].children[0].children[0].children.at(-1);
   assert.equal(review.children[0].textContent, "Tự ôn tại đây");
   review.open = true;
   review.dispatchEvent(new Event("toggle"));
@@ -119,6 +147,14 @@ test("loads only when open, refreshes a changed source and clears on disconnect"
   assert.equal(questions[0].children[0].textContent, "1. Câu thứ nhất?");
   assert.equal(questions[0].children[1].open, undefined);
   assert.equal(questions[0].children[1].children[1].textContent, "Đáp án mẫu.");
+  picker.value = "personal_os";
+  picker.dispatchEvent(new Event("change"));
+  const personalSections = content.children[0].children;
+  assert.equal(personalSections.length, 2);
+  assert.equal(personalSections[0].children[0].children[0].textContent, "Theo dõi chất lượng bot AI CRM");
+  assert.equal(personalSections[1].children[0].children[0].textContent, "Báo cáo tuần");
+  assert.equal(personalSections[0].children[1].hidden, true);
+  assert.equal(personalSections[1].children[1].hidden, true);
   picker.value = "rd_lab";
   picker.dispatchEvent(new Event("change"));
   assert.match(document.getElementById("workspaceVaultStatus").textContent, /định dạng/);
@@ -141,4 +177,110 @@ test("loads only when open, refreshes a changed source and clears on disconnect"
   assert.equal(document.getElementById("workspaceCalendarReminders").hidden, false);
   assert.equal(document.getElementById("workspaceCalendarReminderList").children[0].children[0].href,
     "obsidian://open?file=demo");
+});
+
+test("offers the 8766 handoff only from the loopback 8000 dashboard", () => {
+  assert.equal(localWorkspaceHandoffUrl({
+    profile: "tailnet_work_write",
+    locationRef: { protocol: "http:", hostname: "127.0.0.1", port: "8000" },
+  }), "http://127.0.0.1:8766/dashboard#workspace-vaults");
+  assert.equal(localWorkspaceHandoffUrl({
+    profile: "tailnet_work_write",
+    locationRef: { protocol: "http:", hostname: "localhost", port: "8000" },
+  }), "http://127.0.0.1:8766/dashboard#workspace-vaults");
+  for (const locationRef of [
+    { protocol: "https:", hostname: "assistant.example.ts.net", port: "" },
+    { protocol: "http:", hostname: "127.0.0.1", port: "8766" },
+    { protocol: "https:", hostname: "127.0.0.1", port: "8000" },
+  ]) {
+    assert.equal(localWorkspaceHandoffUrl({ profile: "tailnet_work_write", locationRef }), "");
+  }
+  assert.equal(localWorkspaceHandoffUrl({
+    profile: "local_full",
+    locationRef: { protocol: "http:", hostname: "127.0.0.1", port: "8000" },
+  }), "");
+});
+
+test("local handoff redirects without reading the workspace from port 8000", () => {
+  const nodes = new Map();
+  globalThis.document = Object.assign(new EventTarget(), {
+    getElementById(id) {
+      if (!nodes.has(id)) nodes.set(id, new Node());
+      return nodes.get(id);
+    },
+    createDocumentFragment: () => new Node(),
+    createElement: () => new Node(),
+  });
+  let redirected = "";
+  globalThis.window = {
+    location: { assign(value) { redirected = value; } },
+    setInterval() {},
+  };
+  let calls = 0;
+  const workspace = createVaultWorkspace({
+    active: () => false,
+    blocked: () => false,
+    onFailure: assert.fail,
+    async apiRequest() { calls += 1; },
+  });
+  workspace.setAccess({
+    localHandoffUrl: "http://127.0.0.1:8766/dashboard#workspace-vaults",
+  });
+  const nav = document.getElementById("workspace-vaults-nav");
+  assert.equal(nav.hidden, false);
+  nav.dispatchEvent(new Event("click", { cancelable: true }));
+  assert.equal(redirected, "http://127.0.0.1:8766/dashboard#workspace-vaults");
+  assert.equal(calls, 0);
+});
+
+test("offers the main dashboard handoff only from the loopback 8766 runtime", () => {
+  assert.equal(mainDashboardHandoffUrl({
+    profile: "local_full",
+    locationRef: { protocol: "http:", hostname: "127.0.0.1", port: "8766" },
+  }), "http://127.0.0.1:8000/dashboard");
+  for (const locationRef of [
+    { protocol: "https:", hostname: "assistant.example.ts.net", port: "" },
+    { protocol: "http:", hostname: "127.0.0.1", port: "8000" },
+  ]) {
+    assert.equal(mainDashboardHandoffUrl({ profile: "local_full", locationRef }), "");
+  }
+  assert.equal(mainDashboardHandoffUrl({
+    profile: "tailnet_work_write",
+    locationRef: { protocol: "http:", hostname: "127.0.0.1", port: "8766" },
+  }), "");
+});
+
+test("8766 keeps workspace local and sends every other navigation panel to 8000", () => {
+  const nodes = new Map();
+  const today = Object.assign(new Node(), { dataset: { panel: "today" } });
+  const workspaceNav = Object.assign(new Node(), { dataset: { panel: "workspace-vaults" } });
+  nodes.set("workspace-vaults-nav", workspaceNav);
+  globalThis.document = Object.assign(new EventTarget(), {
+    getElementById(id) {
+      if (!nodes.has(id)) nodes.set(id, new Node());
+      return nodes.get(id);
+    },
+    querySelectorAll: () => [today, workspaceNav],
+    createDocumentFragment: () => new Node(),
+    createElement: () => new Node(),
+  });
+  const redirects = [];
+  globalThis.window = {
+    location: { assign(value) { redirects.push(value); } },
+    setInterval() {},
+  };
+  const workspace = createVaultWorkspace({
+    active: () => false,
+    blocked: () => false,
+    onFailure: assert.fail,
+    async apiRequest() {},
+  });
+  workspace.setAccess({
+    direct: true,
+    mainDashboardHandoffUrl: "http://127.0.0.1:8000/dashboard",
+  });
+  today.dispatchEvent(new Event("click", { cancelable: true }));
+  assert.deepEqual(redirects, ["http://127.0.0.1:8000/dashboard#today"]);
+  workspaceNav.dispatchEvent(new Event("click", { cancelable: true }));
+  assert.equal(redirects.length, 1);
 });

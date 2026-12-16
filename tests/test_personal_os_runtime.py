@@ -4,11 +4,30 @@ from pathlib import Path
 import pytest
 
 from src.integrations.personal_os_runtime import (
+    personal_os_api_key,
     private_json,
     private_write,
     runtime_settings,
     workflow_definition,
 )
+
+
+def test_personal_os_api_key_uses_only_one_private_dedicated_env_value(tmp_path):
+    env = tmp_path / ".env"
+    key = "a" * 64
+    env.write_text(f"API_KEY={'b' * 64}\nPERSONAL_OS_API_KEY={key}\n")
+    env.chmod(0o600)
+    assert personal_os_api_key(env) == key
+
+    env.write_text(f"PERSONAL_OS_API_KEY={key}\nPERSONAL_OS_API_KEY={key}\n")
+    with pytest.raises(ValueError, match="personal_os_api_key_invalid"):
+        personal_os_api_key(env)
+    env.write_text("PERSONAL_OS_API_KEY=short\n")
+    with pytest.raises(ValueError, match="personal_os_api_key_invalid"):
+        personal_os_api_key(env)
+    env.chmod(0o644)
+    with pytest.raises(ValueError, match="personal_os_env_invalid"):
+        personal_os_api_key(env)
 
 
 def test_runtime_uses_explicit_isolated_settings_without_dotenv(tmp_path, monkeypatch):
@@ -21,6 +40,70 @@ def test_runtime_uses_explicit_isolated_settings_without_dotenv(tmp_path, monkey
     assert settings.data_dir == tmp_path / "assistant"
     assert settings.notes_dir == tmp_path / "managed-notes"
     assert settings.api_host == "127.0.0.1" and settings.api_auth_required
+
+
+def test_runtime_accepts_only_explicit_private_workspace_roots(tmp_path):
+    roots = {}
+    for name in ("personal_os", "work_knowledge", "strategist_lab", "rd_lab"):
+        path = tmp_path / name
+        path.mkdir()
+        roots[name] = str(path)
+    settings = runtime_settings(
+        tmp_path,
+        "synthetic-runtime-key",
+        {"workspace_roots": roots},
+    )
+    assert settings.workspace_personal_os_root == tmp_path / "personal_os"
+    assert settings.workspace_work_knowledge_root == tmp_path / "work_knowledge"
+    assert settings.workspace_strategist_lab_root == tmp_path / "strategist_lab"
+    assert settings.workspace_rd_lab_root == tmp_path / "rd_lab"
+    assert not settings.workspace_reminders_enabled
+    assert not settings.workspace_tailnet_calendar_enabled
+
+    with pytest.raises(ValueError, match="workspace_roots_invalid"):
+        runtime_settings(
+            tmp_path,
+            "synthetic-runtime-key",
+            {"workspace_roots": {"unexpected": str(tmp_path)}},
+        )
+    link = tmp_path / "linked"
+    link.symlink_to(tmp_path / "personal_os", target_is_directory=True)
+    with pytest.raises(ValueError, match="workspace_root_invalid"):
+        runtime_settings(
+            tmp_path,
+            "synthetic-runtime-key",
+            {"workspace_roots": {"personal_os": str(link)}},
+        )
+
+
+def test_backup_binding_allows_only_valid_read_only_workspace_extension(tmp_path):
+    from src.integrations.personal_os_runtime import _backup_config_matches_runtime
+
+    backed_up = {
+        "vault_root": "/synthetic/vault",
+        "vault_id": "synthetic-vault",
+        "rule": {"path": "allowed.md", "section": "Allowed"},
+    }
+    root = tmp_path / "workspace"
+    root.mkdir()
+    extended = {
+        **backed_up,
+        "workspace_roots": {"personal_os": str(root)},
+    }
+    assert _backup_config_matches_runtime(backed_up, backed_up)
+    assert _backup_config_matches_runtime(backed_up, extended)
+    assert not _backup_config_matches_runtime(
+        backed_up,
+        {**extended, "vault_id": "changed"},
+    )
+    assert not _backup_config_matches_runtime(
+        backed_up,
+        {**extended, "unexpected": True},
+    )
+    assert not _backup_config_matches_runtime(
+        backed_up,
+        {**backed_up, "workspace_roots": {"personal_os": "relative"}},
+    )
 
 
 def test_workflow_disables_payload_storage_and_has_one_bound_tool():

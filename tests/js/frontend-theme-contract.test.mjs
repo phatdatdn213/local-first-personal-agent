@@ -185,7 +185,8 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Notes and Morning Briefing reuse the palette and add desktop columns.
   // Knowledge, Specialist, Memory, and Settings complete the dark desktop/mobile layouts.
   // Shared Clean palette and navigation icon spacing add less than 1 KiB.
-  modularCssBytes: 87_720,
+  // Collapsible workspace group headings add less than 0.25 KiB.
+  modularCssBytes: 87_976,
   // Focus soundscapes add one isolated, lifecycle-owned Web Audio module.
   javascriptFiles: 157,
   // Personal OS adds one local-human form module (+16 KiB ceiling).
@@ -219,7 +220,9 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // The synthesized flute and its score add at most 1.25 KiB.
   // Seamless release tails for two music tracks add at most 0.5 KiB.
   // Read-only Vault Calendar labels and all-day presentation add at most 0.5 KiB.
-  javascriptBytes: 860_704,
+  // Vault module projections and immutable-card controls add at most 1.25 KiB.
+  // The two-way loopback workspace handoff adds less than 2 KiB.
+  javascriptBytes: 864_032,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });

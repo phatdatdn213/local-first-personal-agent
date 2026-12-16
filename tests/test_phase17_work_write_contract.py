@@ -114,6 +114,7 @@ def test_work_profile_matrix_and_capabilities_are_independent() -> None:
         "morning_briefing_read": True,
         "scheduled_read": True,
         "local_ai_status_read": True,
+        "research_read": True,
         "secretary_read": True,
         "secretary_proposal": True,
         "context_exchange": True,
@@ -122,6 +123,8 @@ def test_work_profile_matrix_and_capabilities_are_independent() -> None:
     assert ("GET", "/activity-history/schema-status") in allowed
     assert ("GET", "/activity-history/review") in allowed
     assert ("POST", "/activity-history/actions") in allowed
+    assert ("POST", "/research-notes/search") in allowed
+    assert ("GET", "/research-notes/{note_id}") in allowed
     assert ("POST", "/chat") not in allowed
     assert ("POST", "/calendar/actions") in allowed
     assert ("GET", "/inbox/schema-status") in allowed

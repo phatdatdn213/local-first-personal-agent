@@ -18,9 +18,9 @@ let openPanel = () => false;
 let failureHandler = () => {};
 let initialized = false;
 
-function positiveId(value) {
+function displayId(value) {
   const normalized = Number(value);
-  return Number.isSafeInteger(normalized) && normalized > 0 ? normalized : null;
+  return Number.isSafeInteger(normalized) && normalized !== 0 ? normalized : null;
 }
 
 function currentQuery() {
@@ -53,7 +53,10 @@ export async function refreshResearchLibrary({ background = false } = {}) {
       body: JSON.stringify({ query: currentQuery(), limit: 50, offset: 0 }),
     });
     if (revision !== listRevision) return [];
-    currentItems = Array.isArray(value?.items) ? value.items : [];
+    const mutationsAllowed = dashboardRequestAllowed("/chat", searchRequest);
+    currentItems = Array.isArray(value?.items)
+      ? value.items.map((note) => ({ ...note, read_only: !mutationsAllowed || Number(note?.id) < 0 }))
+      : [];
     if (!currentItems.some((note) => Number(note?.id) === selectedId)) {
       selectedId = null;
       closeResearchDetail();
@@ -100,14 +103,14 @@ async function handleResearchListClick(event) {
   const container = element("researchList");
   const openButton = event.target?.closest?.("button[data-research-note-id]");
   if (openButton && container.contains(openButton)) {
-    const noteId = positiveId(openButton.dataset.researchNoteId);
+    const noteId = displayId(openButton.dataset.researchNoteId);
     if (noteId !== null) await showResearchDetail(noteId, openButton);
     return;
   }
 
   const deleteButton = event.target?.closest?.("button[data-research-delete-id]");
   if (!deleteButton || !container.contains(deleteButton)) return;
-  const noteId = positiveId(deleteButton.dataset.researchDeleteId);
+  const noteId = displayId(deleteButton.dataset.researchDeleteId);
   if (noteId === null) return;
   deleteButton.disabled = true;
   try {
