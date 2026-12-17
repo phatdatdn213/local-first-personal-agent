@@ -85,7 +85,7 @@ export function markConnectionReady() {
   setConnectionStatus("● Trực tuyến", "online");
   setApiKeyStatus(
     state.apiKey
-      ? "Mã kết nối hợp lệ; chỉ giữ trong tab này."
+      ? "Mã kết nối hợp lệ; trình duyệt sẽ nhớ tối đa 24 giờ."
       : "Kết nối hiện không yêu cầu mã.",
   );
   transitionConnectionState(CONNECTION_STATES.ready);
@@ -123,7 +123,7 @@ export function createAuthController({
     input().value = "";
     clearApiKey();
     state.authBlocked = false;
-    setApiKeyStatus("Đã xóa mã kết nối khỏi tab.");
+    setApiKeyStatus("Đã xóa mã kết nối khỏi trình duyệt.");
     setConnectionStatus("● Đang kết nối", "connecting");
     await reloadAll();
   }
@@ -160,8 +160,8 @@ export function createAuthController({
     input().value = state.apiKey;
     setApiKeyStatus(
       state.apiKey
-        ? "Đã khôi phục mã kết nối của tab."
-        : "Mã chỉ được giữ ở tab.",
+        ? "Đã khôi phục mã kết nối còn hạn trong ngày."
+        : "Mã sẽ được nhớ tối đa 24 giờ trên trình duyệt này.",
     );
     input().addEventListener("input", handleInput);
     input().addEventListener("keydown", handleKeydown);

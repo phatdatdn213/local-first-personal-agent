@@ -42,7 +42,7 @@ const BASELINE = Object.freeze({
 const STORAGE_KEYS = Object.freeze([
   { scope: "session", key: "tro-li-session-id" },
   { scope: "session", key: "tro-li-session-mode" },
-  { scope: "session", key: "tro-li-api-key" },
+  { scope: "local", key: "tro-li-api-key-daily" },
   { scope: "session", key: "tro-li-cloud-execution-id-v2" },
   { scope: "local", key: "tro-li-focus-sessions-v1" },
   { scope: "local", key: "tro-li-focus-soundscape-settings-v1" },
@@ -284,7 +284,7 @@ test("freezes the complete browser-storage key inventory", () => {
   )].map((match) => match[1]);
   const expectedAssignedKeys = STORAGE_KEYS
     .filter((item) => !item.dynamicPrefix && !item.key.startsWith("tro-li-session-"))
-    .filter((item) => item.key !== "tro-li-api-key")
+    .filter((item) => item.key !== "tro-li-api-key-daily")
     .map((item) => item.key)
     .sort();
   assert.deepEqual([...new Set(assignedKeyLiterals)].sort(), expectedAssignedKeys);
@@ -293,7 +293,6 @@ test("freezes the complete browser-storage key inventory", () => {
     [
       "tro-li-session-id",
       "tro-li-session-mode",
-      "tro-li-api-key",
       "tro-li-cloud-execution-id-v2",
     ],
   );

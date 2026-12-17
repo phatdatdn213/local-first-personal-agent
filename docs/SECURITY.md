@@ -301,10 +301,12 @@ con về sau cần proposal/approval protocol riêng. Xem
   request đầu và yêu cầu tạo phiên mới để chuyển mode. Response chat công khai
   `session_mode` cùng `effective_classification`.
 - Dashboard không nhúng `API_KEY` từ server vào HTML. Sau khi người dùng nhập,
-  key chỉ được giữ trong `sessionStorage` của tab để dùng cho `X-API-Key`; key
-  sai bị xóa khỏi storage và polling endpoint bảo vệ bị dừng. Cơ chế này tiện
-  cho máy local một người dùng nhưng key vẫn có thể được xem bởi JavaScript
-  cùng origin hoặc DevTools, nên dashboard không được nạp script bên thứ ba.
+  key được giữ trong site storage của trình duyệt với hạn dùng tối đa 24 giờ để
+  dùng cho `X-API-Key`; key hết hạn hoặc sai bị xóa và polling endpoint bảo vệ
+  bị dừng. Cơ chế này tiện cho máy local một người dùng nhưng key vẫn có thể
+  được xem bởi JavaScript cùng origin hoặc DevTools, nên dashboard không được
+  nạp script bên thứ ba và máy/trình duyệt phải thuộc quyền kiểm soát của người
+  dùng.
 - Speech-to-text trên dashboard fail-closed: chỉ dùng constructor chuẩn
   `SpeechRecognition` khi secure context hỗ trợ `processLocally` cùng
   `available()`/`install()`. Mỗi recognition session đặt

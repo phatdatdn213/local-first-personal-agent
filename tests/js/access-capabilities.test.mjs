@@ -185,7 +185,7 @@ test("dashboard API emits no blocked POST after loading TAILNET_READ_ONLY", asyn
       '"./state.js"',
       JSON.stringify(
         dataModule(
-          "export const state = {apiKey: 'key', sessionId: '', authRevision: 0};",
+          "export const state = {apiKey: 'key', sessionId: '', authRevision: 0}; export const expireApiKeyIfNeeded = () => false;",
         ),
       ),
     )

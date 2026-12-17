@@ -35,6 +35,7 @@ export function renderVaultReminders(todos, timezone) {
 
 export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, stageReminder }) {
   const nav = document.getElementById("workspace-vaults-nav");
+  const journeyNav = document.getElementById("life-journey-nav");
   const picker = document.getElementById("workspaceVaultSource");
   const trigger = document.getElementById("workspaceVaultRefresh");
   const status = document.getElementById("workspaceVaultStatus");
@@ -311,6 +312,9 @@ export function createVaultWorkspace({ apiRequest, active, blocked, onFailure, s
       available = direct;
       handoffUrl = nextHandoff;
       mainHandoffUrl = mainDashboardHandoffUrl;
+      journeyNav.href = mainHandoffUrl
+        ? new URL("/static/life-journey/index.html", mainHandoffUrl).href
+        : "/static/life-journey/index.html";
       nav.hidden = !available && !handoffUrl;
       revision += 1;
       snapshot = null;

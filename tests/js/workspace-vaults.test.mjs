@@ -254,7 +254,9 @@ test("8766 keeps workspace local and sends every other navigation panel to 8000"
   const nodes = new Map();
   const today = Object.assign(new Node(), { dataset: { panel: "today" } });
   const workspaceNav = Object.assign(new Node(), { dataset: { panel: "workspace-vaults" } });
+  const journeyNav = new Node();
   nodes.set("workspace-vaults-nav", workspaceNav);
+  nodes.set("life-journey-nav", journeyNav);
   globalThis.document = Object.assign(new EventTarget(), {
     getElementById(id) {
       if (!nodes.has(id)) nodes.set(id, new Node());
@@ -279,8 +281,14 @@ test("8766 keeps workspace local and sends every other navigation panel to 8000"
     direct: true,
     mainDashboardHandoffUrl: "http://127.0.0.1:8000/dashboard",
   });
+  assert.equal(
+    journeyNav.href,
+    "http://127.0.0.1:8000/static/life-journey/index.html",
+  );
   today.dispatchEvent(new Event("click", { cancelable: true }));
   assert.deepEqual(redirects, ["http://127.0.0.1:8000/dashboard#today"]);
   workspaceNav.dispatchEvent(new Event("click", { cancelable: true }));
   assert.equal(redirects.length, 1);
+  workspace.setAccess({ direct: true });
+  assert.equal(journeyNav.href, "/static/life-journey/index.html");
 });

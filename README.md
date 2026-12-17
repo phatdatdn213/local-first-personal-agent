@@ -728,9 +728,9 @@ Ví dụ trong chat:
   không thay đổi kết quả đã ghi tại thời điểm xóa.
 - Chat trực tiếp trên web
 - API dữ liệu mặc định yêu cầu `API_KEY`; nhập cùng key trên dashboard
-- Dashboard lưu `API_KEY` trong `sessionStorage` của đúng tab: refresh không
-  mất key, đóng tab sẽ xóa. Key sai/thiếu làm dashboard dừng polling endpoint
-  bảo vệ thay vì tiếp tục tạo log `401`.
+- Dashboard lưu `API_KEY` cùng hạn dùng tối đa 24 giờ trong site storage của
+  trình duyệt. Hết hạn, xóa thủ công hoặc nhận `401` sẽ xóa key; key sai/thiếu
+  làm dashboard dừng polling endpoint bảo vệ thay vì tiếp tục tạo log `401`.
 - API chỉ bind loopback; `0.0.0.0` hoặc host LAN bị từ chối.
 - Mỗi tab giữ một `X-Session-ID` riêng trong `sessionStorage`; history và
   pending approval không dùng chung giữa các tab

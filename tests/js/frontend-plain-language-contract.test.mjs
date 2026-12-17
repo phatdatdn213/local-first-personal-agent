@@ -70,14 +70,14 @@ test("technical auth terms remain available only inside closed details", () => {
   assert.equal(details.length, 2);
   assert.ok(details.every((item) => item.includes("<summary>Chi tiết kỹ thuật</summary>")));
   const technicalCopy = details.join("\n");
-  for (const term of ["API key", "sessionStorage", "Local", "Cloud"]) {
+  for (const term of ["API key", "site storage", "Local", "Cloud"]) {
     assert.match(technicalCopy, new RegExp(term, "u"), term);
   }
   const mainCopy = dashboard.replace(
     /<details class="technical-details">[\s\S]*?<\/details>/gu,
     "",
   );
-  assert.doesNotMatch(mainCopy, /API key|sessionStorage|polling|local-only/iu);
+  assert.doesNotMatch(mainCopy, /API key|site storage|polling|local-only/iu);
 });
 
 test("auth, chat, and approval states use connection language without secrets", () => {
