@@ -36,6 +36,7 @@ export function shift(board, move) {
 
 export function findMatches(board) {
   const cells = new Set();
+  const longestByType = {};
   let longest = 0;
   for (const axis of ['row', 'column']) {
     for (let line = 0; line < size; line += 1) {
@@ -46,6 +47,7 @@ export function findMatches(board) {
         while (end < size && board[cellIndex(axis, line, end)] === type) end += 1;
         if (type && end - start >= 3) {
           longest = Math.max(longest, end - start);
+          longestByType[type] = Math.max(longestByType[type] ?? 0, end - start);
           for (let i = start; i < end; i += 1) cells.add(cellIndex(axis, line, i));
         }
         start = end;
@@ -54,7 +56,7 @@ export function findMatches(board) {
   }
   const counts = Object.fromEntries(tileTypes.map((type) => [type, 0]));
   for (const index of cells) counts[board[index]] += 1;
-  return { cells: [...cells], counts, longest };
+  return { cells: [...cells], counts, longest, longestByType };
 }
 
 export function validMoves(board) {

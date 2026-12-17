@@ -16,7 +16,7 @@
       <aside class="character" id="character" aria-label="Nhân vật của bạn"></aside>
       <div class="play">
         <nav class="tabs" aria-label="Khu vực trò chơi">
-          <button data-panel="quests" aria-pressed="true">Nhiệm vụ</button><button data-panel="class" aria-pressed="false">Chức nghiệp</button><button data-panel="boss" aria-pressed="false">Boss tuần</button><button data-panel="shop" aria-pressed="false">Cửa hàng</button><button data-panel="log" aria-pressed="false">Nhật ký</button>
+          <button data-panel="quests" aria-pressed="true">Nhiệm vụ</button><button data-panel="class" aria-pressed="false">Chức nghiệp</button><button data-panel="boss" aria-pressed="false">Boss tuần</button><button data-panel="shop" aria-pressed="false">Cửa hàng</button><button data-panel="gear" aria-pressed="false">Trang bị</button><button data-panel="log" aria-pressed="false">Nhật ký</button>
         </nav>
         <section id="panel" class="panel" aria-label="Nhiệm vụ"></section>
       </div>
@@ -30,15 +30,29 @@
       <label id="category-field" hidden>Nhóm nhiệm vụ
         <select id="work-category">
           <option value="general">Việc thường · +20 EXP</option>
-          <option value="study">Học tập / nghiên cứu · +2 INT</option>
-          <option value="work">Công việc · +5 vàng</option>
-          <option value="gym">Tập luyện · +2 STR, +1 DEX</option>
-          <option value="recovery">Nghỉ ngơi / hồi phục · +2 VIT</option>
-          <option value="care">Chăm sóc / kết nối · +2 CHA</option>
-          <option value="reflection">Đời sống tinh thần · +2 SPI</option>
+          <option value="study">Học tập / nghiên cứu · +20 EXP, +2 INT</option>
+          <option value="work">Công việc · +40 EXP, +5 vàng</option>
+          <option value="gym">Tập luyện · +20 EXP, +2 STR, +1 DEX</option>
+          <option value="recovery">Nghỉ ngơi / hồi phục · +20 EXP, +2 VIT</option>
+          <option value="care">Chăm sóc / kết nối · +10 EXP, +2 CHA</option>
+          <option value="reflection">Đời sống tinh thần · +20 EXP, +2 SPI</option>
         </select>
       </label>
       <div class="dialog-actions"><button class="secondary" value="cancel" autofocus>Quay lại</button><button class="primary" id="dialog-accept" value="accept">Xác nhận</button></div>
+    </form>
+  </dialog>
+  <dialog id="title-picker" aria-labelledby="title-picker-heading">
+    <form method="dialog">
+      <h2 id="title-picker-heading">Chọn danh hiệu</h2>
+      <label class="equipment-slot">Danh hiệu đang mang<select id="title-select"></select></label>
+      <div class="dialog-actions"><button class="secondary" value="cancel">Quay lại</button>
+        <button class="primary" value="wear">Mang danh hiệu</button></div>
+    </form>
+  </dialog>
+  <dialog id="stat-help" aria-labelledby="stat-help-title">
+    <form method="dialog">
+      <h2 id="stat-help-title"></h2><p id="stat-help-text"></p>
+      <div class="dialog-actions"><button class="primary">Đóng</button></div>
     </form>
   </dialog>
 </body>
