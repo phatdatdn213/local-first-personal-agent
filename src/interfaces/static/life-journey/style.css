@@ -95,6 +95,10 @@ progress::-moz-progress-bar { background: var(--mint); }
 .section-head:not(:first-child) { margin-top: 20px; }
 .section-head p { margin-top: 3px; }
 .cards { display: grid; gap: 7px; }
+.reward-guide { margin: 0 0 9px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font-size: .82rem; }
+.reward-guide summary { cursor: pointer; color: var(--mint); }
+.reward-guide p { margin-top: 8px; color: var(--muted); }
+.reward-guide ul { margin: 5px 0 0; padding-inline-start: 22px; }
 .card { background: #1d2930; border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; }
 .card-icon { background: #263a40; border-radius: 9px; width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.06rem; }
 .card h3 { font-size: .88rem; }

@@ -3,7 +3,7 @@ import {
   bosses, careerTrialPets, chestTiers, claimWeeklyWin, claimWork, classes, companion, consumePotion,
   emptyProgress, guardGold, items, localDay, openBattle, openCareerTrial, opponentTrials,
   potions, profile, promotionLevels, restoreProgress, selectedCareer, settleMerchantSpend, shopPrice,
-  stats, vocationName, weeklyEncounter, weeklyPath, weeklyStage, weeklyStock, workRewardXp, workRewards, workStatus,
+  stats, vocationName, weeklyEncounter, weeklyPath, weeklyStage, weeklyStock, workRewardLabel, workRewards, workStatus,
 } from './game.js';
 import { api } from '../js/api.js';
 import { size, tileNames, tileSymbols, tileTypes } from './board.js';
@@ -25,6 +25,11 @@ const titleDialog = document.querySelector('#title-picker');
 const titleSelect = document.querySelector('#title-select');
 const statHelp = document.querySelector('#stat-help');
 const tabs = [...document.querySelectorAll('.tabs button')];
+const workCategory = document.querySelector('#work-category');
+const rewardOptions = Object.entries(workRewards).map(([category, reward]) => ({
+  category, label: `${reward.title} · ${workRewardLabel(category)}`,
+}));
+for (const { category, label } of rewardOptions) workCategory.add(new Option(label, category));
 let progress = readProgress();
 let panel = 'quests';
 let pending;
@@ -125,6 +130,13 @@ function renderQuests() {
   const { bonus } = bossAllowance(progress, weeklyEncounter().week);
   const note = !work.complete_snapshot ? 'Danh sách vượt giới hạn hiển thị. Chưa tính lượt thưởng từ danh sách này.' :
     bonus ? 'Tuần này đã mở thêm 1 lượt.' : 'Hoàn tất và nhận thưởng các việc đến hạn và lịch nội bộ hôm nay để mở thêm 1 lượt tuần.';
+  const rewardGuide = `<details class="reward-guide">
+    <summary>Phần thưởng khi hoàn thành · Công việc ${workRewardLabel('work')}</summary>
+    <p>Chọn nhóm khi nhận thưởng.</p>
+    <ul>${rewardOptions.map(({ label }) => `<li>${escapeText(label)}</li>`).join('')}</ul>
+  </details>`;
+  const claimedRewards = new Map(progress.log.filter(({ action }) => action === 'work_reward')
+    .map((entry) => [entry.id, entry]));
   const cards = work.items.map((item) => {
     const calendar = item.kind === 'calendar';
     const claimed = Object.hasOwn(progress.claims, item.key);
@@ -132,10 +144,14 @@ function renderQuests() {
     const action = claimed ? '<span class="done">✓ Đã nhận</span>' :
       item.ready ? `<button class="primary" data-action="work_reward" data-id="${item.key}">${calendar ? 'Xác nhận buổi lịch' : 'Nhận thưởng'}</button>` :
         `<span class="done">${calendar ? 'Chưa kết thúc' : 'Chưa hoàn thành trong Trợ lý'}</span>`;
-    return row(calendar ? '◷' : '✓', escapeText(item.title), description, '', action);
+    const receipt = claimedRewards.get(item.key);
+    const reward = receipt
+      ? `<p>Đã nhận ${workRewardLabel(receipt.category, receipt)}</p>`
+      : '';
+    return row(calendar ? '◷' : '✓', escapeText(item.title), description, reward, action);
   }).join('');
   return heading('Nhiệm vụ hôm nay', `${today.completed}/${today.total} việc trong mục tiêu · ${note}`) + navigation +
-    (cards ? `<div class="cards">${cards}</div>` : '<p class="empty">Hôm nay chưa có Todo đến hạn, Todo vừa hoàn thành hoặc lịch nội bộ.</p>');
+    (cards ? `${rewardGuide}<div class="cards">${cards}</div>` : '<p class="empty">Hôm nay chưa có Todo đến hạn, Todo vừa hoàn thành hoặc lịch nội bộ.</p>');
 }
 
 function renderShop() {
@@ -627,9 +643,8 @@ function describe(action, id, details = {}) {
 
   if (action === 'work_reward') {
     const reward = workRewards[details.category];
-    const values = [`+${workRewardXp(details)} EXP`, ...Object.entries(reward.gains ?? {}).map(([key, value]) =>
-      `+${value} ${key.toUpperCase()}`), ...(reward.gold ? [`+${reward.gold} vàng`] : [])];
-    return { icon: '✓', title: reward.title, label: 'Phần thưởng nhiệm vụ', description: values.join(' · ') };
+    return { icon: '✓', title: reward.title, label: 'Phần thưởng nhiệm vụ',
+      description: workRewardLabel(details.category, details) };
   }
   if (action === 'work_day') return { icon: '✦', title: 'Hoàn tất nhiệm vụ trong ngày', label: 'Thử thách tuần', description: 'Đủ điều kiện mở một lượt thêm trong tuần.' };
   if (action === 'promote') {
@@ -714,7 +729,7 @@ function prompt(action, id, button) {
     ? `${event.description} Lựa chọn này giữ nguyên trong suốt lượt chơi.` : event.description;
   document.querySelector('#dialog-accept').textContent = { work_reward: 'Xác nhận nhận thưởng', career_base: 'Chốt nghề', buy_weekly: 'Xác nhận mua', buy_potion: 'Xác nhận mua', sell_gear: 'Xác nhận bán' }[action] ?? 'Xác nhận';
   document.querySelector('#category-field').hidden = !item;
-  document.querySelector('#work-category').value = 'general';
+  workCategory.value = 'general';
   dialog.returnValue = '';
   dialog.showModal();
 }
@@ -1105,7 +1120,10 @@ dialog.addEventListener('close', async () => {
   saveProgress();
   render();
   const after = profile(progress);
-  const event = describe(action, id, action === 'work_reward' ? { category } : progress.log[0]);
+  const receipt = action === 'work_reward'
+    ? progress.log.find((entry) => entry.action === action && entry.id === id)
+    : progress.log[0];
+  const event = describe(action, id, receipt);
   notice.textContent = `${event.label}. ${event.description}${after.level > before.level ? ` · Lên cấp ${after.level}!` : ''}`;
   if (after.level > before.level && (careerNext(progress)?.level ?? Infinity) <= after.level) notice.textContent += progress.careerBase ? ' · Có thể thăng chức.' : ' · Có thể chọn nghề.';
   if (!hadBonus && bossAllowance(progress, week).bonus) notice.textContent += ' · Mở thêm 1 lượt Boss tuần!';
