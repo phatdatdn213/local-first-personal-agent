@@ -223,6 +223,22 @@ function renderMilestoneOptions(project) {
   }
 }
 
+function renderVaultReports(reports = []) {
+  element("projectVaultReports").hidden = reports.length === 0;
+  const list = element("projectVaultReportList");
+  clear(list);
+  for (const report of reports) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = [report.group, report.day, report.title].filter(Boolean).join(" · ");
+    const body = document.createElement("pre");
+    body.className = "note-content";
+    body.textContent = report.content || "Báo cáo chưa có mục kết quả.";
+    details.append(summary, body);
+    list.append(details);
+  }
+}
+
 export function renderProjectDetail(project, { allowMutations = true } = {}) {
   const container = element("projectDetail");
   container.hidden = false;
@@ -251,6 +267,7 @@ export function renderProjectDetail(project, { allowMutations = true } = {}) {
   renderStatusActions(project, allowMutations);
   renderMilestones(project, allowMutations);
   renderProjectTodos(project);
+  renderVaultReports(project.vault_reports);
   renderMilestoneOptions(project);
 }
 

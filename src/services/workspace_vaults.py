@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime, time, timedelta
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
+from typing import Literal
 from urllib.parse import parse_qs, urlencode, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -17,6 +18,8 @@ MAX_NOTE_BYTES = 256 * 1024
 MAX_DIRECTORY_ENTRIES = 512
 MAX_ROWS = 40
 MAX_WORK_NOTES = 160
+AI_CRM_PROJECT_TITLE = "Chất lượng bot AI CRM"
+_AI_CRM_REPORT_DIR = "20_PROJECTS/AI_CRM/TASK_NOTES"
 DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 NOTE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 WIKI = re.compile(r"\[\[([^\[\]]+?)\]\]")
@@ -172,10 +175,10 @@ def _link(cell: str, prefix: str) -> str:
     return path if path.endswith(".md") else path + ".md"
 
 
-def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
-    crm_notes = "20_PROJECTS/AI_CRM/TASK_NOTES"
-    quality = []
-    weekly = []
+def _personal_os(vault: Vault, *, ai_crm_only: bool = False) -> dict[str, list[dict[str, str]]]:
+    crm_notes = _AI_CRM_REPORT_DIR
+    quality: list[dict[str, str]] = []
+    weekly: list[dict[str, str]] = []
     try:
         crm_files = vault.names(crm_notes)
     except FileNotFoundError:
@@ -203,7 +206,10 @@ def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
         if len(quality) == 8 and len(weekly) == 8:
             break
     reports: list[str] = []
-    for project in vault.names("20_PROJECTS", directories=True)[:MAX_ROWS]:
+    projects = (
+        ["AI_CRM"] if ai_crm_only else vault.names("20_PROJECTS", directories=True)[:MAX_ROWS]
+    )
+    for project in projects:
         directory = f"20_PROJECTS/{project}/TASK_NOTES"
         try:
             reports.extend(
@@ -401,6 +407,7 @@ def _strategist(vault: Vault) -> dict[str, list[dict[str, str]]]:
                 item = vault.item(
                     review, f"{_plain(row[0])} · Ôn {mark}", detail=result, day=_day(day)
                 )
+                item["lesson_title"] = _plain(row[1], 120)
                 if item["date"] and not result and mark in {"+1", "+5", "+30"}:
                     item["reminder_key"] = sha256(f"{review}:{mark}".encode()).hexdigest()
                     if tailnet_title:
@@ -490,6 +497,23 @@ def _item_path(item: dict[str, str]) -> str:
 
 def _note_body(note: str) -> str:
     return re.sub(r"\A---\r?\n.*?\r?\n---(?:\r?\n|\Z)", "", note, count=1, flags=re.S).strip()
+
+
+def read_connected_note_content(root: Path | None, source: str, note_id: str) -> str | None:
+    body = read_workspace_note(root, source, note_id)
+    if body is None or source != "personal_os":
+        return body
+    return _personal_os_result_sections(body)
+
+
+def _personal_os_result_sections(body: str) -> str:
+    # Personal OS connects report results, independent of any adjacent runbook or transcript.
+    sections = re.split(r"(?m)(?=^##[ \t]+)", body)
+    return "\n\n".join(
+        section.strip()
+        for section in sections
+        if re.match(r"^##[ \t]+(?:Kết quả|Tổng kết|Kết luận|Điểm số)\b", section, re.IGNORECASE)
+    )
 
 
 def _metadata(note: str, key: str) -> str:
@@ -746,14 +770,14 @@ def _projection_timestamp(day: str) -> str:
 
 
 def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]]:
-    """Project open Work Knowledge identities as immutable Todo-shaped rows."""
+    """Project actionable Work Knowledge identities as immutable Todo-shaped rows."""
     snapshot = _snapshot(root, _work_knowledge)
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
         return []
     projected: list[dict[str, object]] = []
     seen: set[str] = set()
-    for group_name in ("Đang làm", "Đang chờ"):
+    for group_name in ("Đang làm",):
         rows = groups.get(group_name)
         if not isinstance(rows, list):
             continue
@@ -773,10 +797,16 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
             ):
                 continue
             seen.add(note_id)
+            work_title = row.get("title")
+            display_title = (
+                _plain(f"{identity} · {work_title}", 256)
+                if isinstance(work_title, str) and work_title
+                else identity
+            )
             projected.append(
                 {
                     "id": _projection_id("work_knowledge", note_id),
-                    "title": identity,
+                    "title": display_title,
                     "description": f"Từ Work Knowledge · {group_name} · Chỉ đọc",
                     "due_at": row.get("date") or None,
                     "remind_at": None,
@@ -790,11 +820,18 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
     return projected
 
 
-def read_workspace_personal_os_note_projections(
+def read_workspace_note_projections(
     root: Path | None,
+    source: Literal["personal_os", "strategist_lab"],
+    *,
+    omit_ai_crm_reports: bool = False,
 ) -> list[dict[str, object]]:
-    """Project Personal OS report metadata without returning note bodies or paths."""
-    snapshot = _snapshot(root, _personal_os)
+    """List only notes selected by the vault's work or learning views."""
+    label, slug_source = {
+        "personal_os": ("Personal OS", "personal-os"),
+        "strategist_lab": ("Strategist Lab", "strategist-lab"),
+    }[source]
+    snapshot = _snapshot(root, READERS[source])
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
         return []
@@ -803,8 +840,16 @@ def read_workspace_personal_os_note_projections(
     for group_name, rows in groups.items():
         if not isinstance(group_name, str) or not isinstance(rows, list):
             continue
+        if source == "strategist_lab" and group_name == "Lịch ôn":
+            continue
         for row in rows:
             if not isinstance(row, dict):
+                continue
+            if (
+                omit_ai_crm_reports
+                and source == "personal_os"
+                and _item_path(row).startswith(_AI_CRM_REPORT_DIR + "/")
+            ):
                 continue
             note_id = row.get("note_id")
             title = row.get("title")
@@ -817,21 +862,22 @@ def read_workspace_personal_os_note_projections(
             ):
                 continue
             seen.add(note_id)
-            day = row.get("date") if isinstance(row.get("date"), str) else ""
-            status = row.get("status") if isinstance(row.get("status"), str) else ""
+            raw_day, raw_status = row.get("date"), row.get("status")
+            day = raw_day if isinstance(raw_day, str) else ""
+            status = raw_status if isinstance(raw_status, str) else ""
             lines = [f"Nhóm: {group_name}"]
             if status:
                 lines.append(f"Trạng thái: {status}")
             if day:
                 lines.append(f"Ngày: {day}")
-            lines.append("Nguồn: Personal OS · Chỉ đọc")
+            lines.append(f"Nguồn: {label} · Chỉ đọc")
             timestamp = _projection_timestamp(day)
             projected.append(
                 {
-                    "id": _projection_id("personal_os", note_id),
+                    "id": _projection_id(source, note_id),
                     "title": _plain(title),
-                    "slug": f"vault-personal-os-{note_id}",
-                    "tags": ["personal-os", "vault", "chỉ-đọc"],
+                    "slug": f"vault-{slug_source}-{note_id}",
+                    "tags": [slug_source, "vault", "chỉ-đọc"],
                     "created_at": timestamp,
                     "updated_at": timestamp,
                     "content": "\n".join(lines),
@@ -841,8 +887,93 @@ def read_workspace_personal_os_note_projections(
     return projected
 
 
-def read_workspace_research_projections(root: Path | None) -> list[dict[str, object]]:
-    """Project the RD register into safe, read-only Research records."""
+def read_workspace_personal_os_note_projections(root: Path | None) -> list[dict[str, object]]:
+    return read_workspace_note_projections(root, "personal_os")
+
+
+def read_ai_crm_project_reports(root: Path | None) -> list[dict[str, str]]:
+    if root is None:
+        return []
+    try:
+        with _open_vault(root) as vault:
+            reports = []
+            for group, rows in _personal_os(vault, ai_crm_only=True).items():
+                for row in rows:
+                    path = _item_path(row)
+                    if not path.startswith(_AI_CRM_REPORT_DIR + "/"):
+                        continue
+                    body = _personal_os_result_sections(_note_body(vault.read(path)))
+                    reports.append(
+                        {
+                            "title": row["title"],
+                            "day": row["date"],
+                            "group": group,
+                            "content": body if len(body) <= 4000 else body[:4000] + "\n[…]",
+                        }
+                    )
+            return reports
+    except (OSError, ValueError):
+        return []
+
+
+def read_ai_crm_review_schedule(root: Path | None) -> list[tuple[date, date, str, str | None]]:
+    """Read the bounded schedule and verify exact completion evidence locally."""
+    if root is None:
+        return []
+    records: list[tuple[date, date, str, str | None]] = []
+    seen = set()
+    try:
+        with _open_vault(root) as vault:
+            section = _section(vault.read("20_PROJECTS/AI_CRM/LICH_CHAM_PHIEN.md"), "Bảng theo dõi")
+            for key, raw_day, raw_due, status, reference in _table(section, "Mã việc", 5):
+                if len(records) >= MAX_WORK_NOTES:
+                    return []
+                if _day(raw_day) != raw_day or _day(raw_due) != raw_due:
+                    return []
+                day, due = date.fromisoformat(raw_day), date.fromisoformat(raw_due)
+                if (
+                    key != f"ai-crm-review-{day}"
+                    or day in seen
+                    or due <= day
+                    or (status not in {"can_cham", "dang_cham", "da_cham"})
+                ):
+                    return []
+                seen.add(day)
+                evidence = None
+                if status == "da_cham":
+                    link = re.fullmatch(
+                        r"\[[^\[\]]+\]\((TASK_NOTES/\d{4}-\d{2}-\d{2}_CHAM_PHIEN_[0-9_-]+\.md)\)",
+                        reference,
+                    )
+                    if link:
+                        try:
+                            report = vault.read(f"20_PROJECTS/AI_CRM/{link[1]}")
+                        except (OSError, ValueError):
+                            pass
+                        else:
+                            scope = _metadata(report, "scope")
+                            state = _metadata(report, "status").casefold()
+                            # The storage date in the filename is not the session date.
+                            if (
+                                re.search(rf"(?<!\d){day}(?!\d)", scope)
+                                and "chính thức" in state
+                                and "đã duyệt" in state
+                                and "đã ghi" in state
+                                and not any(
+                                    word in state for word in ("dự thảo", "chưa ghi", "chờ duyệt")
+                                )
+                            ):
+                                evidence = sha256(report.encode()).hexdigest()
+                records.append((day, due, status, evidence))
+    except (OSError, ValueError):
+        return []
+    return records
+
+
+def read_workspace_research_projections(
+    root: Path | None, *, detail_id: int | None = None
+) -> list[dict[str, object]]:
+    """List registered research and expand just the selected record on demand."""
     snapshot = _snapshot(root, _rd_lab)
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
@@ -866,8 +997,9 @@ def read_workspace_research_projections(root: Path | None) -> list[dict[str, obj
         ):
             continue
         seen.add(note_id)
-        day = row.get("date") if isinstance(row.get("date"), str) else ""
-        status = row.get("status") if isinstance(row.get("status"), str) else ""
+        raw_day, raw_status = row.get("date"), row.get("status")
+        day = raw_day if isinstance(raw_day, str) else ""
+        status = raw_status if isinstance(raw_status, str) else ""
         identity = title.split(" · ", 1)[0]
         if re.fullmatch(r"R-\d{3,}", identity) is None:
             continue
@@ -878,9 +1010,18 @@ def read_workspace_research_projections(root: Path | None) -> list[dict[str, obj
         if day:
             content.append(f"Cập nhật: {day}")
         content.append("Nguồn: RD Lab · Chỉ đọc")
+        projected_id = _projection_id("rd_lab", note_id)
+        if detail_id == projected_id:
+            if row.get("detail"):
+                content.append(str(row["detail"]))
+            path = _item_path(row)
+            if path.startswith(f"20_THREADS/{identity}_"):
+                body = read_workspace_note(root, "rd_lab", note_id)
+                if body:
+                    content.extend(("", body))
         projected.append(
             {
-                "id": _projection_id("rd_lab", note_id),
+                "id": projected_id,
                 "title": _plain(title),
                 "tags": ["rd-lab", "vault", "chỉ-đọc", *([status] if status else [])],
                 "created_at": timestamp,
@@ -908,5 +1049,8 @@ def _tailnet_calendar_title(source: str, row: dict[str, str]) -> str:
     if source == "strategist_lab":
         match = re.fullmatch(r"((?:LU|CAP)-\d+) · Ôn (\+(?:1|5|30))", row.get("title", ""))
         if match is not None:
+            lesson = row.get("lesson_title")
+            if lesson:
+                return f"{match[1]} · {lesson} · Ôn {match[2]}"
             return f"{match[1]} · Ôn {match[2]}"
     return ""

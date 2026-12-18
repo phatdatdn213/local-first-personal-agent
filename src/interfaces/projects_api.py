@@ -99,7 +99,15 @@ class ProjectTodoResponse(BaseModel):
     milestone_sequence: int | None
 
 
+class ProjectVaultReport(BaseModel):
+    title: str
+    day: str
+    group: str
+    content: str
+
+
 class ProjectDetailResponse(ProjectSummaryResponse):
+    vault_reports: list[ProjectVaultReport] = Field(default_factory=list)
     milestones: list[ProjectMilestoneResponse]
     milestone_limit: int = Field(ge=1, le=MAX_PROJECT_DETAIL_ITEMS)
     milestone_offset: int = Field(ge=0, le=MAX_PROJECT_OFFSET)
@@ -279,6 +287,7 @@ def create_projects_router(
     get_service: Callable[[], ProjectService],
     stage_action: StageProjectAction,
     verify_projects_access: Callable[..., None],
+    read_vault_reports: Callable[[int], list[dict[str, str]]] | None = None,
 ) -> APIRouter:
     router = APIRouter(
         prefix="/projects",
@@ -322,7 +331,9 @@ def create_projects_router(
                 status_code=409, detail="Project schema chưa được migrate."
             ) from None
 
-    @router.get("/{project_id}", response_model=ProjectDetailResponse)
+    @router.get(
+        "/{project_id}", response_model=ProjectDetailResponse, response_model_exclude_unset=True
+    )
     def get_project(
         project_id: int,
         milestone_limit: int = Query(
@@ -350,6 +361,9 @@ def create_projects_router(
             raise HTTPException(status_code=409, detail="Project schema chưa sẵn sàng.") from None
         if project is None:
             raise HTTPException(status_code=404, detail="Project không tồn tại.")
+        reports = read_vault_reports(project_id) if read_vault_reports else []
+        if reports:
+            project["vault_reports"] = reports
         return ProjectDetailResponse(**project)
 
     @router.post("/actions", response_model=ProjectActionProposalResponse)

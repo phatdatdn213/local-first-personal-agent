@@ -51,6 +51,19 @@ def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_additi
     schemas["ClearDailyTargetAction"] = clear
 
     after = create_app(make_test_settings(tmp_path)).openapi()
+    assert after["components"]["schemas"].pop("ProjectVaultReport")["required"] == [
+        "title",
+        "day",
+        "group",
+        "content",
+    ]
+    assert after["components"]["schemas"]["ProjectDetailResponse"]["properties"].pop(
+        "vault_reports"
+    ) == {
+        "items": {"$ref": "#/components/schemas/ProjectVaultReport"},
+        "type": "array",
+        "title": "Vault Reports",
+    }
     current_paths = after["paths"]
     workspace = current_paths.pop("/workspace-vaults")
     assert set(workspace) == {"get"}

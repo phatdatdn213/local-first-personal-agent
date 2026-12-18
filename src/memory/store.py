@@ -301,6 +301,9 @@ class DataStore:
     def get_project(self, project_id: int) -> dict[str, Any] | None:
         return self._projects.get(project_id)
 
+    def find_unique_project_id(self, *, title: str, data_class: str) -> int | None:
+        return self._projects.find_unique_id(title=title, data_class=data_class)
+
     def get_project_page(
         self,
         project_id: int,

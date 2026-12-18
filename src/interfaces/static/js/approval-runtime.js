@@ -314,7 +314,12 @@ export function createApprovalRuntime({
           ? await apiRequest("/secretary/proposals", { omitSession: true })
           : [],
       );
-      const combined = [...approvals, ...secretary.approvals];
+      const workspace = normalizeSecretaryApprovals(
+        requestAllowed("/workspace-todo-proposals")
+          ? await apiRequest("/workspace-todo-proposals", { omitSession: true })
+          : [],
+      );
+      const combined = [...approvals, ...secretary.approvals, ...workspace.approvals];
       if (new Set(combined.map((item) => item?.id)).size !== combined.length) {
         throw new Error("Duplicate approval identity.");
       }
@@ -325,7 +330,7 @@ export function createApprovalRuntime({
         authRevision === currentState.authRevision &&
         currentInteractionRevision === interactionRevision
       ) {
-        secretarySessionByActionId = secretary.sessions;
+        secretarySessionByActionId = new Map([...secretary.sessions, ...workspace.sessions]);
         render(combined, { preserveEmpty: true });
       }
       return combined;

@@ -215,6 +215,45 @@ def _add_todo(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
     )
 
 
+def build_workspace_todo_presentation(
+    *,
+    title: str,
+    due_at: str | None,
+    previous: Mapping[str, Any] | None,
+    review_day: str | None = None,
+    complete: bool = False,
+) -> ApprovalPresentation:
+    if review_day:
+        return _presentation(
+            title="Hoàn thành Todo chấm phiên AI CRM" if complete else "Tạo Todo chấm phiên AI CRM",
+            description=(
+                "Đã xác minh báo cáo chính thức của đúng ngày phiên trong Personal OS."
+                if complete
+                else "Đã đến hạn chấm theo lịch Personal OS."
+            ),
+            risk="local_write",
+            fields=_fields(
+                _field("Việc cần làm", str(previous["id"])) if previous else None,
+                _field("Tiêu đề", title),
+                _field("Ngày phiên", review_day),
+                _field("Hạn", _format_datetime(due_at)) if not complete else None,
+            ),
+        )
+    return _presentation(
+        title="Cập nhật Todo từ Work Knowledge" if previous else "Tạo Todo từ Work Knowledge",
+        description="Lưu vào Công việc trên máy để Hành trình đọc theo ngày.",
+        risk="local_write",
+        fields=_fields(
+            _field("Tiêu đề cũ", _text(previous, "title", limit=300)) if previous else None,
+            _field("Tiêu đề", title),
+            _field("Hạn cũ", _format_datetime(previous.get("due_at")) or "Không đặt hạn")
+            if previous
+            else None,
+            _field("Hạn", _format_datetime(due_at) or "Không đặt hạn"),
+        ),
+    )
+
+
 def build_workspace_reminder_presentation(
     *, title: str, origin: str, day: str, remind_at: str, previous: str | None, reschedule: bool
 ) -> ApprovalPresentation:

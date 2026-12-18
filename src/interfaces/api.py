@@ -16,8 +16,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from src.interfaces.resources_api import create_resources_router
 from src.services.workspace_vaults import (
+    AI_CRM_PROJECT_TITLE,
+    read_ai_crm_project_reports,
     read_linked_workspace_note,
-    read_workspace_personal_os_note_projections,
+    read_connected_note_content,
+    read_workspace_note_projections,
     read_workspace_note,
     read_workspace_vaults,
 )
@@ -29,6 +32,7 @@ from src.interfaces.frontend_assets import FrontendAssets
 from src.interfaces.approvals_api import ApprovalError, create_approvals_router
 from src.interfaces.data_deletion_api import create_data_deletion_router, data_deletion_error
 from src.memory.repositories.data_deletion import DataDeletionRepository
+from src.memory.repositories.project import ProjectSchemaUnavailableError
 from src.services.approval_dispatch import ApprovalDispatch
 from src.services.data_deletion import DataDeletionError, DataDeletionService
 from src.interfaces.api_models import (
@@ -286,6 +290,10 @@ def create_app(
         and _settings.api_auth_required
         and bool(_settings.api_key)
     )
+    workspace_todo_sync_enabled = _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE and (
+        _settings.workspace_work_knowledge_root is not None
+        or _settings.workspace_personal_os_root is not None
+    )
     tailnet_local_chat = (
         enable_tailnet_local_chat
         and _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
@@ -328,7 +336,7 @@ def create_app(
             WorkspaceReminderService(
                 TodoService(store), workspace_roots, _settings.scheduler_timezone
             )
-            if workspace_reminders_enabled
+            if workspace_reminders_enabled or workspace_todo_sync_enabled
             else None
         )
         if deletion_backup is not None:
@@ -519,6 +527,7 @@ def create_app(
         personal_os_enabled=personal_os_service is not None,
         data_deletion_enabled=deletion_backup is not None,
         tailnet_local_chat_enabled=tailnet_local_chat,
+        workspace_todo_sync_enabled=workspace_todo_sync_enabled,
     )
 
     @app.middleware("http")
@@ -709,9 +718,21 @@ def create_app(
 
     def current_workspace_reminders() -> WorkspaceReminderService:
         service = getattr(app.state, "workspace_reminders", None)
-        if not workspace_reminders_enabled or service is None:
+        if service is None:
             raise HTTPException(status_code=403, detail="Nhắc việc từ vault chưa được bật.")
         return cast(WorkspaceReminderService, service)
+
+    def workspace_todo_proposals() -> list[dict[str, Any]]:
+        return current_workspace_reminders().todo_proposals()
+
+    if workspace_todo_sync_enabled:
+        app.add_api_route(
+            "/workspace-todo-proposals",
+            workspace_todo_proposals,
+            methods=["GET"],
+            dependencies=[Depends(verify_approval_access)],
+            response_model=list[TodoProposalResponse],
+        )
 
     def workspace_reminder_error(error: WorkspaceReminderError) -> HTTPException:
         messages = {
@@ -733,6 +754,8 @@ def create_app(
         response_model=TodoProposalResponse,
     )
     def workspace_reminder_proposal(body: WorkspaceReminderRequest) -> TodoProposalResponse:
+        if not workspace_reminders_enabled:
+            raise HTTPException(status_code=403, detail="Nhắc việc từ vault chưa được bật.")
         try:
             session, proposal = current_workspace_reminders().stage(
                 body.source, body.key, body.day, body.time
@@ -1332,6 +1355,33 @@ def create_app(
             pending_approvals=approvals,
         )
 
+    def ai_crm_report_project_id() -> int | None:
+        try:
+            return current_store().find_unique_project_id(
+                title=AI_CRM_PROJECT_TITLE, data_class="local_only"
+            )
+        except ProjectSchemaUnavailableError:
+            return None
+
+    def project_vault_reports(project_id: int) -> list[dict[str, str]]:
+        root = workspace_roots["personal_os"]
+        if root is None or project_id != ai_crm_report_project_id():
+            return []
+        return read_ai_crm_project_reports(root)
+
+    def connected_note_projections(*, in_list: bool = False) -> list[dict[str, object]]:
+        personal = workspace_roots["personal_os"]
+        return [
+            *read_workspace_note_projections(
+                personal,
+                "personal_os",
+                omit_ai_crm_reports=in_list
+                and personal is not None
+                and ai_crm_report_project_id() is not None,
+            ),
+            *read_workspace_note_projections(workspace_roots["strategist_lab"], "strategist_lab"),
+        ]
+
     @app.get(
         "/notes",
         dependencies=[Depends(verify_api_key)],
@@ -1341,9 +1391,7 @@ def create_app(
         limit: int = Query(default=25, ge=1, le=MAX_REMOTE_NOTES_PER_PAGE),
         offset: int = Query(default=0, ge=0, le=MAX_REMOTE_NOTES_OFFSET),
     ) -> list[NoteSummaryResponse]:
-        projected = read_workspace_personal_os_note_projections(
-            _settings.workspace_personal_os_root
-        )
+        projected = connected_note_projections(in_list=True)
         if offset < len(projected):
             selected = projected[offset : offset + limit]
             remaining = limit - len(selected)
@@ -1432,27 +1480,24 @@ def create_app(
         if not 1 <= len(slug) <= MAX_NOTE_SLUG_CHARS:
             raise HTTPException(status_code=404, detail="Note không tồn tại.")
         note = next(
-            (
-                item
-                for item in read_workspace_personal_os_note_projections(
-                    _settings.workspace_personal_os_root
-                )
-                if item["slug"] == slug
-            ),
+            (item for item in connected_note_projections() if item["slug"] == slug),
             None,
         )
-        if note is None:
-            note = NotesService(current_store(), _settings.notes_dir).get(slug)
+        if note is not None:
+            source = "personal_os" if slug.startswith("vault-personal-os-") else "strategist_lab"
+            source_id = slug.rsplit("-", 1)[-1]
+            body = read_connected_note_content(workspace_roots[source], source, source_id)
+            if body:
+                note = {**note, "content": f"{note['content']}\n\n{body}"}
+            return NoteDetailResponse.model_validate(
+                {field: note[field] for field in NoteDetailResponse.model_fields}
+            )
+        note = NotesService(current_store(), _settings.notes_dir).get(slug)
         if note is None:
             raise HTTPException(status_code=404, detail="Note không tồn tại.")
-        return NoteDetailResponse(
-            id=note["id"],
-            title=note["title"],
-            slug=note["slug"],
-            tags=note.get("tags", []),
-            created_at=note["created_at"],
-            updated_at=note["updated_at"],
-            content=note["content"],
+        return NoteDetailResponse.model_validate(
+            {field: note[field] for field in NoteDetailResponse.model_fields if field in note}
+            | {"tags": note.get("tags", [])}
         )
 
     app.include_router(
@@ -1529,7 +1574,7 @@ def create_app(
                 deletion=current_data_deletion_service if deletion_backup is not None else None,
                 tailnet_local_chat=tailnet_local_chat,
                 workspace_reminders=current_workspace_reminders
-                if workspace_reminders_enabled
+                if workspace_reminders_enabled or workspace_todo_sync_enabled
                 else None,
             ),
             current_sessions=current_sessions,
@@ -1575,6 +1620,7 @@ def create_app(
             get_service=current_project_service,
             stage_action=stage_project_action,
             verify_projects_access=verify_projects_access,
+            read_vault_reports=project_vault_reports,
         )
     )
     app.include_router(

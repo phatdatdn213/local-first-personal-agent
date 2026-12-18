@@ -223,7 +223,9 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Vault module projections and immutable-card controls add at most 1.25 KiB.
   // The two-way loopback workspace handoff adds less than 2 KiB.
   // Bounded 24-hour API-key persistence adds less than 2 KiB.
-  javascriptBytes: 866_080,
+  // Work Knowledge proposal inbox integration adds less than 0.5 KiB.
+  // Project details include read-only report disclosures.
+  javascriptBytes: 867_616,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });

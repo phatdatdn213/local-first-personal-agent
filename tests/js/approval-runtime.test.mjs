@@ -52,7 +52,11 @@ function pendingApproval(id = "approval-1", allowAlways = false) {
   };
 }
 
-function fixture(apiHandler, refresh = async () => {}, requestAllowed = () => true) {
+function fixture(
+  apiHandler,
+  refresh = async () => {},
+  requestAllowed = (path) => path !== "/workspace-todo-proposals",
+) {
   const elements = new Map();
   const requests = [];
   const responses = [];
@@ -130,14 +134,35 @@ test("platform runtime owns pending reads and Action Center rendering", async ()
   view.runtime.destroy();
 });
 
-test("the active session still loads when Secretary approvals are excluded", async () => {
+test("the active session still loads when separate approval inboxes are excluded", async () => {
   const pending = pendingApproval("local-action");
   const view = fixture(({ path }) => {
     assert.equal(path, "/approvals");
     return [pending];
-  }, undefined, (path) => path !== "/secretary/proposals");
+  }, undefined, (path) => path === "/approvals");
   assert.deepEqual(await view.runtime.loadPendingApprovals(), [pending]);
   assert.deepEqual(view.requests.map(({ path }) => path), ["/approvals"]);
+});
+
+test("Workspace Todo approval uses its own session and keeps the active chat", async () => {
+  const pending = pendingApproval("workspace-reminder-todo-fixture");
+  const proposalSession = "workspace-reminder-todo-fixture";
+  let decided = false;
+  const view = fixture(({ path, options }) => {
+    if (path === "/workspace-todo-proposals") {
+      assert.equal(options.omitSession, true);
+      return decided ? [] : [{ session_id: proposalSession, pending_approval: pending }];
+    }
+    if (path === "/approvals") return [];
+    assert.equal(path, `/approvals/${pending.id}/approve`);
+    assert.equal(options.headers["X-Session-ID"], proposalSession);
+    decided = true;
+    return { response: "Đã lưu", pending_approvals: [] };
+  }, undefined, (path) => path === "/workspace-todo-proposals");
+  assert.deepEqual(await view.runtime.loadPendingApprovals(), [pending]);
+  await view.runtime.resolve(pending.id, "once");
+  assert.equal(decided, true);
+  assert.deepEqual(view.sessions, []);
 });
 
 test("Secretary proposal uses its own session without replacing chat session", async () => {

@@ -11,6 +11,7 @@ from src.core.access_profile import todo_action_allowed
 from src.services.todos import TodoService, TodoStatus
 from src.services.remote_todo_write import RemoteTodoWriteError, RemoteTodoWriteService
 from src.services.workspace_vaults import read_workspace_todo_projections
+from src.services.workspace_reminders import vault_todo_marker
 
 
 def create_todos_router(
@@ -37,7 +38,13 @@ def create_todos_router(
             status=status,
         )
         if status not in {TodoStatus.COMPLETED, TodoStatus.ARCHIVED}:
-            stored.extend(read_workspace_todo_projections(_settings.workspace_work_knowledge_root))
+            projections = read_workspace_todo_projections(_settings.workspace_work_knowledge_root)
+            stored.extend(
+                row
+                for row in projections
+                if current_store().find_todo_description(vault_todo_marker(int(str(row["id"]))))
+                is None
+            )
         return stored
 
     @router.post(
