@@ -49,15 +49,32 @@ const xpForLevel = (level) => {
 export const workRewards = {
   general: { title: 'Việc thường', xp: 20 },
   study: { title: 'Học tập / nghiên cứu', xp: 20, gains: { int: 2 } },
-  work: { title: 'Công việc', xp: 40, gold: 5 },
+  work: { title: 'Công việc', xp: 20, gold: 10 },
   gym: { title: 'Tập luyện', xp: 20, gains: { str: 2, dex: 1 } },
   recovery: { title: 'Nghỉ ngơi / hồi phục', xp: 20, gains: { vit: 2 } },
   care: { title: 'Chăm sóc / kết nối', xp: 10, gains: { cha: 2 } },
   reflection: { title: 'Đời sống tinh thần', xp: 20, gains: { spi: 2 } },
 };
 
-export function workRewardXp({ category, steepXp }) {
-  return steepXp === true ? workRewards[category].xp : legacyXpPerLevel;
+const workRewardVersion = 2;
+
+function workRewardFor({ category, steepXp, rewardVersion }) {
+  const reward = workRewards[category];
+  const olderWork = category === 'work' && rewardVersion !== workRewardVersion;
+  return {
+    ...reward,
+    xp: steepXp === true ? (olderWork ? 40 : reward.xp) : legacyXpPerLevel,
+    gold: olderWork ? 5 : reward.gold,
+  };
+}
+
+export function workRewardLabel(category, receipt = { category, steepXp: true, rewardVersion: workRewardVersion }) {
+  const reward = workRewardFor(receipt);
+  return [
+    `+${reward.xp} EXP`,
+    ...Object.entries(reward.gains ?? {}).map(([key, value]) => `+${value} ${key.toUpperCase()}`),
+    ...(reward.gold ? [`+${reward.gold} vàng`] : []),
+  ].join(' · ');
 }
 
 export const items = [
@@ -268,9 +285,9 @@ export function profile(progress) {
   if (pet?.skill) total[pet.stat] += pet.boost;
   for (const event of progress.log) {
     if (event.action === 'work_reward') {
-      const quest = workRewards[event.category];
-      if (event.steepXp) total.xp += workRewardXp(event);
-      else legacyXp += workRewardXp(event);
+      const quest = workRewardFor(event);
+      if (event.steepXp) total.xp += quest.xp;
+      else legacyXp += quest.xp;
       total.gold += quest.gold ?? 0;
       for (const [stat, amount] of Object.entries(quest.gains ?? {})) total[stat] += amount;
     }
@@ -536,9 +553,11 @@ function applyEvent(progress, action, id, details, replay) {
     if (!Number.isSafeInteger(day) || day < 0 || typeof id !== 'string' ||
         !/^(todo|calendar):[1-9]\d{0,15}$/.test(id) || typeof category !== 'string' ||
         !Object.hasOwn(workRewards, category) || Object.hasOwn(progress.claims, id)) return null;
+    const rewardVersion = category === 'work' && (!replay || details.rewardVersion === workRewardVersion)
+      ? { rewardVersion: workRewardVersion } : {};
     return {
       ...progress, claims: { ...progress.claims, [id]: day },
-      log: [{ action, id, day, category, ...xpCurveEvent(details, replay) }, ...progress.log],
+      log: [{ action, id, day, category, ...xpCurveEvent(details, replay), ...rewardVersion }, ...progress.log],
     };
   }
   if (action === 'work_day') {

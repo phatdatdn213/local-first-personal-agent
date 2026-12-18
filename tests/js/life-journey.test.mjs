@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   activeTitle, apply, beginWeeklyBattle, bossAllowance, bossEggForWeek, bosses, bossForWeek, claimWeeklyWin,
   claimWork, companion, consumePotion, emptyProgress, selectedCareer, settleMerchantSpend, weeklyStock, potions,
-  localDay, nextPromotion, openBattle, profile, restoreProgress, weeklyEncounter, weeklyPath, workStatus,
+  localDay, nextPromotion, openBattle, profile, restoreProgress, weeklyEncounter, weeklyPath, workRewardLabel, workStatus,
 } from "../../src/interfaces/static/life-journey/game.js";
 import { findMatches, tileCounts, validMoves } from "../../src/interfaces/static/life-journey/board.js";
 import { advancePuzzle, castPuzzle, drinkPuzzlePotion, resolveMerchantOffer, chooseMove, enemyPuzzle, enemySkillChoice, pushPuzzle, skillOptions, startPuzzle } from "../../src/interfaces/static/life-journey/puzzle.js";
@@ -15,6 +15,25 @@ const day = localDay(now);
 const todo = { key: "todo:11", title: "Todo", kind: "todo", ready: true, required: true };
 const calendar = { key: "calendar:11", title: "Lịch", kind: "calendar", ready: true, required: true };
 const snapshot = { day, complete_snapshot: true, items: [todo, calendar] };
+
+test("reward labels show what the selected category actually grants", () => {
+  assert.equal(workRewardLabel("general"), "+20 EXP");
+  assert.equal(workRewardLabel("work"), "+20 EXP · +10 vàng");
+  assert.equal(workRewardLabel("gym"), "+20 EXP · +2 STR · +1 DEX");
+  assert.equal(workRewardLabel("work", { category: "work" }), "+20 EXP · +5 vàng");
+  assert.equal(workRewardLabel("work", { category: "work", steepXp: true }), "+40 EXP · +5 vàng");
+});
+
+test("new work rewards coexist with old receipts after reload", () => {
+  const old = restoreProgress([{ action: "work_reward", id: "todo:10", day, category: "work", steepXp: true }]);
+  assert.equal(profile(old).xp, 40);
+  assert.equal(profile(old).gold, 5);
+  const next = claimWork(old, snapshot, todo.key, "work", now);
+  const restored = restoreProgress([...next.log].reverse());
+  assert.deepEqual(restored, next);
+  assert.equal(profile(restored).xp, 60);
+  assert.equal(profile(restored).gold, 15);
+});
 
 test("live snapshot gates confirmation, duplicate rewards and the weekly bonus", () => {
   const state = emptyProgress();
@@ -29,8 +48,8 @@ test("live snapshot gates confirmation, duplicate rewards and the weekly bonus",
   assert.equal(workStatus(first, snapshot).completed, 1);
   assert.equal(bossAllowance(first, week).total, 3);
   const second = claimWork(first, snapshot, calendar.key, "work", now);
-  assert.equal(profile(second).gold, 5);
-  assert.equal(profile(second).xp, 60);
+  assert.equal(profile(second).gold, 10);
+  assert.equal(profile(second).xp, 40);
   assert.equal(bossAllowance(second, week).total, 4);
   assert.equal(bossAllowance(second, week + 1).total, 3);
   assert.deepEqual(restoreProgress([...second.log].reverse()), second);
@@ -376,7 +395,7 @@ test("old journal preserves class, level and EXP bar, then new rewards add at th
   assert.equal(profile(progress).gold, profile(opened).gold);
   const updated = apply(progress, "work_reward", "todo:10", { day, category: "work" });
   assert.equal(profile(updated).level, 13);
-  assert.equal(profile(updated).levelXp, 40);
+  assert.equal(profile(updated).levelXp, 20);
   assert.equal(profile(updated).threshold, 280);
   assert.deepEqual(replay(updated), updated);
 });
