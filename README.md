@@ -125,6 +125,11 @@ Luồng AI bên ngoài trên dashboard: [docs/CLOUD_HANDOFF.md](docs/CLOUD_HANDO
   `10/10` canonical refresh, hai Local-AI status schema và zero mutation/write/
   inference/Cloud. Always-ready runtime dùng `KeepAlive=false`, chỉ báo start
   sau fresh backend/Serve readiness và không auto-retry startup failure.
+  Nếu private Serve thoát sau khi runtime đã sẵn sàng, backend loopback tiếp
+  tục chạy. Runtime chờ cùng nút Tailscale online và cấu hình Serve/Funnel sạch,
+  rồi thử mở lại riêng Serve (tối đa ba lần mở cho mỗi sự cố). Lệnh dừng hủy
+  việc nối lại. `private-runtime-status` hiển thị `reconnecting` hoặc
+  `blocked` và mã lỗi nếu chưa nối lại được.
 
 Capability hiện có gồm ReAct loop, memory/profile, todo, note, calendar local,
 đọc/tìm kiếm file local, web search, lưu nghiên cứu công khai và đọc lại thư
