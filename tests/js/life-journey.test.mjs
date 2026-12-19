@@ -24,6 +24,16 @@ test("reward labels show what the selected category actually grants", () => {
   assert.equal(workRewardLabel("work", { category: "work", steepXp: true }), "+40 EXP · +5 vàng");
 });
 
+test("a small task grants 5 EXP and 2 gold once, including after reload", () => {
+  const claimed = claimWork(emptyProgress(), snapshot, todo.key, "small", now);
+  assert.equal(workRewardLabel("small"), "+5 EXP · +2 vàng");
+  assert.equal(profile(claimed).xp, 5);
+  assert.equal(profile(claimed).gold, 2);
+  const restored = restoreProgress([...claimed.log].reverse());
+  assert.deepEqual(restored, claimed);
+  assert.equal(claimWork(restored, snapshot, todo.key, "small", now), null);
+});
+
 test("new work rewards coexist with old receipts after reload", () => {
   const old = restoreProgress([{ action: "work_reward", id: "todo:10", day, category: "work", steepXp: true }]);
   assert.equal(profile(old).xp, 40);
