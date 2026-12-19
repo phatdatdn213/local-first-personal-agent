@@ -67,7 +67,9 @@ def test_journey_page_is_same_origin_with_versioned_assets_and_no_read_pilot_sco
 ) -> None:
     settings = make_test_settings(tmp_path, api_key="test")
     with TestClient(create_app(settings)) as client:
-        assert 'href="/static/life-journey/index.html"' in client.get("/dashboard").text
+        dashboard = client.get("/dashboard").text
+        assert 'id="life-journey-nav"' in dashboard
+        assert 'href="/static/life-journey/index.html"' in dashboard
         page = client.get("/static/life-journey/index.html")
         assert page.status_code == 200
         assert page.headers["cache-control"] == "no-store"

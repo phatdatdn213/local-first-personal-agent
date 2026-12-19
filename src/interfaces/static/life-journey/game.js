@@ -49,6 +49,7 @@ const xpForLevel = (level) => {
 
 export const workRewards = {
   general: { title: 'Việc thường', xp: 20 },
+  small: { title: 'Việc nhỏ', xp: 5, gold: 2 },
   study: { title: 'Học tập / nghiên cứu', xp: 20, gains: { int: 2 } },
   work: { title: 'Công việc', xp: 20, gold: 10 },
   gym: { title: 'Tập luyện', xp: 20, gains: { str: 2, dex: 1 } },
@@ -671,9 +672,10 @@ function reduceEvent(progress, action, id, details, replay) {
         (!replay && Object.hasOwn(progress.sharedClaims ?? {}, id))) return null;
     const rewardVersion = category === 'work' && (!replay || details.rewardVersion === workRewardVersion)
       ? { rewardVersion: workRewardVersion } : {};
+    const curve = category === 'small' ? { steepXp: true } : xpCurveEvent(details, replay);
     return {
       ...progress, claims: { ...progress.claims, [id]: day },
-      log: [{ action, id, day, category, ...xpCurveEvent(details, replay), ...rewardVersion }, ...progress.log],
+      log: [{ action, id, day, category, ...curve, ...rewardVersion }, ...progress.log],
     };
   }
   if (action === 'work_day') {

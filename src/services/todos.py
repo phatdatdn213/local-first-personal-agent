@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from src.core.todo_request import MAX_TODO_TIMESTAMP_CHARS
+from src.core.todo_request import FoodRepeatRule, MAX_TODO_TIMESTAMP_CHARS, TodoRepeatInterval
 from src.memory.store import DataStore
 
 
@@ -43,6 +44,68 @@ class TodoService:
 
     def __init__(self, store: DataStore) -> None:
         self._store = store
+
+    @staticmethod
+    def daily_day() -> str:
+        return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date().isoformat()
+
+    def start_daily(
+        self,
+        title: str,
+        description: str,
+        interval: TodoRepeatInterval = "daily",
+        repeat_on: int | None = None,
+    ) -> int:
+        return self._store.start_daily_todo(
+            title, description, self.daily_day(), interval, repeat_on
+        )
+
+    def repeat_rules(self) -> list[dict[str, Any]]:
+        return self._store.todo_repeat_rules()
+
+    def food_repeat_rules(self) -> list[dict[str, Any]]:
+        return self._store.food_repeat_rules()
+
+    def save_food_repeat(self, rule: FoodRepeatRule, expected: dict[str, Any] | None) -> None:
+        self._store.save_food_repeat(rule, self.daily_day(), expected)
+
+    def stop_repeat_rule(self, rule_id: int) -> bool:
+        return self._store.stop_todo_repeat_rule(rule_id)
+
+    def repeat_intervals(self) -> dict[int, str]:
+        return self._store.todo_repeat_intervals()
+
+    def refresh_daily(self) -> None:
+        self._store.refresh_daily_todos(self.daily_day())
+
+    def daily_rule_ids(self) -> set[int]:
+        return self._store.daily_todo_rule_ids()
+
+    def stop_daily(self, todo_id: int) -> bool:
+        return self._store.stop_daily_todo(todo_id)
+
+    def apply_food_group(
+        self,
+        *,
+        booking: str,
+        legacy_marker: str,
+        previous: dict[str, Any] | None,
+        next_title: str | None,
+        next_marker: str,
+        next_due: str | None,
+        project_id: int | None,
+        bind: bool = False,
+    ) -> bool:
+        return self._store.apply_food_todo_group(
+            booking=booking,
+            legacy_marker=legacy_marker,
+            previous=previous,
+            next_title=next_title,
+            next_marker=next_marker,
+            next_due=next_due,
+            project_id=project_id,
+            bind=bind,
+        )
 
     def add(
         self,

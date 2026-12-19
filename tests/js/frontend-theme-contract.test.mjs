@@ -222,7 +222,13 @@ const ASSET_SIZE_BUDGET = Object.freeze({
   // Read-only Vault Calendar labels and all-day presentation add at most 0.5 KiB.
   // Vault module projections and immutable-card controls add at most 1.25 KiB.
   // The two-way loopback workspace handoff adds less than 2 KiB.
-  javascriptBytes: 864_032,
+  // Bounded 24-hour API-key persistence adds less than 2 KiB.
+  // Work Knowledge proposal inbox integration adds less than 0.5 KiB.
+  // Project details include read-only report disclosures.
+  // Daily Todo setup and stop controls.
+  // Weekday and month-day pickers plus management for schedules with no Todo yet.
+  // Food booking progress in the Action Center and linked Todo notes.
+  javascriptBytes: 876_060,
   themeAssetBytes: 150 * 1024,
   newProductionBytes: 250 * 1024,
 });

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
+from src.core.todo_request import FoodRepeatRule, TODO_REPEAT_LABELS, TodoRepeatInterval
+
 _MAX_TITLE_CHARS = 180
 _MAX_DESCRIPTION_CHARS = 500
 _MAX_FIELD_LABEL_CHARS = 80
@@ -211,6 +213,161 @@ def _add_todo(arguments: Mapping[str, Any], risk: str) -> ApprovalPresentation:
             _field("Tiêu đề", _text(arguments, "title", limit=300)),
             _field("Mô tả", _text(arguments, "description", limit=800)),
             _field("Thời hạn", _format_datetime(arguments.get("due_at"))),
+        ),
+    )
+
+
+def build_daily_todo_presentation(
+    *,
+    title: str,
+    description: str,
+    stop: bool,
+    interval: TodoRepeatInterval = "daily",
+    repeat_on: int | None = None,
+) -> ApprovalPresentation:
+    anchor = {
+        "daily": "Lặp mỗi ngày.",
+        "weekly": "Lặp vào cùng thứ của tuần.",
+        "monthly": "Lặp vào cùng ngày của tháng. Nếu tháng thiếu ngày đó, dùng ngày cuối tháng.",
+    }[interval]
+    label = TODO_REPEAT_LABELS[interval]
+    if repeat_on is not None and interval == "weekly":
+        weekday = "Chủ nhật" if repeat_on == 7 else f"Thứ {repeat_on + 1}"
+        label = f"{label} · {weekday}"
+    elif repeat_on is not None and interval == "monthly":
+        label = f"{label} · ngày {repeat_on}"
+    return _presentation(
+        title="Dừng lặp công việc" if stop else "Tạo công việc lặp",
+        description=(
+            "Dừng tạo các lượt mới. Các Todo đã có vẫn được giữ."
+            if stop
+            else f"Tạo lượt đầu vào ngày khớp lịch kể từ khi duyệt, theo giờ Việt Nam. {anchor} "
+            "Việc chưa xong được lưu trữ sau ngày đến hạn. Không có nhắc giờ. "
+            "Lịch lặp được lưu trong SQLite trên máy."
+        ),
+        risk="local_write",
+        fields=_fields(
+            _field("Công việc", title),
+            _field("Mô tả", description),
+            _field("Lặp lại", label) if not stop else None,
+        ),
+    )
+
+
+def build_food_group_presentation(
+    *,
+    booking: str,
+    previous: str | None,
+    next_title: str | None,
+    previous_group: str,
+    next_group: str,
+    previous_step: str,
+    next_step: str,
+    status: str,
+    posting: str,
+    payment: str,
+    due: str,
+    mode: str,
+    project: bool,
+) -> ApprovalPresentation:
+    title, description = {
+        "bind": ("Gắn Todo cũ với nhóm Food", "Giữ mã Todo cũ vì booking và mã bước trùng khớp."),
+        "create": ("Tạo Todo cho nhóm Food", "Nhóm hiện tại đang làm và chưa có Todo."),
+        "advance": ("Chuyển nhóm Food", "Đóng Todo nhóm cũ và tạo Todo nhóm mới trong cùng lần duyệt."),
+        "payment_complete": (
+            "Hoàn thành Todo nhận thanh toán",
+            "Vault đã xác nhận nhận đủ tiền. Trạng thái booking vẫn theo hồ sơ Food.",
+        ),
+        "complete": (
+            "Đóng Todo nhóm Food",
+            "Hồ sơ booking đã hoàn tất."
+            if status == "Hoàn tất"
+            else "Booking đã chuyển nhóm. Nhóm mới đang chờ.",
+        ),
+    }[mode]
+    return _presentation(
+        title=title,
+        description=description,
+        risk="local_write",
+        fields=_fields(
+            _field("Booking", booking),
+            _field("Todo cũ", previous),
+            _field("Todo sau duyệt", next_title),
+            _field("Nhóm đã duyệt", (previous_group or "Todo cũ chưa có mã nhóm") if previous else ""),
+            _field("Nhóm trong vault", next_group),
+            _field("Bước trước theo nhật ký", previous_step),
+            _field("Bước hiện tại", next_step),
+            _field("Trạng thái booking", status),
+            _field("Đăng bài", posting),
+            _field("Thanh toán", payment),
+            _field("Hạn", due or "Chưa có hạn"),
+            _field("Mục tiêu", "Food") if project else None,
+        ),
+    )
+
+
+def build_food_repeat_presentation(
+    *,
+    title: str,
+    rule: FoodRepeatRule | None,
+    period: str,
+    updating: bool,
+) -> ApprovalPresentation:
+    if rule is None:
+        return _presentation(
+            title="Hoàn thành Todo định kỳ Food",
+            description="Vault đã xác nhận hoàn tất đúng kỳ của Todo.",
+            risk="local_write",
+            fields=_fields(_field("Công việc", title), _field("Kỳ", period)),
+        )
+    return _presentation(
+        title="Cập nhật lịch định kỳ Food" if updating else "Thiết lập lịch định kỳ Food",
+        description="Lưu lịch đã duyệt để Trợ lý tự tạo lượt Todo khi đến ngày.",
+        risk="local_write",
+        fields=_fields(
+            _field("Công việc", title),
+            _field("Lặp lại", "Ngày 1 hằng tháng" if rule.interval == "monthly" else "Hằng ngày"),
+            _field("Giờ nhắc Việt Nam", rule.reminder or "Không đặt giờ"),
+            _field("Kỳ công việc", "Tháng trước" if rule.interval == "monthly" else "Ngày hiện tại"),
+        ),
+    )
+
+
+def build_workspace_todo_presentation(
+    *,
+    title: str,
+    due_at: str | None,
+    previous: Mapping[str, Any] | None,
+    review_day: str | None = None,
+    complete: bool = False,
+) -> ApprovalPresentation:
+    if review_day:
+        return _presentation(
+            title="Hoàn thành Todo chấm phiên AI CRM" if complete else "Tạo Todo chấm phiên AI CRM",
+            description=(
+                "Đã xác minh báo cáo chính thức của đúng ngày phiên trong Personal OS."
+                if complete
+                else "Phiên cần chấm theo lịch làm việc trong Personal OS."
+            ),
+            risk="local_write",
+            fields=_fields(
+                _field("Việc cần làm", str(previous["id"])) if previous else None,
+                _field("Tiêu đề", title),
+                _field("Ngày phiên", review_day),
+                _field("Ngày chấm theo lịch", due_at[:10]) if due_at and not complete else None,
+            ),
+        )
+    return _presentation(
+        title="Cập nhật Todo từ Work Knowledge" if previous else "Tạo Todo từ Work Knowledge",
+        description="Lưu vào Công việc trên máy để Hành trình đọc theo ngày.",
+        risk="local_write",
+        fields=_fields(
+            _field("Tiêu đề cũ", _text(previous, "title", limit=300)) if previous else None,
+            _field("Tiêu đề", title),
+            _field("Hạn cũ", _format_datetime(previous.get("due_at")) or "Không đặt hạn")
+            if previous
+            else None,
+            _field("Hạn", _format_datetime(due_at) or "Không đặt hạn"),
         ),
     )
 

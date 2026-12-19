@@ -15,6 +15,7 @@ class FakeElement {
     this.innerHTML = "";
     this.listeners = new Map();
     this.textContent = "";
+    this.children = [];
   }
 
   addEventListener(name, callback) {
@@ -27,6 +28,14 @@ class FakeElement {
 
   contains() {
     return true;
+  }
+
+  append(...children) {
+    this.children.push(...children);
+  }
+
+  replaceChildren(...children) {
+    this.children = children;
   }
 
   focus() {
@@ -52,7 +61,11 @@ function pendingApproval(id = "approval-1", allowAlways = false) {
   };
 }
 
-function fixture(apiHandler, refresh = async () => {}, requestAllowed = () => true) {
+function fixture(
+  apiHandler,
+  refresh = async () => {},
+  requestAllowed = (path) => !["/workspace-todo-proposals", "/workspace-food-progress"].includes(path),
+) {
   const elements = new Map();
   const requests = [];
   const responses = [];
@@ -65,6 +78,9 @@ function fixture(apiHandler, refresh = async () => {}, requestAllowed = () => tr
     sessionId: "session-1",
   };
   const documentRef = {
+    createElement() {
+      return new FakeElement();
+    },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, new FakeElement());
       return elements.get(id);
@@ -130,14 +146,65 @@ test("platform runtime owns pending reads and Action Center rendering", async ()
   view.runtime.destroy();
 });
 
-test("the active session still loads when Secretary approvals are excluded", async () => {
+test("the active session still loads when separate approval inboxes are excluded", async () => {
   const pending = pendingApproval("local-action");
   const view = fixture(({ path }) => {
     assert.equal(path, "/approvals");
     return [pending];
-  }, undefined, (path) => path !== "/secretary/proposals");
+  }, undefined, (path) => path === "/approvals");
   assert.deepEqual(await view.runtime.loadPendingApprovals(), [pending]);
   assert.deepEqual(view.requests.map(({ path }) => path), ["/approvals"]);
+});
+
+test("Workspace Todo approval uses its own session and keeps the active chat", async () => {
+  const pending = pendingApproval("workspace-reminder-todo-fixture");
+  const proposalSession = "workspace-reminder-todo-fixture";
+  let decided = false;
+  const view = fixture(({ path, options }) => {
+    if (path === "/workspace-todo-proposals") {
+      assert.equal(options.omitSession, true);
+      return decided ? [] : [{ session_id: proposalSession, pending_approval: pending }];
+    }
+    if (path === "/approvals") return [];
+    assert.equal(path, `/approvals/${pending.id}/approve`);
+    assert.equal(options.headers["X-Session-ID"], proposalSession);
+    decided = true;
+    return { response: "Đã lưu", pending_approvals: [] };
+  }, undefined, (path) => path === "/workspace-todo-proposals");
+  assert.deepEqual(await view.runtime.loadPendingApprovals(), [pending]);
+  await view.runtime.resolve(pending.id, "once");
+  assert.equal(decided, true);
+  assert.deepEqual(view.sessions, []);
+});
+
+test("Food progress stays visible without approvals and renders vault text as text", async () => {
+  const view = fixture(({ path, options }) => {
+    if (path === "/approvals") return [];
+    assert.equal(path, "/workspace-food-progress");
+    assert.equal(options.omitSession, true);
+    return [{
+      booking: "BK-2099-001",
+      title: "Brand thử · Quay, dựng, lồng tiếng",
+      status: "Đang chờ",
+      step: "cho-duyet-demo-01",
+      due: "2099-01-01",
+      todo_id: 42,
+      posting_label: "Chưa xác minh",
+      payment_label: "Đã nhận đủ",
+      detail: "<img src=x>",
+      url: "obsidian://open?vault=fixture",
+    }];
+  }, undefined, (path) => path === "/workspace-food-progress");
+
+  assert.deepEqual(await view.runtime.loadPendingApprovals(), []);
+  assert.equal(view.elements.get("foodProgress").hidden, false);
+  const [card] = view.elements.get("foodProgressList").children;
+  assert.match(card.children[1].textContent, /Đang chờ · cho-duyet-demo-01 · Hạn 2099-01-01 · Todo #42/);
+  assert.equal(card.children[2].textContent, "Đăng bài · Chưa xác minh");
+  assert.equal(card.children[3].textContent, "Thanh toán · Đã nhận đủ");
+  assert.equal(card.children[4].textContent, "<img src=x>");
+  assert.equal(card.children[4].innerHTML, "");
+  assert.equal(card.children[5].href, "obsidian://open?vault=fixture");
 });
 
 test("Secretary proposal uses its own session without replacing chat session", async () => {

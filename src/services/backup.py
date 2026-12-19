@@ -100,6 +100,8 @@ _EXPECTED_SCHEMA: dict[str, tuple[str, ...]] = {
 }
 
 _OPTIONAL_SCHEMA: dict[str, tuple[str, ...]] = {
+    "daily_todo_rules": ("id", "title", "description", "last_day", "last_todo_id", "active"),
+    "todo_repeat_intervals": ("rule_id", "interval", "anchor_day"),
     # Backward-compatible Phase 2 extension. Older v1 archives may not have
     # this table; DataStore.initialize() creates it on the next application
     # start. No unknown table is accepted.
@@ -441,6 +443,8 @@ def _validate_schema(connection: sqlite3.Connection) -> None:
     allowed_tables = required_tables | set(_OPTIONAL_SCHEMA)
     if not required_tables <= tables or not tables <= allowed_tables:
         raise BackupError("SQLite snapshot không tương thích schema hiện tại.")
+    if "todo_repeat_intervals" in tables and "daily_todo_rules" not in tables:
+        raise BackupError("SQLite snapshot thiếu bảng quy tắc lặp Todo.")
     expected_schema = {
         **_EXPECTED_SCHEMA,
         **{table: columns for table, columns in _OPTIONAL_SCHEMA.items() if table in tables},

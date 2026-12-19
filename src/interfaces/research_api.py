@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -68,9 +69,7 @@ def create_research_router(
                 for item in read_workspace_research_projections(rd_lab_root)
                 if not query
                 or query
-                in " ".join(
-                    [str(item.get("title", "")), *map(str, item.get("tags", []))]
-                ).casefold()
+                in " ".join([str(item["title"]), *cast(list[str], item["tags"])]).casefold()
             ]
             projected_summaries = [
                 {key: item[key] for key in ("id", "title", "tags", "created_at", "updated_at")}
@@ -104,7 +103,7 @@ def create_research_router(
         value = next(
             (
                 item
-                for item in read_workspace_research_projections(rd_lab_root)
+                for item in read_workspace_research_projections(rd_lab_root, detail_id=note_id)
                 if item["id"] == note_id
             ),
             None,
@@ -116,19 +115,8 @@ def create_research_router(
                 status_code=404,
                 detail="Không tìm thấy ghi chú nghiên cứu này.",
             )
-        return ResearchNoteDetail(
-            **{
-                key: value[key]
-                for key in (
-                    "id",
-                    "title",
-                    "tags",
-                    "created_at",
-                    "updated_at",
-                    "content",
-                    "sources",
-                )
-            }
+        return ResearchNoteDetail.model_validate(
+            {field: value[field] for field in ResearchNoteDetail.model_fields}
         )
 
     return router

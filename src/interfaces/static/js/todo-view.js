@@ -15,6 +15,11 @@ export const TODO_VIEW_IDS = Object.freeze({
   createTitle: "remoteTodoCreateTitle",
   createDescription: "remoteTodoCreateDescription",
   createDue: "remoteTodoCreateDue",
+  createInterval: "remoteTodoCreateInterval",
+  repeatWeekday: "remoteTodoRepeatWeekday",
+  repeatMonthday: "remoteTodoRepeatMonthday",
+  repeatRules: "todoRepeatRules",
+  repeatRulesList: "todoRepeatRulesList",
   createStatus: "remoteTodoCreateStatus",
 });
 
@@ -66,6 +71,26 @@ export function mountTodoView(mountElement) {
     <label>Thời hạn
       <input id="${TODO_VIEW_IDS.createDue}" type="datetime-local" />
     </label>
+    <label hidden>Lặp lại
+      <select id="${TODO_VIEW_IDS.createInterval}">
+        <option value="">Không lặp</option>
+        <option value="daily">Hằng ngày</option>
+        <option value="weekly">Hằng tuần</option>
+        <option value="monthly">Hằng tháng</option>
+      </select>
+    </label>
+    <label hidden>Thứ lặp
+      <select id="${TODO_VIEW_IDS.repeatWeekday}" disabled>
+        <option value="">Chọn thứ</option>
+        <option value="1">Thứ Hai</option><option value="2">Thứ Ba</option>
+        <option value="3">Thứ Tư</option><option value="4">Thứ Năm</option>
+        <option value="5">Thứ Sáu</option><option value="6">Thứ Bảy</option>
+        <option value="7">Chủ nhật</option>
+      </select>
+    </label>
+    <label hidden>Ngày trong tháng
+      <input id="${TODO_VIEW_IDS.repeatMonthday}" type="number" min="1" max="31" step="1" disabled />
+    </label>
     <button class="button" type="submit">Kiểm tra trước khi tạo</button>
     <p class="meta" id="${TODO_VIEW_IDS.createStatus}" aria-live="polite"></p>
   `;
@@ -74,8 +99,13 @@ export function mountTodoView(mountElement) {
   reminderAlerts.id = TODO_VIEW_IDS.reminderAlerts;
   const todoList = documentRef.createElement("div");
   todoList.id = TODO_VIEW_IDS.todoList;
+  const repeatRules = documentRef.createElement("details");
+  repeatRules.id = TODO_VIEW_IDS.repeatRules;
+  repeatRules.className = "card disclosure-card";
+  repeatRules.hidden = true;
+  repeatRules.innerHTML = `<summary>Lịch lặp đã thiết lập</summary><div id="${TODO_VIEW_IDS.repeatRulesList}"></div>`;
 
-  mountElement.replaceChildren(heading, reminderAlerts, todoList, createForm, notifications);
+  mountElement.replaceChildren(heading, reminderAlerts, todoList, createForm, repeatRules, notifications);
   mountElement.dataset.featureView = "tasks";
   let owned = true;
   return Object.freeze({
@@ -111,6 +141,12 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
   if (todo.due_at) schedule.push(`Hạn: ${formatLocalTime(todo.due_at)}`);
   if (todo.remind_at) schedule.push(`Nhắc: ${formatLocalTime(todo.remind_at)}`);
   const technicalDetails = [];
+  const rawDescription = String(todo.description || "");
+  const foodLink = rawDescription.match(
+    /^food-(?:(?:group|step):(BK-\d{4}-\d+):[a-z0-9-]+|repeat:food-[a-z-]+:(\d{4}-\d{2}(?:-\d{2})?))(?:\n|$)/u,
+  );
+  const description = foodLink ? rawDescription.slice(foodLink[0].length) : rawDescription;
+  if (foodLink) technicalDetails.push(foodLink[1] || `Kỳ ${foodLink[2]}`);
   if (todo.read_only === true || String(todo.source || "").startsWith("vault:")) {
     technicalDetails.push("Từ Vault · Chỉ đọc");
   }
@@ -129,7 +165,7 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
           <summary>Sửa</summary>
           <div class="todo-edit-fields">
             <label>Tiêu đề<input data-todo-edit="title" maxlength="256" value="${escapeHtml(todo.title || "")}" /></label>
-            <label>Mô tả<textarea data-todo-edit="description" maxlength="2000">${escapeHtml(todo.description || "")}</textarea></label>
+            <label>Mô tả<textarea data-todo-edit="description" maxlength="2000">${escapeHtml(description)}</textarea></label>
             <label>Thời hạn<input data-todo-edit="due_at" type="datetime-local" value="${escapeHtml(reminderInputValue(todo.due_at))}" /></label>
             ${todoActionButton("Kiểm tra thay đổi", "update_todo", todoId)}
           </div>
@@ -163,19 +199,27 @@ function todoCard(todo, { allowMutations = true, remoteMutations = false } = {})
   return `
     <div class="card todo-card" data-todo-status="${status}">
       <h4>${icon} ${escapeHtml(todo.title)}</h4>
+      ${todo.daily_repeat === true ? `<p class="meta">${(
+        todo.repeat_interval === "weekly" ? "Lặp hằng tuần"
+          : todo.repeat_interval === "monthly" ? "Lặp hằng tháng" : "Lặp mỗi ngày"
+      )}</p>` : ""}
       ${schedule.length ? `<p class="todo-schedule">${escapeHtml(schedule.join(" · "))}</p>` : ""}
-      ${(todo.description || technicalDetails.length) ? `<details class="todo-card-details">
+      ${(description || technicalDetails.length) ? `<details class="todo-card-details">
         <summary>Chi tiết</summary>
-        ${linkedVaultDescription(todo.description)}
+        ${linkedVaultDescription(description)}
         ${technicalDetails.length ? `<p class="meta">${escapeHtml(technicalDetails.join(" · "))}</p>` : ""}
       </details>` : ""}
-      <div class="todo-actions">${actions}</div>
+      <div class="todo-actions">${actions}${allowMutations && remoteMutations && mutableId && todo.daily_repeat === true
+        ? todoActionButton("Dừng lặp", "stop_daily", todoId) : ""}</div>
     </div>
   `;
 }
 
 function linkedVaultDescription(description) {
   if (!description) return "";
+  if (/^food-step:BK-\d{4}-\d+:[0-9a-f]{64}$/.test(description)) {
+    return "<p>Bước từ hồ sơ Food trong Work Knowledge</p>";
+  }
   const linked = /^Nguồn Obsidian: (obsidian:\/\/open\?[^\s]+)\nworkspace:(?:work_knowledge|strategist_lab):[0-9a-f]{64}$/.exec(description);
   return linked
     ? `<p><a href="${escapeHtml(linked[1])}">Mở ghi chú nguồn trong Obsidian</a></p>`

@@ -7,16 +7,23 @@ import re
 import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from json import JSONDecoder
 from datetime import UTC, date, datetime, time, timedelta
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
+from typing import Literal
 from urllib.parse import parse_qs, urlencode, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from src.core.todo_request import FOOD_REPEAT_INTERVALS, FoodRepeatRule, parse_food_repeat_rule
 
 MAX_NOTE_BYTES = 256 * 1024
 MAX_DIRECTORY_ENTRIES = 512
 MAX_ROWS = 40
 MAX_WORK_NOTES = 160
+AI_CRM_PROJECT_TITLE = "Chất lượng bot AI CRM"
+_AI_CRM_REPORT_DIR = "20_PROJECTS/AI_CRM/TASK_NOTES"
 DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 NOTE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 WIKI = re.compile(r"\[\[([^\[\]]+?)\]\]")
@@ -150,6 +157,7 @@ def _frontmatter(text: str) -> dict[str, str]:
         if delimiter and key in {
             "trang_thai",
             "buoc_tiep_theo",
+            "buoc_id",
             "cho_ai",
             "han",
             "tailnet_calendar",
@@ -159,6 +167,169 @@ def _frontmatter(text: str) -> dict[str, str]:
                 raise ValueError("duplicate_property")
             values[key] = value.strip().strip("\"'")
     return values
+
+
+FOOD_GROUPS = {
+    "chot-booking": "Chốt booking, nhận brief, lên lịch quay",
+    "san-xuat-clip": "Quay, dựng, lồng tiếng",
+    "dang-bai": "Đăng bài",
+    "nhan-thanh-toan": "Nhận thanh toán",
+}
+FOOD_POSTING_LABELS = {
+    "": "Chưa xác minh",
+    "chua_dang": "Chưa đăng",
+    "da_dang": "Đã đăng",
+}
+FOOD_PAYMENT_LABELS = {
+    "": "Chưa xác minh",
+    "chua": "Chưa nhận thanh toán",
+    "mot_phan": "Đã nhận một phần",
+    "da_du": "Đã nhận đủ",
+}
+FOOD_BOOKING_ID = re.compile(r"BK-\d{4}-\d+")
+_FOOD_STEP_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,47}")
+_FOOD_JOURNAL_TRANSITION = re.compile(r"`([a-z0-9._-]+)`\s*→\s*`([a-z0-9._-]+)`")
+
+
+@dataclass(frozen=True)
+class FoodBooking:
+    booking: str
+    projection_id: int
+    title: str
+    url: str
+    group: str = ""
+    status: str = ""
+    posting: str = ""
+    payment: str = ""
+    step: str = ""
+    detail: str = ""
+    waiting_for: str = ""
+    due: str = ""
+    previous_step: str = ""
+    evidence: str = ""
+    issue: str = ""
+
+    @property
+    def legacy_step_marker(self) -> str:
+        return f"food-step:{self.booking}:{sha256(self.step.encode()).hexdigest()}" if self.step else ""
+
+
+def _food_fields(note: str, keys: frozenset[str] = frozenset({
+    "loai", "id", "nhom_todo", "trang_thai", "buoc_id", "buoc_tiep_theo",
+    "han", "cho_ai", "tieu_de_tailnet", "tailnet_title", "dang_bai", "thanh_toan",
+})) -> dict[str, str]:
+    lines = note.splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ValueError("missing_frontmatter")
+    values = {}
+    for line in lines[1 : lines.index("---", 1)]:
+        key, _, value = line.partition(":")
+        if key not in keys:
+            continue
+        if key in values:
+            raise ValueError("duplicate_property")
+        value = value.strip()
+        if value.startswith('"'):
+            # Obsidian emits double-quoted strings with JSON-compatible escapes.
+            decoded, end = JSONDecoder().raw_decode(value)
+            suffix = value[end:].lstrip()
+            if suffix and not suffix.startswith("#"):
+                raise ValueError("invalid_food_property")
+            value = decoded
+        elif value.startswith("'"):
+            quoted = re.fullmatch(r"'((?:[^']|'')*)'\s*(?:#.*)?", value)
+            if quoted is None:
+                raise ValueError("invalid_food_property")
+            value = quoted[1].replace("''", "'")
+        elif value.startswith(("[", "{", "|", ">", "&", "*", "!")):
+            raise ValueError("unsupported_food_property")
+        else:
+            value = re.split(r"(?:^|\s+)#", value, maxsplit=1)[0].rstrip()
+            if value.casefold() in {"null", "~"}:
+                value = ""
+        values[key] = value
+    return values
+
+
+def read_food_repeat_rules(root: Path | None) -> list[FoodRepeatRule]:
+    if root is None:
+        return []
+    rules = []
+    try:
+        with _open_vault(root) as vault:
+            for identity, interval in FOOD_REPEAT_INTERVALS.items():
+                try:
+                    fields = _food_fields(
+                        vault.read(f"40-Quy-trinh/Lich-dinh-ky-Food/{identity}.md"),
+                        frozenset({
+                            "loai", "id", "ten", "tan_suat", "mui_gio",
+                            "gio_nhac", "ngay_trong_thang", "quy_tac_ky",
+                        }),
+                    )
+                except (OSError, ValueError):
+                    continue
+                monthly = interval == "monthly"
+                expected = {
+                    "loai": "lich_dinh_ky",
+                    "id": identity,
+                    "tan_suat": "hang_thang" if monthly else "hang_ngay",
+                    "mui_gio": "Asia/Ho_Chi_Minh",
+                    "ngay_trong_thang": "1" if monthly else "",
+                    "quy_tac_ky": "thang_truoc" if monthly else "ngay_hien_tai",
+                }
+                title = _plain(fields.get("ten", ""), 160)
+                rule = FoodRepeatRule(identity, title, fields.get("gio_nhac", ""))
+                if title and all(fields.get(k, "") == v for k, v in expected.items()):
+                    if parse_food_repeat_rule(rule.description) is not None:
+                        rules.append(rule)
+    except (OSError, ValueError):
+        return []
+    return rules
+
+
+def read_food_repeat_results(root: Path | None, markers: list[str]) -> dict[str, str]:
+    """Resolve only canonical result paths for known, existing Todo occurrences."""
+    if root is None or not markers:
+        return {}
+    evidence = {}
+    try:
+        with _open_vault(root) as vault:
+            for marker in markers:
+                prefix, _, rest = marker.partition(":")
+                identity, _, period = rest.partition(":")
+                if prefix != "food-repeat" or identity not in FOOD_REPEAT_INTERVALS:
+                    continue
+                monthly = FOOD_REPEAT_INTERVALS[identity] == "monthly"
+                pattern = r"\d{4}-\d{2}" if monthly else r"\d{4}-\d{2}-\d{2}"
+                if not re.fullmatch(pattern, period):
+                    continue
+                suffix = "Food" if monthly else identity
+                try:
+                    note = vault.read(f"60-Review/{period}-{suffix}.md")
+                    fields = _food_fields(note, frozenset({"ma_viec", "ky", "trang_thai"}))
+                except (OSError, ValueError):
+                    continue
+                if fields == {"ma_viec": identity, "ky": period, "trang_thai": "hoan_tat"}:
+                    evidence[marker] = sha256(note.encode()).hexdigest()
+    except (OSError, ValueError):
+        return {}
+    return evidence
+
+
+def _food_journal(note: str, booking: str, step: str) -> tuple[str, str]:
+    if not step:
+        return "", ""
+    try:
+        section = _section(note, "Nhật ký quyết định")
+    except ValueError:
+        return "", ""
+    for line in reversed(section.splitlines()):
+        if booking not in line.split(" · "):
+            continue
+        match = _FOOD_JOURNAL_TRANSITION.search(line)
+        if match and match[2] == step and _FOOD_STEP_ID.fullmatch(match[1]):
+            return match[1], _plain(line.lstrip("- "), 450)
+    return "", ""
 
 
 def _link(cell: str, prefix: str) -> str:
@@ -172,10 +343,10 @@ def _link(cell: str, prefix: str) -> str:
     return path if path.endswith(".md") else path + ".md"
 
 
-def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
-    crm_notes = "20_PROJECTS/AI_CRM/TASK_NOTES"
-    quality = []
-    weekly = []
+def _personal_os(vault: Vault, *, ai_crm_only: bool = False) -> dict[str, list[dict[str, str]]]:
+    crm_notes = _AI_CRM_REPORT_DIR
+    quality: list[dict[str, str]] = []
+    weekly: list[dict[str, str]] = []
     try:
         crm_files = vault.names(crm_notes)
     except FileNotFoundError:
@@ -203,7 +374,10 @@ def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
         if len(quality) == 8 and len(weekly) == 8:
             break
     reports: list[str] = []
-    for project in vault.names("20_PROJECTS", directories=True)[:MAX_ROWS]:
+    projects = (
+        ["AI_CRM"] if ai_crm_only else vault.names("20_PROJECTS", directories=True)[:MAX_ROWS]
+    )
+    for project in projects:
         directory = f"20_PROJECTS/{project}/TASK_NOTES"
         try:
             reports.extend(
@@ -235,13 +409,17 @@ def _personal_os(vault: Vault) -> dict[str, list[dict[str, str]]]:
     }
 
 
-def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
+def _work_knowledge(
+    vault: Vault, *, include_food: bool = True
+) -> dict[str, list[dict[str, str]]]:
     work = []
     notes_read = 0
     for category in vault.names("10-Cong-viec", directories=True)[:MAX_ROWS]:
         directory = f"10-Cong-viec/{category}"
         for name in vault.names(directory):
             if not re.fullmatch(r"(?:BK|TR|PB|EX)-\d{4}-\d+\.md", name):
+                continue
+            if not include_food and category == "Food" and name.startswith("BK-"):
                 continue
             notes_read += 1
             if notes_read > MAX_WORK_NOTES:
@@ -401,6 +579,7 @@ def _strategist(vault: Vault) -> dict[str, list[dict[str, str]]]:
                 item = vault.item(
                     review, f"{_plain(row[0])} · Ôn {mark}", detail=result, day=_day(day)
                 )
+                item["lesson_title"] = _plain(row[1], 120)
                 if item["date"] and not result and mark in {"+1", "+5", "+30"}:
                     item["reminder_key"] = sha256(f"{review}:{mark}".encode()).hexdigest()
                     if tailnet_title:
@@ -490,6 +669,23 @@ def _item_path(item: dict[str, str]) -> str:
 
 def _note_body(note: str) -> str:
     return re.sub(r"\A---\r?\n.*?\r?\n---(?:\r?\n|\Z)", "", note, count=1, flags=re.S).strip()
+
+
+def read_connected_note_content(root: Path | None, source: str, note_id: str) -> str | None:
+    body = read_workspace_note(root, source, note_id)
+    if body is None or source != "personal_os":
+        return body
+    return _personal_os_result_sections(body)
+
+
+def _personal_os_result_sections(body: str) -> str:
+    # Personal OS connects report results, independent of any adjacent runbook or transcript.
+    sections = re.split(r"(?m)(?=^##[ \t]+)", body)
+    return "\n\n".join(
+        section.strip()
+        for section in sections
+        if re.match(r"^##[ \t]+(?:Kết quả|Tổng kết|Kết luận|Điểm số)\b", section, re.IGNORECASE)
+    )
 
 
 def _metadata(note: str, key: str) -> str:
@@ -745,15 +941,17 @@ def _projection_timestamp(day: str) -> str:
     return f"{day}T00:00:00+07:00" if _day(day) else "1970-01-01T00:00:00+07:00"
 
 
-def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]]:
-    """Project open Work Knowledge identities as immutable Todo-shaped rows."""
-    snapshot = _snapshot(root, _work_knowledge)
+def read_workspace_todo_projections(
+    root: Path | None, *, include_food: bool = True
+) -> list[dict[str, object]]:
+    """Project actionable Work Knowledge identities as immutable Todo-shaped rows."""
+    snapshot = _snapshot(root, lambda vault: _work_knowledge(vault, include_food=include_food))
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
         return []
     projected: list[dict[str, object]] = []
     seen: set[str] = set()
-    for group_name in ("Đang làm", "Đang chờ"):
+    for group_name in ("Đang làm",):
         rows = groups.get(group_name)
         if not isinstance(rows, list):
             continue
@@ -762,7 +960,8 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
                 continue
             note_id = row.get("note_id")
             try:
-                identity = PurePosixPath(_item_path(row)).stem
+                path = PurePosixPath(_item_path(row))
+                identity = path.stem
             except (KeyError, ValueError):
                 continue
             if (
@@ -773,10 +972,16 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
             ):
                 continue
             seen.add(note_id)
+            work_title = row.get("title")
+            display_title = (
+                _plain(f"{identity} · {work_title}", 256)
+                if isinstance(work_title, str) and work_title
+                else identity
+            )
             projected.append(
                 {
                     "id": _projection_id("work_knowledge", note_id),
-                    "title": identity,
+                    "title": display_title,
                     "description": f"Từ Work Knowledge · {group_name} · Chỉ đọc",
                     "due_at": row.get("date") or None,
                     "remind_at": None,
@@ -790,11 +995,106 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
     return projected
 
 
-def read_workspace_personal_os_note_projections(
+def read_food_bookings(root: Path | None) -> list[FoodBooking]:
+    """Read bounded booking snapshots, retaining invalid identities for reconciliation."""
+    if root is None:
+        return []
+    result = []
+    claimed_ids: dict[str, int] = {}
+    try:
+        with _open_vault(root) as vault:
+            directory = "10-Cong-viec/Food"
+            paths = [
+                name for name in vault.names(directory)
+                if FOOD_BOOKING_ID.fullmatch(name.removesuffix(".md"))
+            ]
+            if len(paths) > MAX_WORK_NOTES:
+                return []
+            for name in paths:
+                booking = name.removesuffix(".md")
+                path = f"{directory}/{name}"
+                item = vault.item(path, booking)
+                projection_id = _projection_id("work_knowledge", item["note_id"])
+                try:
+                    note = vault.read(path)
+                    fields = _food_fields(note)
+                except (OSError, ValueError):
+                    result.append(FoodBooking(
+                        booking, projection_id, booking, item["url"], issue="Không đọc được hồ sơ"
+                    ))
+                    continue
+                kind = fields.get("loai", "")
+                if kind and kind != "booking":
+                    continue
+                identity = fields.get("id", "")
+                if FOOD_BOOKING_ID.fullmatch(identity):
+                    claimed_ids[identity] = claimed_ids.get(identity, 0) + 1
+                group = fields.get("nhom_todo", "")
+                step = fields.get("buoc_id", "")
+                status = fields.get("trang_thai", "")
+                posting = fields.get("dang_bai", "")
+                payment = fields.get("thanh_toan", "")
+                due_raw = fields.get("han", "")
+                due = _day(due_raw)
+                previous_step, evidence = _food_journal(note, booking, step)
+                issue = ""
+                if kind != "booking" or identity != booking:
+                    issue = "Loại hồ sơ hoặc mã booking không khớp"
+                elif group and group not in FOOD_GROUPS:
+                    issue = "Nhóm Todo chưa được hỗ trợ"
+                elif status not in {"Đang làm", "Đang chờ", "Hoàn tất"}:
+                    issue = "Trạng thái booking cần kiểm tra"
+                elif posting not in FOOD_POSTING_LABELS or payment not in FOOD_PAYMENT_LABELS:
+                    issue = "Mốc đăng bài hoặc thanh toán cần kiểm tra"
+                elif status == "Hoàn tất" and (posting != "da_dang" or payment != "da_du"):
+                    issue = "Hồ sơ ghi hoàn tất nhưng chưa xác nhận cả hai mốc"
+                elif status != "Hoàn tất" and (
+                    (group and not step) or (step and not _FOOD_STEP_ID.fullmatch(step))
+                    or (due_raw and not due)
+                ):
+                    issue = "Mã bước hoặc hạn cần kiểm tra"
+                result.append(FoodBooking(
+                    booking=booking,
+                    projection_id=projection_id,
+                    title=_plain(
+                        fields.get("tieu_de_tailnet") or fields.get("tailnet_title")
+                        or _heading(note, booking), 160
+                    ) or booking,
+                    url=item["url"],
+                    group=group if group in FOOD_GROUPS else "",
+                    status=status if status in {
+                        "Đang làm", "Đang chờ", "Hoàn tất", "Mới", "Hủy", "Dừng", "Cần đối soát",
+                    } else "",
+                    posting=posting if posting in FOOD_POSTING_LABELS else "",
+                    payment=payment if payment in FOOD_PAYMENT_LABELS else "",
+                    step=step if _FOOD_STEP_ID.fullmatch(step) else "",
+                    detail=_plain(fields.get("buoc_tiep_theo", ""), 450),
+                    waiting_for=_plain(fields.get("cho_ai", ""), 120) if status == "Đang chờ" else "",
+                    due=due,
+                    previous_step=previous_step,
+                    evidence=evidence,
+                    issue=issue,
+                ))
+    except (OSError, ValueError):
+        return []
+    return [
+        replace(row, issue="Trùng mã booking") if claimed_ids.get(row.booking, 0) > 1 else row
+        for row in result
+    ]
+
+
+def read_workspace_note_projections(
     root: Path | None,
+    source: Literal["personal_os", "strategist_lab"],
+    *,
+    omit_ai_crm_reports: bool = False,
 ) -> list[dict[str, object]]:
-    """Project Personal OS report metadata without returning note bodies or paths."""
-    snapshot = _snapshot(root, _personal_os)
+    """List only notes selected by the vault's work or learning views."""
+    label, slug_source = {
+        "personal_os": ("Personal OS", "personal-os"),
+        "strategist_lab": ("Strategist Lab", "strategist-lab"),
+    }[source]
+    snapshot = _snapshot(root, READERS[source])
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
         return []
@@ -803,8 +1103,16 @@ def read_workspace_personal_os_note_projections(
     for group_name, rows in groups.items():
         if not isinstance(group_name, str) or not isinstance(rows, list):
             continue
+        if source == "strategist_lab" and group_name == "Lịch ôn":
+            continue
         for row in rows:
             if not isinstance(row, dict):
+                continue
+            if (
+                omit_ai_crm_reports
+                and source == "personal_os"
+                and _item_path(row).startswith(_AI_CRM_REPORT_DIR + "/")
+            ):
                 continue
             note_id = row.get("note_id")
             title = row.get("title")
@@ -817,21 +1125,22 @@ def read_workspace_personal_os_note_projections(
             ):
                 continue
             seen.add(note_id)
-            day = row.get("date") if isinstance(row.get("date"), str) else ""
-            status = row.get("status") if isinstance(row.get("status"), str) else ""
+            raw_day, raw_status = row.get("date"), row.get("status")
+            day = raw_day if isinstance(raw_day, str) else ""
+            status = raw_status if isinstance(raw_status, str) else ""
             lines = [f"Nhóm: {group_name}"]
             if status:
                 lines.append(f"Trạng thái: {status}")
             if day:
                 lines.append(f"Ngày: {day}")
-            lines.append("Nguồn: Personal OS · Chỉ đọc")
+            lines.append(f"Nguồn: {label} · Chỉ đọc")
             timestamp = _projection_timestamp(day)
             projected.append(
                 {
-                    "id": _projection_id("personal_os", note_id),
+                    "id": _projection_id(source, note_id),
                     "title": _plain(title),
-                    "slug": f"vault-personal-os-{note_id}",
-                    "tags": ["personal-os", "vault", "chỉ-đọc"],
+                    "slug": f"vault-{slug_source}-{note_id}",
+                    "tags": [slug_source, "vault", "chỉ-đọc"],
                     "created_at": timestamp,
                     "updated_at": timestamp,
                     "content": "\n".join(lines),
@@ -841,8 +1150,93 @@ def read_workspace_personal_os_note_projections(
     return projected
 
 
-def read_workspace_research_projections(root: Path | None) -> list[dict[str, object]]:
-    """Project the RD register into safe, read-only Research records."""
+def read_workspace_personal_os_note_projections(root: Path | None) -> list[dict[str, object]]:
+    return read_workspace_note_projections(root, "personal_os")
+
+
+def read_ai_crm_project_reports(root: Path | None) -> list[dict[str, str]]:
+    if root is None:
+        return []
+    try:
+        with _open_vault(root) as vault:
+            reports = []
+            for group, rows in _personal_os(vault, ai_crm_only=True).items():
+                for row in rows:
+                    path = _item_path(row)
+                    if not path.startswith(_AI_CRM_REPORT_DIR + "/"):
+                        continue
+                    body = _personal_os_result_sections(_note_body(vault.read(path)))
+                    reports.append(
+                        {
+                            "title": row["title"],
+                            "day": row["date"],
+                            "group": group,
+                            "content": body if len(body) <= 4000 else body[:4000] + "\n[…]",
+                        }
+                    )
+            return reports
+    except (OSError, ValueError):
+        return []
+
+
+def read_ai_crm_review_schedule(root: Path | None) -> list[tuple[date, date, str, str | None]]:
+    """Read the bounded schedule and verify exact completion evidence locally."""
+    if root is None:
+        return []
+    records: list[tuple[date, date, str, str | None]] = []
+    seen = set()
+    try:
+        with _open_vault(root) as vault:
+            section = _section(vault.read("20_PROJECTS/AI_CRM/LICH_CHAM_PHIEN.md"), "Bảng theo dõi")
+            for key, raw_day, raw_due, status, reference in _table(section, "Mã việc", 5):
+                if len(records) >= MAX_WORK_NOTES:
+                    return []
+                if _day(raw_day) != raw_day or _day(raw_due) != raw_due:
+                    return []
+                day, due = date.fromisoformat(raw_day), date.fromisoformat(raw_due)
+                if (
+                    key != f"ai-crm-review-{day}"
+                    or day in seen
+                    or due <= day
+                    or (status not in {"can_cham", "dang_cham", "da_cham"})
+                ):
+                    return []
+                seen.add(day)
+                evidence = None
+                if status == "da_cham":
+                    link = re.fullmatch(
+                        r"\[[^\[\]]+\]\((TASK_NOTES/\d{4}-\d{2}-\d{2}_CHAM_PHIEN_[0-9_-]+\.md)\)",
+                        reference,
+                    )
+                    if link:
+                        try:
+                            report = vault.read(f"20_PROJECTS/AI_CRM/{link[1]}")
+                        except (OSError, ValueError):
+                            pass
+                        else:
+                            scope = _metadata(report, "scope")
+                            state = _metadata(report, "status").casefold()
+                            # The storage date in the filename is not the session date.
+                            if (
+                                re.search(rf"(?<!\d){day}(?!\d)", scope)
+                                and "chính thức" in state
+                                and "đã duyệt" in state
+                                and "đã ghi" in state
+                                and not any(
+                                    word in state for word in ("dự thảo", "chưa ghi", "chờ duyệt")
+                                )
+                            ):
+                                evidence = sha256(report.encode()).hexdigest()
+                records.append((day, due, status, evidence))
+    except (OSError, ValueError):
+        return []
+    return records
+
+
+def read_workspace_research_projections(
+    root: Path | None, *, detail_id: int | None = None
+) -> list[dict[str, object]]:
+    """List registered research and expand just the selected record on demand."""
     snapshot = _snapshot(root, _rd_lab)
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
@@ -866,8 +1260,9 @@ def read_workspace_research_projections(root: Path | None) -> list[dict[str, obj
         ):
             continue
         seen.add(note_id)
-        day = row.get("date") if isinstance(row.get("date"), str) else ""
-        status = row.get("status") if isinstance(row.get("status"), str) else ""
+        raw_day, raw_status = row.get("date"), row.get("status")
+        day = raw_day if isinstance(raw_day, str) else ""
+        status = raw_status if isinstance(raw_status, str) else ""
         identity = title.split(" · ", 1)[0]
         if re.fullmatch(r"R-\d{3,}", identity) is None:
             continue
@@ -878,9 +1273,18 @@ def read_workspace_research_projections(root: Path | None) -> list[dict[str, obj
         if day:
             content.append(f"Cập nhật: {day}")
         content.append("Nguồn: RD Lab · Chỉ đọc")
+        projected_id = _projection_id("rd_lab", note_id)
+        if detail_id == projected_id:
+            if row.get("detail"):
+                content.append(str(row["detail"]))
+            path = _item_path(row)
+            if path.startswith(f"20_THREADS/{identity}_"):
+                body = read_workspace_note(root, "rd_lab", note_id)
+                if body:
+                    content.extend(("", body))
         projected.append(
             {
-                "id": _projection_id("rd_lab", note_id),
+                "id": projected_id,
                 "title": _plain(title),
                 "tags": ["rd-lab", "vault", "chỉ-đọc", *([status] if status else [])],
                 "created_at": timestamp,
@@ -908,5 +1312,8 @@ def _tailnet_calendar_title(source: str, row: dict[str, str]) -> str:
     if source == "strategist_lab":
         match = re.fullmatch(r"((?:LU|CAP)-\d+) · Ôn (\+(?:1|5|30))", row.get("title", ""))
         if match is not None:
+            lesson = row.get("lesson_title")
+            if lesson:
+                return f"{match[1]} · {lesson} · Ôn {match[2]}"
             return f"{match[1]} · Ôn {match[2]}"
     return ""

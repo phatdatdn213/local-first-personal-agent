@@ -125,6 +125,11 @@ Luồng AI bên ngoài trên dashboard: [docs/CLOUD_HANDOFF.md](docs/CLOUD_HANDO
   `10/10` canonical refresh, hai Local-AI status schema và zero mutation/write/
   inference/Cloud. Always-ready runtime dùng `KeepAlive=false`, chỉ báo start
   sau fresh backend/Serve readiness và không auto-retry startup failure.
+  Nếu private Serve thoát sau khi runtime đã sẵn sàng, backend loopback tiếp
+  tục chạy. Runtime chờ cùng nút Tailscale online và cấu hình Serve/Funnel sạch,
+  rồi thử mở lại riêng Serve (tối đa ba lần mở cho mỗi sự cố). Lệnh dừng hủy
+  việc nối lại. `private-runtime-status` hiển thị `reconnecting` hoặc
+  `blocked` và mã lỗi nếu chưa nối lại được.
 
 Capability hiện có gồm ReAct loop, memory/profile, todo, note, calendar local,
 đọc/tìm kiếm file local, web search, lưu nghiên cứu công khai và đọc lại thư
@@ -230,12 +235,13 @@ mục này hiển thị là sự kiện cả ngày với nhãn **Từ Vault · C
 Màn lịch dùng cửa sổ `31` ngày; phần tổng quan Hôm nay vẫn chỉ chọn sự kiện gần
 nhất trong `14` ngày.
 Nguồn lỗi, ngày lỗi và hàng không có identity nhắc việc hợp lệ bị bỏ theo hướng
-fail-closed. `TAILNET_WORK_WRITE` chỉ nhận projection khi server bật riêng
-`WORKSPACE_TAILNET_CALENDAR_ENABLED=true`. Tailnet chỉ nhận ID mờ, tiêu đề an
+fail-closed. `TAILNET_WORK_WRITE` nhận lịch ôn nếu đã kết nối Strategist Lab.
+Lịch hạn của Work Knowledge vẫn cần `WORKSPACE_TAILNET_CALENDAR_ENABLED=true`.
+Tailnet chỉ nhận ID mờ, tiêu đề an
 toàn, ngày và nhãn nguồn; không nhận nội dung, trạng thái, detail, đường dẫn hay
 URL Obsidian. Nếu ghi chú có `tailnet_title` an toàn thì projection dùng giá trị
 đó. Nếu không, Work Knowledge dựng tiêu đề từ ID hồ sơ `BK`/`TR`/`PB`/`EX`, còn
-Strategist Lab dựng từ ID bài `LU`/`CAP` và mốc ôn. Vì vậy ngày hợp lệ được hiển
+Strategist Lab dựng từ ID bài `LU`/`CAP`, tên bài và mốc ôn. Vì vậy ngày hợp lệ được hiển
 thị đọc-only mà không cần duyệt hoặc opt-in từng ghi chú.
 
 Personal OS hiển thị **Bằng chứng từ RD_LAB** và RD_LAB hiển thị **Đã áp dụng
@@ -244,23 +250,110 @@ trong Personal OS** khi runbook canonical khai báo `promoted_from` khớp hồ 
 
 Các module Trợ lý còn nhận projection chỉ đọc, không sao chép vào SQLite:
 
-- **Công việc** nhận ID hồ sơ Work Knowledge đang làm/đang chờ, trạng thái và
-  ngày hạn; không nhận tiêu đề hoặc bước tiếp theo của note.
-- **Nghiên cứu** nhận tiêu đề sổ RD Lab, stage và ngày cập nhật; không nhận câu
-  hỏi, nội dung thread, đường dẫn hoặc nguồn ngoài.
-- **Ghi chú** nhận tiêu đề, nhóm, trạng thái và ngày của các báo cáo Personal
-  OS; không nhận thân note.
+- **Công việc** chỉ nhận ID, tiêu đề và ngày hạn của hồ sơ Work Knowledge
+  **Đang làm**. Toàn bộ tiêu đề `# ...` được chiếu qua Tailnet nên tiêu đề chỉ
+  được chứa nhãn công việc/tên brand an toàn. Projection không nhận bước tiếp
+  theo, nội dung thân note, đường dẫn hoặc URL Obsidian. Hồ sơ **Đang chờ** vẫn
+  xuất hiện trong Không gian làm việc và, khi có hạn, trong Lịch & nhắc; chúng
+  không kéo dài danh sách Todo đang làm vì chưa có hành động để hoàn thành.
+- **Nghiên cứu** liệt kê đề tài trong sổ RD Lab. Mở chi tiết để đọc câu hỏi,
+  mức tin cậy, độ bất định và nội dung tệp được đăng ký trong đúng thread.
+- **Ghi chú** cho đọc lộ trình, tài liệu tự ôn, tóm tắt và bài áp dụng đã kết nối
+  của Strategist Lab. Báo cáo Personal OS cho đọc các phần cấp hai mang tên
+  **Kết quả**, **Tổng kết**, **Kết luận** hoặc **Điểm số**, kể cả tên có phần
+  bổ sung như **Kết quả kiểm thử**.
 
 Các thẻ này dùng ID âm ổn định, có nhãn **Từ Vault · Chỉ đọc**, không xuất hiện
 trong catalog mutation và không có nút sửa/xóa. `TAILNET_WORK_WRITE` được phép
-đọc đúng các projection trên nhưng vẫn không được gọi `/workspace-vaults` hoặc
-đọc note gốc.
+đọc các nội dung đã kết nối qua module tương ứng. API Không gian làm việc và
+duyệt thư mục vault nằm ở runtime 8766.
+
+Khi có đúng một mục tiêu **Chất lượng bot AI CRM** phân loại **Chỉ trên máy**,
+chấm phiên, báo cáo tuần và kiểm thử trong `AI_CRM/TASK_NOTES` xuất hiện ở
+**Mục tiêu → Báo cáo chất lượng bot**. Mục tiêu đọc phần kết quả từ vault dưới
+dạng chỉ đọc. Các báo cáo này được bỏ khỏi danh sách Ghi chú để tránh trùng.
+Nếu đổi tên mục tiêu hoặc tên bị trùng, báo cáo trở lại danh sách Ghi chú.
+
+Khi dashboard 8000 làm mới **Cần quyết định**, nó đọc bảng trong
+`20_PROJECTS/AI_CRM/LICH_CHAM_PHIEN.md` của Personal OS. Từ 08:00 giờ Việt Nam
+vào ngày chấm ghi trong bảng, hàng `can_cham` hoặc `dang_cham` có thể tạo đề
+xuất Todo nếu chưa có việc khớp. Bình thường, thứ Ba đến thứ Bảy chấm phiên
+ngày trước đó, Chủ nhật nghỉ và thứ Hai chấm riêng hai phiên thứ Bảy và Chủ
+nhật. Trợ lý dùng ngày đã ghi trong vault khi dời lịch do ngày lễ.
+Hàng `da_cham` chỉ tạo đề xuất hoàn thành khi báo cáo liên kết
+xác nhận đúng ngày phiên, đã duyệt và đã ghi kết quả, và chỉ khi khớp đúng một
+Todo đang mở. Trợ lý kiểm tra lại nguồn khi duyệt. Các ngày phiên mới cần có
+dòng tương ứng trong vault.
+
+Với Food, mỗi booking `loai: booking` trong `10-Cong-viec/Food/BK-*.md` dùng
+cặp `(id, nhom_todo)` để liên kết Todo. Các nhóm là `chot-booking`,
+`san-xuat-clip`, `dang-bai` và `nhan-thanh-toan`. Mục **Tiến độ booking
+Food** trong **Cần quyết định** hiển thị `buoc_id`, trạng thái, hạn hiện
+tại và hai mốc riêng `dang_bai`, `thanh_toan`. Trường trống hoặc thiếu hiển
+thị **Chưa xác minh**. Dashboard local hiển thị thêm việc cụ thể, người
+đang chờ, bằng chứng chuyển bước và liên kết Obsidian khi có.
+
+Các bước trong cùng nhóm dùng chung mã Todo. Khi nhóm mới đang làm, một lần
+duyệt có thể đóng Todo cũ và tạo Todo mới trong cùng giao dịch. Nhóm mới đang
+chờ chỉ đề xuất đóng Todo cũ. Hồ sơ hoàn tất chỉ đề xuất đóng Todo đang mở.
+Khi vault ghi `thanh_toan: da_du`, Trợ lý đề xuất đóng Todo **Nhận thanh
+toán** đang mở nếu hồ sơ vẫn ở nhóm đó. Todo **Đăng bài** vẫn mở trong lúc
+chờ bài lên sóng, còn thiếu bài hoặc còn việc bàn giao. Mốc `dang_bai: da_dang`
+xác nhận đã có bài công khai. Agent Food xác minh đã đăng đủ và bàn giao
+theo cam kết trước khi ghi `Hoàn tất`. Trợ lý kiểm tra cả hai mốc trước
+khi đề xuất đóng Todo còn lại của booking hoàn tất.
+Todo cũ khớp mã booking và mã bước có thể được gắn nhóm sau khi duyệt, giữ
+mã Todo và lịch sử. Trường hợp liên kết chưa rõ, hồ sơ có lỗi hoặc nhóm đã
+đóng xuất hiện lại sẽ được đưa ra đối soát. Nếu có đúng một mục tiêu **Food**
+đang mở loại **Chỉ trên máy**, lần duyệt có thể gắn Todo vào mục tiêu đó.
+
+Ở dashboard chính cổng 8000, lần tải và các lần làm mới **Cần quyết định**
+kiểm tra Work Knowledge đã cấu hình. Hồ sơ **Đang làm** chưa liên kết có thể
+tạo đề xuất Todo. Khi tiêu đề hoặc hạn khác Todo đã liên kết, đề xuất hiển
+thị giá trị cũ và mới. **Cho phép lần này** tạo hoặc cập nhật đúng một Todo
+trong SQLite cổng 8000. Thẻ chỉ đọc được ẩn sau khi liên kết. Hành trình đọc
+Todo đến hạn hoặc hoàn thành hôm nay. Hồ sơ không có hạn xuất hiện trong
+Hành trình vào ngày hoàn thành. Việc từ chối được nhớ trong phiên runtime
+cho phiên bản hồ sơ đang hiện diện. Mỗi lượt hiển thị tối đa tám đề xuất.
+
+Trên Mac, **Thêm → Không gian làm việc** chuyển từ dashboard 8000 sang 8766.
+Bấm **Công việc** hoặc **Hành trình** trên 8766 sẽ quay về 8000. Hai runtime
+có mã kết nối và SQLite riêng. Phần xem và đọc ghi chú tại chỗ nằm ở 8766.
+Runtime Personal OS 8766 lấy vị trí vault từ `workspace_roots` của cấu hình
+riêng. Runtime 8000 dùng các thiết lập `WORKSPACE_*_ROOT` của Trợ lý chính.
+Để cùng thấy một hồ sơ, hai cấu hình Work Knowledge cần trỏ đến cùng vault.
 
 Để bật đề xuất nhắc việc trên phiên `LOCAL_FULL` có xác thực, đặt
 `WORKSPACE_REMINDERS_ENABLED=true`. Work Knowledge và các mốc ôn chưa chấm
 trong Strategist Lab dùng ngày từ vault và giờ do bạn chọn. Duyệt một lần tạo
 hoặc cập nhật đúng một Todo gắn ghi chú, hiển thị trong **Lịch & nhắc**.
 Dashboard cần mở để phát thông báo Todo đúng giờ.
+
+### Công việc lặp theo lịch
+
+Trên dashboard 8000, mở **Công việc → Tạo công việc**, nhập tên, chọn
+**Hằng ngày**, **Hằng tuần** hoặc **Hằng tháng** trong ô **Lặp lại**.
+Chọn thứ hoặc ngày trong tháng khi cần, để trống Thời hạn rồi duyệt một lần.
+Trợ lý lưu lịch trong SQLite đã có sao lưu và tạo lượt đầu vào ngày khớp
+lịch kể từ lúc duyệt. Mỗi lượt có hạn cuối ngày theo giờ Việt Nam, không
+nhắc giờ. Tháng thiếu ngày đã chọn dùng ngày cuối tháng. Các lượt bỏ lỡ không được tạo
+bù. Lượt chưa xong chuyển vào Lưu trữ sau ngày đến hạn. Lượt hoàn thành
+giữ nguyên lịch sử.
+Bấm **Dừng lặp** trong **Lịch lặp đã thiết lập** hoặc trên lượt gần nhất
+rồi duyệt để ngừng tạo các lượt sau.
+
+Hai lịch định kỳ Food được đọc từ `40-Quy-trinh/Lich-dinh-ky-Food/` trong Work
+Knowledge. Duyệt thiết lập một lần ở **Cần quyết định** để tạo lượt tìm liên hệ
+hằng ngày và lượt tổng kết tháng trước vào ngày 1. Mỗi lượt dùng `ma_viec + ky`
+làm mã đối chiếu. Giờ nhắc lấy từ lịch đã duyệt, áp dụng qua cơ chế nhắc Todo
+của dashboard. Đổi tên hoặc giờ trong vault tạo bản duyệt cập nhật cho các
+lượt sau trên cùng một lịch. Khi dừng lặp, Trợ lý giữ lịch sử và dừng tạo lượt.
+
+Trợ lý đọc kết quả từ `60-Review/YYYY-MM-DD-food-tim-lien-he-brand.md` hoặc
+`60-Review/YYYY-MM-Food.md`. Chỉ hồ sơ có `trang_thai: hoan_tat` và đúng mã,
+kỳ mới sinh đề xuất hoàn thành. Lượt đã vào Lưu trữ vẫn có thể được hoàn thành
+sau khi duyệt. Mỗi lần làm mới kiểm tra tối đa 160 lượt Food chưa hoàn thành
+gần đây.
 
 ## Cài đặt
 
@@ -728,9 +821,9 @@ Ví dụ trong chat:
   không thay đổi kết quả đã ghi tại thời điểm xóa.
 - Chat trực tiếp trên web
 - API dữ liệu mặc định yêu cầu `API_KEY`; nhập cùng key trên dashboard
-- Dashboard lưu `API_KEY` trong `sessionStorage` của đúng tab: refresh không
-  mất key, đóng tab sẽ xóa. Key sai/thiếu làm dashboard dừng polling endpoint
-  bảo vệ thay vì tiếp tục tạo log `401`.
+- Dashboard lưu `API_KEY` cùng hạn dùng tối đa 24 giờ trong site storage của
+  trình duyệt. Hết hạn, xóa thủ công hoặc nhận `401` sẽ xóa key; key sai/thiếu
+  làm dashboard dừng polling endpoint bảo vệ thay vì tiếp tục tạo log `401`.
 - API chỉ bind loopback; `0.0.0.0` hoặc host LAN bị từ chối.
 - Mỗi tab giữ một `X-Session-ID` riêng trong `sessionStorage`; history và
   pending approval không dùng chung giữa các tab

@@ -47,13 +47,14 @@ def create_calendar_router(
         offset: int = Query(default=0, ge=0, le=MAX_CALENDAR_OFFSET),
     ) -> list[CalendarItemResponse]:
         local_workspace = _settings.access_profile is AccessProfile.LOCAL_FULL
-        tailnet_workspace = (
-            _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
-            and _settings.workspace_tailnet_calendar_enabled
-        )
+        tailnet_workspace = _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
         workspace_events = (
             read_workspace_calendar_events(
-                work_knowledge=_settings.workspace_work_knowledge_root,
+                work_knowledge=(
+                    _settings.workspace_work_knowledge_root
+                    if local_workspace or _settings.workspace_tailnet_calendar_enabled
+                    else None
+                ),
                 strategist_lab=_settings.workspace_strategist_lab_root,
                 timezone_name=_settings.scheduler_timezone,
                 days_ahead=days_ahead,

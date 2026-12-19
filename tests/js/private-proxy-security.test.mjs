@@ -37,16 +37,18 @@ const stateSource = sources.get("state.js");
 const apiSource = sources.get("api.js");
 const dashboard = await readFile(dashboardPath, "utf8");
 
-test("API key and session identity remain sessionStorage-only", () => {
-  assert.match(stateSource, /apiKey:\s*"tro-li-api-key"/u);
+test("API key has a bounded daily lifetime while session identity stays tab-local", () => {
+  assert.match(stateSource, /apiKey:\s*"tro-li-api-key-daily"/u);
   assert.match(stateSource, /sessionId:\s*"tro-li-session-id"/u);
   assert.match(stateSource, /sessionStorage\.getItem\(key\)/u);
   assert.match(stateSource, /sessionStorage\.setItem\(key, value\)/u);
-  assert.doesNotMatch(stateSource, /localStorage/u);
+  assert.match(stateSource, /apiKeyTtlMs = 24 \* 60 \* 60 \* 1000/u);
+  assert.match(stateSource, /localStorage\.setItem\(storageKeys\.apiKey/u);
+  assert.match(stateSource, /saved\.expiresAt <= now/u);
 
   for (const [name, source] of sources) {
     if (name === "state.js") continue;
-    assert.doesNotMatch(source, /tro-li-(?:api-key|session-id)/u, name);
+    assert.doesNotMatch(source, /tro-li-(?:api-key(?:-daily)?|session-id)/u, name);
     assert.doesNotMatch(
       source,
       /localStorage\.(?:getItem|setItem)\([^)]*(?:api.?key|session.?id)/iu,

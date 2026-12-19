@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const stateUrl = url("export const state = {sessionId: 'todo-session', authRevision: 1};");
+const stateUrl = url("export const state = {sessionId: 'todo-session', authRevision: 1}; export const expireApiKeyIfNeeded = () => false;");
 const { state } = await import(stateUrl);
 const source = (await readFile(new URL("../../src/interfaces/static/js/api.js", import.meta.url), "utf8"))
   .replace('"./state.js"', JSON.stringify(stateUrl))

@@ -25,13 +25,28 @@ from src.integrations.macos_launch_agent import (
 )
 from src.integrations.tailnet_runtime import LocalTailnetRuntimeHost
 from src.services.backup import BackupService
-from src.services.remote_runtime_session import RemoteRuntimeHostError
+from src.services.remote_runtime_session import RemoteRuntimeHostError, RuntimePreflight
 
 
 _KEYCHAIN_SERVICE = "ai-agent-runtime-migration-backup"
 _KEYCHAIN_ACCOUNT = "phase10-local-inbox-20260813"
 _BACKUP_PREFIX = "scheduled-local-"
 _MAX_COMMAND_BYTES = 64 * 1024
+_SERVE_RECONNECT_INTERVAL = 5.0
+_SERVE_RECONNECT_MAX_ATTEMPTS = 3
+_PRIVATE_RUNTIME_PREFLIGHT = RuntimePreflight((401, 401, 200), 200, 200, "tailnet_work_write")
+_RETRYABLE_SERVE_FAILURES = frozenset(
+    {
+        "remote_runtime_host_command_failed",
+        "remote_runtime_serve_context_closed",
+        "remote_runtime_serve_foreground_exited",
+        "remote_runtime_serve_not_connected",
+        "remote_runtime_serve_preferences_unavailable",
+        "remote_runtime_serve_recovery_unverified",
+        "remote_runtime_serve_session_unavailable",
+        "remote_runtime_serve_watcher_failed",
+    }
+)
 
 
 class AlwaysReadyRuntimeError(RuntimeError):
@@ -48,6 +63,7 @@ class OperatorStatus:
     active_profile: str
     cleanup: str
     incident: str
+    failure_code: str = ""
 
     def document(self) -> dict[str, str]:
         return {
@@ -57,6 +73,7 @@ class OperatorStatus:
             "funnel": self.funnel,
             "incident": self.incident,
             "serve": self.serve,
+            **({"failure_code": self.failure_code} if self.failure_code else {}),
         }
 
 
@@ -113,19 +130,30 @@ def operator_status(*, state_path: Path) -> OperatorStatus:
         "unknown",
     }
 
-    def value(name: str, default: str) -> str:
+    def value(name: str, default: str, extra: frozenset[str] = frozenset()) -> str:
         candidate = state.get(name)
-        return candidate if isinstance(candidate, str) and candidate in allowed else default
+        return candidate if isinstance(candidate, str) and candidate in allowed | extra else default
 
     recorded_backend = value("backend", "unknown" if loaded else "offline")
     backend = recorded_backend if loaded else "offline"
+    serve = (
+        value("serve", "unknown", frozenset({"reconnecting", "blocked"})) if loaded else "offline"
+    )
+    failure_code = state.get("failure_code")
     return OperatorStatus(
         backend=backend,
-        serve=value("serve", "unknown" if loaded else "offline"),
+        serve=serve,
         funnel=value("funnel", "unknown"),
         active_profile=value("active_profile", "unknown"),
         cleanup=value("cleanup", "unknown"),
         incident=value("incident", "none"),
+        failure_code=(
+            failure_code
+            if serve in {"reconnecting", "blocked"}
+            and isinstance(failure_code, str)
+            and re.fullmatch(r"remote_runtime_[a-z_]{1,64}", failure_code)
+            else ""
+        ),
     )
 
 
@@ -139,33 +167,34 @@ def start_private_runtime(
     if not runtime_plist.is_file():
         raise AlwaysReadyRuntimeError("always_ready_runtime_not_installed")
     current = operator_status(state_path=state_path)
-    if current.backend == "online" and current.serve == "online":
+    already_running = current.backend == "online" and _private_owner_running()
+    if already_running and current.serve == "online":
         return
     if readiness_timeout <= 0 or poll_interval <= 0:
         raise AlwaysReadyRuntimeError("always_ready_readiness_invalid")
-    _write_state(
-        state_path,
-        {
-            "active_profile": "offline",
-            "backend": "offline",
-            "cleanup": "none",
-            "funnel": "offline",
-            "incident": "none",
-            "serve": "offline",
-        },
-    )
-    if _loaded(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL):
-        arguments = [
-            "launchctl",
-            "kickstart",
-            "-k",
-            _service_target(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL),
-        ]
-    else:
-        arguments = ["launchctl", "bootstrap", _launch_domain(), str(runtime_plist)]
-    result = _safe_run(arguments)
-    if result.returncode != 0:
-        raise AlwaysReadyRuntimeError("always_ready_start_failed")
+    if not already_running:
+        _write_state(
+            state_path,
+            {
+                "active_profile": "offline",
+                "backend": "offline",
+                "cleanup": "none",
+                "funnel": "offline",
+                "incident": "none",
+                "serve": "offline",
+            },
+        )
+        if _loaded(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL):
+            arguments = [
+                "launchctl",
+                "kickstart",
+                "-k",
+                _service_target(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL),
+            ]
+        else:
+            arguments = ["launchctl", "bootstrap", _launch_domain(), str(runtime_plist)]
+        if _safe_run(arguments).returncode != 0:
+            raise AlwaysReadyRuntimeError("always_ready_start_failed")
     deadline = time.monotonic() + readiness_timeout
     while time.monotonic() < deadline:
         status = operator_status(state_path=state_path)
@@ -178,6 +207,8 @@ def start_private_runtime(
             return
         if status.cleanup == "clean" or not _loaded(PRIVATE_RUNTIME_LAUNCH_AGENT_LABEL):
             raise AlwaysReadyRuntimeError("always_ready_start_failed")
+        if status.serve == "blocked":
+            raise AlwaysReadyRuntimeError("always_ready_serve_recovery_blocked")
         time.sleep(poll_interval)
     raise AlwaysReadyRuntimeError("always_ready_start_timeout")
 
@@ -360,6 +391,84 @@ def _write_state(path: Path, document: dict[str, str]) -> None:
     temporary.replace(path)
 
 
+def _write_serve_state(path: Path, state: str, *, failure_code: str = "") -> None:
+    document = {
+        "active_profile": "tailnet_work_write",
+        "backend": "online",
+        "cleanup": "none",
+        "funnel": "offline" if state == "online" else "unknown",
+        "incident": "required" if state == "blocked" else "none",
+        "serve": state,
+    }
+    if failure_code:
+        document.update(failure_code=failure_code, failure_phase="serve_recovery")
+    _write_state(path, document)
+
+
+def _wait_for_stop(stop_requested: Callable[[], bool], seconds: float | None = None) -> bool:
+    deadline = None if seconds is None else time.monotonic() + seconds
+    while not stop_requested():
+        remaining = 0.25 if deadline is None else deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        time.sleep(min(0.25, remaining))
+    return True
+
+
+def _recover_private_serve(
+    host: LocalTailnetRuntimeHost,
+    *,
+    backend: object,
+    context: object,
+    stopped_serve: object,
+    port: int,
+    state_path: Path,
+    stop_requested: Callable[[], bool],
+) -> object:
+    """Keep the local backend and replace only our foreground Serve process."""
+    reason = "remote_runtime_serve_stopped"
+    _write_serve_state(state_path, "reconnecting", failure_code=reason)
+    if host.stop_private_serve(stopped_serve):
+        attempts = 0
+        while not _wait_for_stop(stop_requested, _SERVE_RECONNECT_INTERVAL):
+            try:
+                if not host.private_serve_recovery_ready(backend):
+                    continue
+                preflight = host.preflight_backend(context, backend, port)
+                if preflight != _PRIVATE_RUNTIME_PREFLIGHT:
+                    raise RemoteRuntimeHostError("remote_runtime_preflight_failed")
+            except RemoteRuntimeHostError as error:
+                reason = error.code
+                break
+            if stop_requested():
+                break
+            attempts += 1
+            replacement = None
+            try:
+                replacement = host.start_private_serve(port, stop_requested=stop_requested)
+                if stop_requested():
+                    return replacement
+                if host.verify_recovered_private_serve(backend, replacement, port):
+                    if not stop_requested():
+                        _write_serve_state(state_path, "online")
+                    return replacement
+                reason = "remote_runtime_serve_recovery_unverified"
+            except RemoteRuntimeHostError as error:
+                reason = error.code
+            if replacement is not None and not host.stop_private_serve(replacement):
+                stopped_serve = replacement
+                reason = "remote_runtime_serve_cleanup_failed"
+                break
+            if attempts >= _SERVE_RECONNECT_MAX_ATTEMPTS or reason not in _RETRYABLE_SERVE_FAILURES:
+                break
+    else:
+        reason = "remote_runtime_serve_cleanup_failed"
+    if not stop_requested():
+        _write_serve_state(state_path, "blocked", failure_code=reason)
+        _wait_for_stop(stop_requested)
+    return stopped_serve
+
+
 def run_private_runtime(*, port: int, state_path: Path) -> None:
     """Run backend + foreground private Serve until launchd requests shutdown."""
 
@@ -376,6 +485,9 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
     def request_stop(_signum: int, _frame: object) -> None:
         nonlocal stopping
         stopping = True
+
+    def stop_requested() -> bool:
+        return stopping
 
     previous_term = signal.getsignal(signal.SIGTERM)
     previous_int = signal.getsignal(signal.SIGINT)
@@ -394,33 +506,27 @@ def run_private_runtime(*, port: int, state_path: Path) -> None:
         backend = host.start_backend(context, receipt, port)
         phase = "backend_preflight"
         preflight = host.preflight_backend(context, backend, port)
-        if (
-            preflight.auth_statuses != (401, 401, 200)
-            or preflight.health_status != 200
-            or preflight.active_profile != "tailnet_work_write"
-        ):
+        if preflight != _PRIVATE_RUNTIME_PREFLIGHT:
             raise RemoteRuntimeHostError("remote_runtime_preflight_failed")
         phase = "serve_preflight"
         if not host.private_serve_available():
             raise RemoteRuntimeHostError("remote_runtime_existing_serve_config")
         phase = "serve_start"
         serve = host.start_private_serve(port)
-        _write_state(
-            state_path,
-            {
-                "active_profile": "tailnet_work_write",
-                "backend": "online",
-                "cleanup": "none",
-                "funnel": "offline",
-                "incident": "none",
-                "serve": "online",
-            },
-        )
+        _write_serve_state(state_path, "online")
         phase = "running"
         while not stopping:
             outcome = host.wait_for_completion(1, serve)
-            if outcome == "serve_stopped":
-                raise RemoteRuntimeHostError("remote_runtime_serve_stopped")
+            if outcome == "serve_stopped" and not stopping:
+                serve = _recover_private_serve(
+                    host,
+                    backend=backend,
+                    context=context,
+                    stopped_serve=serve,
+                    port=port,
+                    state_path=state_path,
+                    stop_requested=stop_requested,
+                )
     except RemoteRuntimeHostError as error:
         # Preserve the adapter's stable code through cleanup, never raw output.
         failure = {"failure_code": error.code, "failure_phase": phase}

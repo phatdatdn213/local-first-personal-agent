@@ -14,6 +14,7 @@ import { TODO_VIEW_IDS, renderTodos, selectTodoFilter } from "./todo-view.js?v=2
 import { element } from "./ui.js";
 import {
   fetchTodos,
+  fetchRepeatRules,
   stageTodoProposal,
 } from "./features/tasks/requests.js";
 import {
@@ -78,6 +79,8 @@ export function createTodosController({
   let initialized = false;
   let todoList = null;
   let createForm = null;
+  let rulePanel = null;
+  let loadingRules = false;
 
   function remoteCreateEnabled() {
     return (
@@ -96,10 +99,20 @@ export function createTodosController({
     status.textContent = "Đang chuẩn bị bản xem trước; chưa ghi dữ liệu…";
     try {
       const dueAt = element(TODO_VIEW_IDS.createDue).value.trim();
+      const repeat = element(TODO_VIEW_IDS.createInterval)?.value;
+      if (repeat && dueAt) throw new Error("Việc lặp có hạn cuối ngày của từng lượt. Hãy để trống ô Thời hạn.");
+      const repeatField = repeat === "weekly" ? TODO_VIEW_IDS.repeatWeekday
+        : repeat === "monthly" ? TODO_VIEW_IDS.repeatMonthday : null;
+      const repeatOn = repeatField ? Number(element(repeatField).value) : null;
+      if (repeatField && (!Number.isInteger(repeatOn) || repeatOn < 1 || repeatOn > (repeat === "weekly" ? 7 : 31))) {
+        throw new Error("Hãy chọn thứ hoặc ngày trong tháng cho lịch lặp.");
+      }
       const data = await stageProposal({
         title: element(TODO_VIEW_IDS.createTitle).value,
         description: element(TODO_VIEW_IDS.createDescription).value,
         due_at: dueAt || null,
+        ...(repeat ? { daily: "start", repeat_interval: repeat } : {}),
+        ...(repeatOn === null ? {} : { repeat_on: repeatOn }),
       });
       rememberActiveSession(data.session_id, "local_assistant");
       approvalPort.captureSource("todos", submit);
@@ -142,6 +155,7 @@ export function createTodosController({
         complete_todo: "todoComplete",
         archive_todo: "todoArchive",
         restore_todo: "todoRestore",
+        stop_daily: "todoEdit",
       };
       const remoteCapability = remoteActionMap[button.dataset.todoAction];
       if (
@@ -155,6 +169,10 @@ export function createTodosController({
         try {
           const todoId = Number(button.dataset.todoId);
           const payload = { action: button.dataset.todoAction, todo_id: todoId };
+          if (button.dataset.todoAction === "stop_daily") {
+            payload.action = "update_todo";
+            payload.daily = "stop";
+          }
           if (button.dataset.todoAction === "update_todo") {
             const card = button.closest("[data-todo-status]");
             payload.title = card.querySelector('[data-todo-edit="title"]').value;
@@ -190,12 +208,88 @@ export function createTodosController({
     void handleTodoClick(event);
   }
 
+  function updateRepeatFields() {
+    const interval = element(TODO_VIEW_IDS.createInterval)?.value;
+    for (const [id, when] of [[TODO_VIEW_IDS.repeatWeekday, "weekly"], [TODO_VIEW_IDS.repeatMonthday, "monthly"]]) {
+      const input = element(id);
+      if (!input) continue;
+      const shown = interval === when;
+      input.disabled = !shown;
+      input.required = shown;
+      input.closest("label").hidden = !shown;
+    }
+  }
+
+  async function loadRepeatRules() {
+    if (!rulePanel?.open || rulePanel.hidden || loadingRules ||
+        !dashboardRequestAllowed("/todos/repeat-rules")) return;
+    const list = element(TODO_VIEW_IDS.repeatRulesList);
+    loadingRules = true;
+    try {
+      const rules = await fetchRepeatRules();
+      if (!rulePanel || !rulePanel.contains(list)) return;
+      list.replaceChildren();
+      for (const rule of rules) {
+        const row = document.createElement("p");
+        const when = rule.interval === "weekly"
+          ? (rule.repeat_on === 7 ? "Chủ nhật" : `Thứ ${rule.repeat_on + 1}`)
+          : rule.interval === "monthly" ? `Ngày ${rule.repeat_on} hằng tháng` : "Hằng ngày";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-secondary";
+        button.dataset.stopRepeatRule = String(rule.id);
+        button.textContent = "Dừng lặp";
+        row.append(`${rule.title} · ${when} `, button);
+        list.append(row);
+      }
+      if (!rules.length) list.textContent = "Chưa có lịch lặp đang bật.";
+    } catch {
+      if (rulePanel?.contains(list)) list.textContent = "Chưa đọc được lịch lặp.";
+    } finally {
+      loadingRules = false;
+    }
+  }
+
+  async function stopRepeatRule(event) {
+    const button = event.target?.closest?.("button[data-stop-repeat-rule]");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    const status = element(TODO_VIEW_IDS.createStatus);
+    try {
+      const data = await stageProposal({
+        action: "update_todo", daily: "stop", repeat_rule_id: Number(button.dataset.stopRepeatRule),
+      });
+      rememberActiveSession(data.session_id, "local_assistant");
+      approvalPort.captureSource("todos", button);
+      approvalPort.render([data.pending_approval]);
+      approvalPort.trackStatus?.(data.pending_approval.id, status);
+    } catch (error) {
+      status.textContent = `Không thể đưa lịch lặp vào Cần quyết định: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function updateCreateForm() {
+    createForm.hidden = !remoteCreateEnabled();
+    const repeatLabel = element(TODO_VIEW_IDS.createInterval)?.closest?.("label");
+    if (repeatLabel) {
+      repeatLabel.hidden = currentAccessCapabilities()?.profile !== "tailnet_work_write";
+    }
+    if (rulePanel) rulePanel.hidden = !dashboardRequestAllowed("/todos/repeat-rules");
+    updateRepeatFields();
+  }
+
   function initialize() {
     if (initialized) return false;
     initializeTodoReminders({ onCommand: queueCommand });
     todoList = element("todos-list");
     createForm = element(TODO_VIEW_IDS.createForm);
-    createForm.hidden = !remoteCreateEnabled();
+    rulePanel = element(TODO_VIEW_IDS.repeatRules);
+    rulePanel?.addEventListener("toggle", loadRepeatRules);
+    rulePanel?.addEventListener("click", stopRepeatRule);
+    element(TODO_VIEW_IDS.createInterval)?.addEventListener("change", updateRepeatFields);
+    updateCreateForm();
     todoList.addEventListener("click", handleClick);
     createForm.addEventListener("submit", handleRemoteCreate);
     initialized = true;
@@ -204,7 +298,8 @@ export function createTodosController({
 
   function refresh(todos, options = {}) {
     if (!initialized) throw new Error("Tasks controller is not initialized.");
-    createForm.hidden = !remoteCreateEnabled();
+    updateCreateForm();
+    void loadRepeatRules();
     return applyTodos(todos, options);
   }
 
@@ -212,6 +307,10 @@ export function createTodosController({
     if (!initialized) return false;
     todoList?.removeEventListener("click", handleClick);
     createForm?.removeEventListener("submit", handleRemoteCreate);
+    element(TODO_VIEW_IDS.createInterval)?.removeEventListener("change", updateRepeatFields);
+    rulePanel?.removeEventListener("toggle", loadRepeatRules);
+    rulePanel?.removeEventListener("click", stopRepeatRule);
+    rulePanel = null;
     destroyTodoReminders();
     todoList = null;
     createForm = null;

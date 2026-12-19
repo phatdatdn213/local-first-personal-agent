@@ -13,11 +13,133 @@ from src.core.access_profile import AccessProfile, build_route_matrix, capabilit
 from src.interfaces.api import STATIC_DIR, create_app
 from src.memory.activity_migrations import migrate_activity_history_v1
 from src.memory.project_migrations import migrate_projects_v1
+from src.services.backup import _validate_schema
+from src.services.todos import TodoService
 from src.tools.registry import create_store
 
 KEY = "9" * 32
 BACKUP = "a" * 32
 HEADERS = {"X-API-Key": KEY}
+
+
+def test_daily_todo_one_approval_then_fresh_occurrences_without_backlog(tmp_path, monkeypatch):
+    settings, store = _ready(tmp_path)
+    monkeypatch.setattr(TodoService, "daily_day", staticmethod(lambda: "2026-12-18"))
+    with TestClient(create_app(settings), headers=HEADERS) as client:
+        preview = _stage(client, "/todos/proposals", {"title": "Tập thể dục", "daily": "start"})
+        assert store.list_todos(status="all") == []
+        assert store.daily_todo_rule_ids() == set()
+        assert _approve(client, preview).status_code == 200
+        (first,) = client.get("/todos").json()
+        assert first["title"] == "Tập thể dục"
+        assert first["daily_repeat"] is True
+        assert first["remind_at"] is None
+        assert first["due_at"] == "2026-12-18T23:59:59+07:00"
+        assert _approve(client, preview).status_code == 409
+        store.refresh_daily_todos("2026-12-18")
+        store.refresh_daily_todos("2026-12-21")
+        store.refresh_daily_todos("2026-12-21")
+        (next_day,) = client.get("/todos").json()
+        assert next_day["id"] != first["id"]
+        assert store.get_todo(first["id"])["status"] == "archived"
+        assert len(store.list_todos(status="all")) == 2
+        assert next_day["due_at"] == "2026-12-21T23:59:59+07:00"
+        with store.connect() as connection:
+            _validate_schema(connection)
+        stop = _stage(
+            client,
+            "/todos/proposals",
+            {"action": "update_todo", "todo_id": next_day["id"], "daily": "stop"},
+        )
+        assert _approve(client, stop).status_code == 200
+        store.refresh_daily_todos("2026-12-22")
+        assert len(store.list_todos(status="all")) == 2
+        assert store.daily_todo_rule_ids() == set()
+
+
+def test_weekly_and_monthly_rules_keep_first_date_and_skip_missed_occurrences(
+    tmp_path, monkeypatch
+):
+    settings, store = _ready(tmp_path)
+    monkeypatch.setattr(TodoService, "daily_day", staticmethod(lambda: "2026-01-31"))
+    with TestClient(create_app(settings), headers=HEADERS) as client:
+        for title, interval, repeat_on in [
+            ("Việc theo tuần", "weekly", 6),
+            ("Việc theo tháng", "monthly", 31),
+        ]:
+            preview = _stage(
+                client,
+                "/todos/proposals",
+                {
+                    "title": title,
+                    "daily": "start",
+                    "repeat_interval": interval,
+                    "repeat_on": repeat_on,
+                },
+            )
+            assert _approve(client, preview).status_code == 200
+        assert len(store.list_todos(status="all")) == 2
+        for day in ("2026-02-01", "2026-02-07", "2026-02-08", "2026-02-28", "2026-02-28"):
+            store.refresh_daily_todos(day)
+        active = client.get("/todos").json()
+        assert {row["repeat_interval"] for row in active} == {"weekly", "monthly"}
+        assert {row["due_at"] for row in active} == {"2026-02-28T23:59:59+07:00"}
+        store.refresh_daily_todos("2026-03-30")
+        assert client.get("/todos").json() == []
+        store.refresh_daily_todos("2026-03-31")
+        (monthly,) = client.get("/todos").json()
+        assert monthly["repeat_interval"] == "monthly"
+        assert monthly["due_at"] == "2026-03-31T23:59:59+07:00"
+        assert len(store.list_todos(status="all")) == 6
+        with store.connect() as connection:
+            _validate_schema(connection)
+
+
+def test_selected_day_controls_first_occurrence_and_can_be_stopped_in_advance(
+    tmp_path, monkeypatch
+):
+    settings, store = _ready(tmp_path)
+    monkeypatch.setattr(TodoService, "daily_day", staticmethod(lambda: "2026-01-31"))
+    with TestClient(create_app(settings), headers=HEADERS) as client:
+        invalid = client.post(
+            "/todos/proposals",
+            json={
+                "title": "Thiếu ngày",
+                "daily": "start",
+                "repeat_interval": "monthly",
+            },
+        )
+        assert invalid.status_code == 422
+        for title, interval in [("Việc ngày một", "monthly"), ("Việc thứ Hai", "weekly")]:
+            preview = _stage(
+                client,
+                "/todos/proposals",
+                {
+                    "title": title,
+                    "daily": "start",
+                    "repeat_interval": interval,
+                    "repeat_on": 1,
+                },
+            )
+            assert _approve(client, preview).status_code == 200
+        assert client.get("/todos").json() == []
+        monthly, weekly = client.get("/todos/repeat-rules").json()
+        assert monthly["repeat_on"] == weekly["repeat_on"] == 1
+        stop = _stage(
+            client,
+            "/todos/proposals",
+            {
+                "action": "update_todo",
+                "daily": "stop",
+                "repeat_rule_id": weekly["id"],
+            },
+        )
+        assert _approve(client, stop).status_code == 200
+        store.refresh_daily_todos("2026-02-01")
+        store.refresh_daily_todos("2026-02-02")
+        (occurrence,) = store.list_todos(status="all")
+        assert occurrence["title"] == "Việc ngày một"
+        assert occurrence["due_at"] == "2026-02-01T23:59:59+07:00"
 
 
 def _ready(tmp_path: Path) -> tuple[Settings, Any]:

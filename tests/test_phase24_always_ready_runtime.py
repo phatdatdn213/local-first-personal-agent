@@ -382,6 +382,180 @@ def test_private_runtime_exact_order_and_signal_cleanup_no_replay(
     assert "retry" not in calls and "restore" not in calls and "replay" not in calls
 
 
+def test_private_runtime_recovers_serve_without_restarting_backend(tmp_path, monkeypatch):
+    from unittest.mock import Mock, call
+
+    state = tmp_path / "state.json"
+    host = Mock()
+    host.preflight_backend.return_value = RuntimePreflight(
+        (401, 401, 200), 200, 200, "tailnet_work_write"
+    )
+    first, replacement = object(), object()
+    host.start_private_serve.side_effect = [first, replacement]
+    host.private_serve_recovery_ready.side_effect = [False, True]
+    host.cleanup.return_value = RuntimeCleanup(True, True, True, True)
+
+    def wait_for_completion(_ttl, handle):
+        document = json.loads(state.read_text())
+        assert document["serve"] == "online" and document["backend"] == "online"
+        if handle is first:
+            return "serve_stopped"
+        assert handle is replacement
+        os.kill(os.getpid(), signal.SIGTERM)
+        return "timeout"
+
+    def wait_while_disconnected(stop_requested, _seconds):
+        document = json.loads(state.read_text())
+        assert document["serve"] == "reconnecting" and document["backend"] == "online"
+        return stop_requested()
+
+    host.wait_for_completion.side_effect = wait_for_completion
+    monkeypatch.setattr(runtime, "LocalTailnetRuntimeHost", lambda **_kwargs: host)
+    monkeypatch.setattr(runtime, "_wait_for_stop", wait_while_disconnected)
+    runtime.run_private_runtime(port=8000, state_path=state)
+
+    backend = host.start_backend.return_value
+    host.start_backend.assert_called_once()
+    host.create_and_verify_backup.assert_called_once()
+    host.stop_private_serve.assert_called_once_with(first)
+    assert host.private_serve_recovery_ready.call_args_list == [call(backend), call(backend)]
+    host.verify_recovered_private_serve.assert_called_once_with(backend, replacement, 8000)
+    host.cleanup.assert_called_once_with(backend=backend, serve=replacement, port=8000)
+    assert json.loads(state.read_text())["backend"] == "offline"
+
+
+@pytest.mark.parametrize("stop_during_wait", [True, False])
+def test_private_serve_recovery_can_stop_or_block_without_exposing_port(
+    tmp_path,
+    monkeypatch,
+    stop_during_wait,
+):
+    from unittest.mock import Mock
+    from src.services.remote_runtime_session import RemoteRuntimeHostError
+
+    state = tmp_path / "state.json"
+    host = Mock()
+    host.private_serve_recovery_ready.side_effect = RemoteRuntimeHostError(
+        "remote_runtime_existing_serve_config"
+    )
+    old_serve = object()
+
+    def wait_for_stop(_requested, seconds=None):
+        if seconds is None:
+            blocked = json.loads(state.read_text())
+            assert blocked["serve"] == "blocked" and blocked["backend"] == "online"
+            assert blocked["failure_code"] == "remote_runtime_existing_serve_config"
+            return True
+        return stop_during_wait
+
+    monkeypatch.setattr(runtime, "_wait_for_stop", wait_for_stop)
+    result = runtime._recover_private_serve(
+        host,
+        backend=object(),
+        context=object(),
+        stopped_serve=old_serve,
+        port=8000,
+        state_path=state,
+        stop_requested=lambda: stop_during_wait,
+    )
+    assert result is old_serve
+    host.start_private_serve.assert_not_called()
+    host.cleanup.assert_not_called()
+
+
+def test_recovery_checks_exact_private_config_and_same_tailscale_identity(monkeypatch):
+    from unittest.mock import Mock
+    from src.integrations import tailnet_runtime
+    from src.services.remote_runtime_session import RemoteRuntimeHostError
+
+    host = tailnet_runtime.LocalTailnetRuntimeHost()
+    dns = "assistant.example.ts.net"
+    backend = tailnet_runtime._BackendHandle(Mock(), Mock(), Mock(), Mock(), ("same-node", dns))
+    status = {
+        "BackendState": "Running",
+        "Self": {"ID": "same-node", "DNSName": dns, "Online": True},
+    }
+    owned = {
+        "Foreground": {
+            "synthetic-session": {
+                "TCP": {"443": {"HTTPS": True}},
+                "Web": {f"{dns}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8000"}}}},
+            }
+        }
+    }
+    serve_conf, funnel_conf = {}, {}
+
+    def read(*args, **_kwargs):
+        return {"status": status, "serve": serve_conf, "funnel": funnel_conf}[args[0]]
+
+    monkeypatch.setattr(tailnet_runtime, "_tailscale_document", read)
+    assert host.private_serve_recovery_ready(backend)
+    status["BackendState"] = "Stopped"
+    assert not host.private_serve_recovery_ready(backend)
+    status["BackendState"] = "Running"
+    status["Self"]["ID"] = "new-node"
+    with pytest.raises(RemoteRuntimeHostError, match="identity_changed"):
+        host.private_serve_recovery_ready(backend)
+    status["Self"]["ID"] = "same-node"
+    serve_conf = funnel_conf = owned
+    with pytest.raises(RemoteRuntimeHostError, match="existing_serve_config"):
+        host.private_serve_recovery_ready(backend)
+    process = Mock()
+    process.poll.return_value = None
+    handle = tailnet_runtime._ServeHandle(process, bytearray(), Mock())
+    assert host.verify_recovered_private_serve(backend, handle, 8000)
+    funnel_conf = {**owned, "AllowFunnel": {f"{dns}:443": True}}
+    with pytest.raises(RemoteRuntimeHostError, match="config_unexpected"):
+        host.verify_recovered_private_serve(backend, handle, 8000)
+
+
+def test_private_serve_recovery_bounds_process_start_attempts(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    state = tmp_path / "state.json"
+    host = Mock()
+    host.preflight_backend.return_value = RuntimePreflight(
+        (401, 401, 200), 200, 200, "tailnet_work_write"
+    )
+    host.verify_recovered_private_serve.return_value = False
+    monkeypatch.setattr(runtime, "_wait_for_stop", lambda _requested, seconds=None: seconds is None)
+
+    runtime._recover_private_serve(
+        host,
+        backend=object(),
+        context=object(),
+        stopped_serve=object(),
+        port=8000,
+        state_path=state,
+        stop_requested=lambda: False,
+    )
+
+    assert host.start_private_serve.call_count == 3
+    assert host.stop_private_serve.call_count == 4
+    assert json.loads(state.read_text())["serve"] == "blocked"
+
+
+def test_operator_start_does_not_kickstart_backend_during_recovery(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    plist = tmp_path / "runtime.plist"
+    plist.write_text("installed")
+    status = runtime.OperatorStatus(
+        "online", "reconnecting", "unknown", "tailnet_work_write", "none", "none"
+    )
+    online = runtime.OperatorStatus(
+        "online", "online", "offline", "tailnet_work_write", "none", "none"
+    )
+    monkeypatch.setattr(runtime, "operator_status", Mock(side_effect=[status, status, online]))
+    monkeypatch.setattr(runtime, "launch_agent_paths", lambda: (plist, tmp_path / "backup"))
+    monkeypatch.setattr(runtime, "_private_owner_running", lambda: True)
+    monkeypatch.setattr(runtime, "_loaded", lambda _label: True)
+    launchctl = Mock()
+    monkeypatch.setattr(runtime, "_safe_run", launchctl)
+    runtime.start_private_runtime(state_path=tmp_path / "state.json", readiness_timeout=1)
+    launchctl.assert_not_called()
+
+
 @pytest.mark.parametrize("cleanup_complete", [True, False])
 def test_private_runtime_preserves_failure_after_cleanup(tmp_path, monkeypatch, cleanup_complete):
     from unittest.mock import Mock

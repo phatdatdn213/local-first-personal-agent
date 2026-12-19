@@ -14,7 +14,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, Callable
 import urllib.error
 import urllib.request
 
@@ -115,6 +115,7 @@ class _BackendHandle:
     counting_app: _CountingApp
     server: uvicorn.Server
     thread: threading.Thread
+    tailnet_identity: tuple[str, str]
 
 
 @dataclass(slots=True)
@@ -238,6 +239,8 @@ def _foreground_serve_arguments(port: int) -> list[str]:
 def _status_document_has_no_config(document: object) -> bool:
     if not isinstance(document, dict):
         return False
+    if document.keys() - {"TCP", "Web", "Foreground", "Services", "AllowFunnel"}:
+        return False
     for field in ("TCP", "Web", "Foreground", "Services"):
         value = document.get(field)
         if value is not None and (not isinstance(value, dict) or bool(value)):
@@ -251,30 +254,28 @@ def _status_document_has_no_config(document: object) -> bool:
     return True
 
 
-def _status_has_no_config(command: str) -> bool:
-    completed = _safe_process(_tailscale_arguments(command, "status", "--json"))
+def _tailscale_document(*arguments: str, timeout: float = 10) -> dict[str, Any] | None:
+    completed = _safe_process(_tailscale_arguments(*arguments), timeout=timeout)
     if completed.returncode != 0 or len(completed.stdout) > _HTTP_MAX_BYTES:
-        return False
+        return None
     try:
         document = json.loads(completed.stdout)
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return False
-    return _status_document_has_no_config(document)
+        return None
+    return document if isinstance(document, dict) else None
 
 
-def _tailnet_api_hosts(settings: Settings) -> str:
-    """Add only this node's exact Tailnet DNS name; never expose it."""
+def _status_has_no_config(command: str) -> bool:
+    return _status_document_has_no_config(_tailscale_document(command, "status", "--json"))
 
-    completed = _safe_process(_tailscale_arguments("status", "--json"))
-    if completed.returncode != 0 or len(completed.stdout) > _HTTP_MAX_BYTES:
-        raise RemoteRuntimeHostError("remote_runtime_tailscale_status_failed")
+
+def _tailnet_identity(document: dict[str, Any]) -> tuple[str, str]:
     try:
-        document = json.loads(completed.stdout)
-        self_status = document["Self"]
-        dns_name = self_status["DNSName"]
-    except (KeyError, TypeError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        node_id = document["Self"]["ID"]
+        dns_name = document["Self"]["DNSName"]
+    except (KeyError, TypeError) as error:
         raise RemoteRuntimeHostError("remote_runtime_tailscale_status_invalid") from error
-    if not isinstance(dns_name, str):
+    if not isinstance(node_id, str) or not node_id or not isinstance(dns_name, str):
         raise RemoteRuntimeHostError("remote_runtime_tailscale_status_invalid")
     normalized = dns_name.lower().rstrip(".")
     labels = normalized.split(".")
@@ -293,7 +294,20 @@ def _tailnet_api_hosts(settings: Settings) -> str:
         )
     ):
         raise RemoteRuntimeHostError("remote_runtime_tailscale_status_invalid")
-    return ",".join(sorted(settings.allowed_api_hosts | {normalized}))
+    return node_id, normalized
+
+
+def _is_exact_foreground_serve(config: dict[str, Any], dns_name: str, port: int) -> bool:
+    foreground = config.get("Foreground")
+    if config.keys() != {"Foreground"} or not isinstance(foreground, dict) or len(foreground) != 1:
+        return False
+    session = next(iter(foreground.values()))
+    return isinstance(session, dict) and session == {
+        "TCP": {"443": {"HTTPS": True}},
+        "Web": {
+            f"{dns_name}:443": {"Handlers": {"/": {"Proxy": f"http://127.0.0.1:{port}"}}},
+        },
+    }
 
 
 class LocalTailnetRuntimeHost:
@@ -390,11 +404,16 @@ class LocalTailnetRuntimeHost:
             raise RemoteRuntimeHostError("remote_runtime_context_invalid")
         from src.interfaces.api import create_app
 
+        status = _tailscale_document("status", "--json")
+        if status is None:
+            raise RemoteRuntimeHostError("remote_runtime_tailscale_status_failed")
+        identity = _tailnet_identity(status)
+        allowed_hosts = context.settings.allowed_api_hosts | {identity[1]}
         settings = context.settings.model_copy(
             update={
                 "access_profile": AccessProfile.TAILNET_WORK_WRITE,
                 "allow_remote_llm": False,
-                "api_allowed_hosts": _tailnet_api_hosts(context.settings),
+                "api_allowed_hosts": ",".join(sorted(allowed_hosts)),
                 "api_host": "127.0.0.1",
                 "google_calendar_enabled": False,
                 "llm_model": REFERENCE_LOCAL_CHAT_MODEL if self._enable_local_chat else "",
@@ -439,7 +458,7 @@ class LocalTailnetRuntimeHost:
             server.should_exit = True
             thread.join(timeout=5)
             raise RemoteRuntimeHostError("remote_runtime_backend_start_failed")
-        return _BackendHandle(app, counting_app, server, thread)
+        return _BackendHandle(app, counting_app, server, thread, identity)
 
     @staticmethod
     def _request(port: int, path: str, api_key: str | None) -> tuple[int, bytes]:
@@ -488,7 +507,70 @@ class LocalTailnetRuntimeHost:
     def private_serve_available(self) -> bool:
         return _status_has_no_config("serve") and _status_has_no_config("funnel")
 
-    def start_private_serve(self, port: int) -> object:
+    def _recovery_configs(
+        self,
+        backend: object,
+    ) -> tuple[str, dict[str, Any], dict[str, Any]] | None:
+        if not isinstance(backend, _BackendHandle):
+            raise RemoteRuntimeHostError("remote_runtime_backend_invalid")
+        try:
+            status = _tailscale_document("status", "--json", timeout=3)
+        except RemoteRuntimeHostError:
+            return None
+        if status is None or status.get("BackendState") != "Running":
+            return None
+        identity = _tailnet_identity(status)
+        if identity != backend.tailnet_identity:
+            raise RemoteRuntimeHostError("remote_runtime_tailnet_identity_changed")
+        if status["Self"].get("Online") is not True:
+            return None
+        try:
+            serve = _tailscale_document("serve", "status", "--json", timeout=3)
+            funnel = _tailscale_document("funnel", "status", "--json", timeout=3)
+        except RemoteRuntimeHostError:
+            return None
+        if serve is None or funnel is None:
+            return None
+        return identity[1], serve, funnel
+
+    def private_serve_recovery_ready(self, backend: object) -> bool:
+        configs = self._recovery_configs(backend)
+        if configs is None:
+            return False
+        _, serve, funnel = configs
+        if not (_status_document_has_no_config(serve) and _status_document_has_no_config(funnel)):
+            raise RemoteRuntimeHostError("remote_runtime_existing_serve_config")
+        return True
+
+    def verify_recovered_private_serve(self, backend: object, serve: object, port: int) -> bool:
+        configs = self._recovery_configs(backend)
+        if (
+            configs is None
+            or not isinstance(serve, _ServeHandle)
+            or serve.process.poll() is not None
+        ):
+            return False
+        dns_name, active_serve, active_funnel = configs
+        if _status_document_has_no_config(active_serve) and _status_document_has_no_config(
+            active_funnel
+        ):
+            return False
+        # Both CLI commands show the complete configuration, including private Serve.
+        if not all(
+            _is_exact_foreground_serve(config, dns_name, port)
+            for config in (active_serve, active_funnel)
+        ):
+            raise RemoteRuntimeHostError("remote_runtime_recovered_serve_config_unexpected")
+        return True
+
+    def start_private_serve(
+        self,
+        port: int,
+        *,
+        stop_requested: Callable[[], bool] = lambda: False,
+    ) -> object:
+        if stop_requested():
+            raise RemoteRuntimeHostError("remote_runtime_serve_start_cancelled")
         try:
             process = subprocess.Popen(
                 _foreground_serve_arguments(port),
@@ -510,20 +592,28 @@ class LocalTailnetRuntimeHost:
             daemon=True,
         )
         drain_thread.start()
+        handle = _ServeHandle(process, startup_output, drain_thread)
         deadline = time.monotonic() + _SERVE_START_TIMEOUT_SECONDS
-        while (
-            process.poll() is None
-            and _status_has_no_config("serve")
-            and time.monotonic() < deadline
-        ):
-            time.sleep(0.05)
-        if process.poll() is not None or _status_has_no_config("serve"):
-            _stop_owned_process_group(process)
-            drain_thread.join(timeout=2)
-            raise RemoteRuntimeHostError(
-                _safe_serve_failure_code(process.returncode, bytes(startup_output))
-            )
-        return _ServeHandle(process, startup_output, drain_thread)
+        try:
+            while not stop_requested() and process.poll() is None:
+                if not _status_has_no_config("serve") and process.poll() is None:
+                    if not stop_requested():
+                        return handle
+                    break
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(0.05)
+        except RemoteRuntimeHostError:
+            if not self.stop_private_serve(handle):
+                raise RemoteRuntimeHostError("remote_runtime_serve_cleanup_failed") from None
+            raise
+        if not self.stop_private_serve(handle):
+            raise RemoteRuntimeHostError("remote_runtime_serve_cleanup_failed")
+        if stop_requested():
+            raise RemoteRuntimeHostError("remote_runtime_serve_start_cancelled")
+        raise RemoteRuntimeHostError(
+            _safe_serve_failure_code(process.returncode, bytes(startup_output))
+        )
 
     def wait_for_completion(self, ttl_seconds: int, serve: object) -> str:
         if not isinstance(serve, _ServeHandle):
@@ -582,11 +672,7 @@ class LocalTailnetRuntimeHost:
         serve: object | None,
         port: int,
     ) -> RuntimeCleanup:
-        serve_clean = serve is None
-        if isinstance(serve, _ServeHandle):
-            serve_clean = _stop_owned_process_group(serve.process)
-            serve.drain_thread.join(timeout=2)
-            serve_clean = serve_clean and not serve.drain_thread.is_alive()
+        serve_clean = serve is None or self.stop_private_serve(serve)
         backend_clean = backend is None
         if isinstance(backend, _BackendHandle):
             backend.server.should_exit = True
@@ -594,10 +680,21 @@ class LocalTailnetRuntimeHost:
             backend_clean = not backend.thread.is_alive()
         config_clean = True
         if serve is not None:
-            config_clean = _status_has_no_config("serve") and _status_has_no_config("funnel")
+            try:
+                config_clean = self.private_serve_available()
+            except RemoteRuntimeHostError:
+                config_clean = False
         return RuntimeCleanup(
             backend_clean=backend_clean,
             serve_clean=serve_clean,
             port_clean=True if backend is None else self.port_has_no_listener(port),
             config_clean=config_clean,
         )
+
+    @staticmethod
+    def stop_private_serve(serve: object) -> bool:
+        if not isinstance(serve, _ServeHandle):
+            return False
+        stopped = _stop_owned_process_group(serve.process)
+        serve.drain_thread.join(timeout=2)
+        return stopped and not serve.drain_thread.is_alive()

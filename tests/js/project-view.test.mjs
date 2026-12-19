@@ -147,6 +147,7 @@ test("read-only Project detail hides every mutation surface", () => {
     "projectDataClass", "changeProjectDataClassForm",
     "linkProjectTodoForm", "projectProgress", "projectStatusActions",
     "projectMilestoneList", "projectTodoList", "projectMilestoneSelect",
+    "projectVaultReports", "projectVaultReportList",
   ];
   const nodes = new Map(ids.map((id) => [id, new FakeElement()]));
   globalThis.document = {
@@ -165,6 +166,10 @@ test("read-only Project detail hides every mutation surface", () => {
     updated_at: "2026-08-22",
     data_class: "personal",
     progress: {},
+    vault_reports: [{
+      title: "Chấm phiên", group: "Báo cáo chất lượng",
+      day: "2026-08-22", content: "<b>Kết quả mẫu</b>",
+    }],
     milestones: [{
       id: 2, sequence: 1, title: "Bounded", status: "pending",
       todo_completed: 0, todo_total: 1, due_at: null,
@@ -180,6 +185,9 @@ test("read-only Project detail hides every mutation surface", () => {
   assert.equal(nodes.get("createMilestoneForm").hidden, true);
   assert.equal(nodes.get("linkProjectTodoForm").hidden, true);
   assert.equal(nodes.get("projectStatusActions").children.length, 0);
+  assert.equal(nodes.get("projectVaultReports").hidden, false);
+  const report = nodes.get("projectVaultReportList").children[0];
+  assert.equal(report.children[1].textContent, "<b>Kết quả mẫu</b>");
   assert.equal(
     nodes.get("projectMilestoneList").children.some((node) => node.tagName === "BUTTON"),
     false,

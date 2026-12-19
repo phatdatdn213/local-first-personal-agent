@@ -1,4 +1,4 @@
-import { state } from "./state.js";
+import { expireApiKeyIfNeeded, state } from "./state.js";
 import { apiErrorMessage } from "./api-error.js";
 import {
   applyAccessCapabilities,
@@ -50,6 +50,7 @@ function requestHeaders({ omitSession = false } = {}) {
 }
 
 export async function api(path, options = {}) {
+  expireApiKeyIfNeeded();
   const authRevision = state.authRevision;
   if (!dashboardRequestAllowed(path, options)) {
     throw new ApiError(
