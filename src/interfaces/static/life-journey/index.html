@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" translate="no" class="notranslate">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google" content="notranslate">
   <meta name="color-scheme" content="dark">
   <title>Hành trình · Trợ lý cá nhân</title>
   <link rel="stylesheet" href="./style.css">
@@ -33,6 +34,18 @@
       <div class="dialog-actions"><button class="secondary" value="cancel" autofocus>Quay lại</button><button class="primary" id="dialog-accept" value="accept">Xác nhận</button></div>
     </form>
   </dialog>
+  <dialog id="character-dialog" aria-labelledby="character-dialog-title">
+    <form>
+      <h2 id="character-dialog-title">Tạo nhân vật</h2>
+      <label class="equipment-slot">Tên nhân vật
+        <input id="character-name" type="text" maxlength="24" required autofocus>
+      </label>
+      <div class="dialog-actions">
+        <button class="secondary" value="cancel" formmethod="dialog" formnovalidate>Quay lại</button>
+        <button class="primary" type="submit" id="character-submit">Tạo nhân vật</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="title-picker" aria-labelledby="title-picker-heading">
     <form method="dialog">
       <h2 id="title-picker-heading">Chọn danh hiệu</h2>
@@ -41,11 +54,9 @@
         <button class="primary" value="wear">Mang danh hiệu</button></div>
     </form>
   </dialog>
-  <dialog id="stat-help" aria-labelledby="stat-help-title">
-    <form method="dialog">
-      <h2 id="stat-help-title"></h2><p id="stat-help-text"></p>
-      <div class="dialog-actions"><button class="primary">Đóng</button></div>
-    </form>
-  </dialog>
+  <dialog id="stat-help" aria-labelledby="stat-help-title" aria-describedby="stat-help-text"><form method="dialog">
+    <h2 id="stat-help-title"></h2><p id="stat-help-text"></p>
+    <div class="dialog-actions"><button class="secondary" autofocus>Đóng</button><button class="primary" id="allocate-stat" value="allocate" hidden></button></div>
+  </form></dialog>
 </body>
 </html>

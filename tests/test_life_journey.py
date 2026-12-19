@@ -80,6 +80,12 @@ def test_journey_page_is_same_origin_with_versioned_assets_and_no_read_pilot_sco
         assert "tro-li-life-journey-v1" in script.text
         assert ":8874" not in script.text
         assert f"/static/life-journey/game.js?v={script_url}" in script.text
+        assert "demo_finish_boss" not in script.text
+        assert "demo_next_week" not in script.text
+        for module in ("portraits", "battle-effects", "puzzle"):
+            url = f"/static/life-journey/{module}.js?v={script_url}"
+            assert url in script.text
+            assert client.get(url).status_code == 200
     pilot = settings.model_copy(update={"access_profile": AccessProfile.TAILNET_READ_ONLY})
     with TestClient(create_app(pilot)) as client:
         assert client.get("/life-journey/work", headers={"X-API-Key": "test"}).status_code == 403

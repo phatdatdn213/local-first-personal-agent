@@ -20,7 +20,7 @@ export const captureChance = (cha) => Math.min(75, 5 + 5 * Math.floor(Math.max(0
 function actor(id, maxHp, stats, classId, rank) {
   return {
     id, hp: maxHp, maxHp, stats, classId, rank, shield: 0, bolts: 0, ward: 0, dodge: 0,
-    pressure: 0, riposte: 0, openings: 0, rhythm: 0, spent: [], queuedHeal: 0,
+    pressure: 0, riposte: 0, openings: 0, rhythm: 0, spent: [], queuedHeal: 0, roundRecovery: 0, overflowRecovery: 0,
     baited: false, baitReady: false, guarded: false, dodged: false,
     momentum: false, skipPush: false, lastAffinity: null, skillIds: [],
     poison: [], bleed: null, silenced: false, silenceUntil: 0, statusWard: false,
@@ -60,7 +60,7 @@ export function startPuzzle(setup, seed = Math.floor(Math.random() * 2 ** 32)) {
     pending: { player: [], enemy: [] }, ailments: [], resolution: '',
     attackingPhase: false,
     potionUsed: false,
-    turnActions: [], roundTurns: [], roundRolls: { player: null, enemy: null }, lastRound: null,
+    roundSkills: {}, turnActions: [], roundTurns: [], roundRolls: { player: null, enemy: null }, roundTiles: {}, lastRound: null,
     hint: null, fx: null, message: `${label(first)} đi trước.`,
   };
 }
@@ -72,35 +72,57 @@ function copy(battle) {
     pending: { player: [...battle.pending.player], enemy: [...battle.pending.enemy] },
     ailments: [...battle.ailments],
     turnActions: [...battle.turnActions],
-    fx: null,
+    fx: null, impacts: [],
   };
+}
+
+export function visibleAilments(actor) {
+  const { poison, bleed, silenced, stunned, statusWard } = actor;
+  return { poison, bleed, silenced, stunned, statusWard };
+}
+
+function impact(target, kind, amount = 0, text) {
+  target.roundImpacts?.push({ actor: target.id, kind, amount, hp: target.hp, armor: target.shield,
+    ailments: visibleAilments(target), ...(text ? { text } : {}) });
+}
+
+function queueRecovery(actor, amount, overflow = false) {
+  if (overflow) actor.overflowRecovery += amount;
+  else actor.roundRecovery += amount;
 }
 
 function heal(target, amount) {
   const hp = Math.min(target.maxHp - target.hp, amount);
   target.hp += hp;
+  if (hp) impact(target, 'heal', hp);
   return hp;
 }
 
-function loseHp(target, amount, notes) {
+function loseHp(target, amount, notes, ailment) {
   const lost = Math.min(target.hp, amount);
   if (!lost) return;
   target.hp -= lost;
+  impact(target, ailment ?? 'hit', lost);
   notes.push(`${label(target.id)} mất ${lost} HP`);
   if (!target.hp) {
     const life = ['stand', 'revive'].find((id) => ownsSkill(target, id) && !target.spent.includes(id));
     if (life) {
       target.spent.push(life);
       target.hp = life === 'stand' ? 1 : Math.ceil(target.maxHp / 2);
+      impact(target, 'heal', target.hp);
       notes.push(life === 'stand' ? 'Bất khuất' : 'Hồi sinh');
     }
   }
 }
 
 function hurt(target, amount, notes, { pierce = 0, ignoresDodge = false } = {}) {
-  if (amount <= 0) return 0;
+  if (amount <= 0) {
+    impact(target, 'zero');
+    return 0;
+  }
   if (target.ward) {
     target.ward -= 1;
+    impact(target, 'block');
     notes.push(`${label(target.id)} chặn đòn`);
     return 0;
   }
@@ -108,6 +130,7 @@ function hurt(target, amount, notes, { pierce = 0, ignoresDodge = false } = {}) 
     target.dodge -= 1;
     if (!target.dodge) target.riposte = 0;
     target.dodged = true;
+    impact(target, 'miss');
     notes.push(`${label(target.id)} né đòn`);
     return 0;
   }
@@ -116,7 +139,10 @@ function hurt(target, amount, notes, { pierce = 0, ignoresDodge = false } = {}) 
   if (bypass) notes.push(`Xuyên ${bypass} Giáp`);
   target.shield -= absorbed;
   if (absorbed && target.skillIds.includes('enemy-quake')) target.quakeAbsorbed += absorbed;
-  if (absorbed) notes.push(`${absorbed} giáp hấp thụ`);
+  if (absorbed) {
+    notes.push(`${absorbed} giáp hấp thụ`);
+    if (amount === absorbed) impact(target, 'block', absorbed);
+  }
   loseHp(target, amount - absorbed, notes);
   if (target.hp && absorbed && !target.shield && ownsSkill(target, 'talisman')) {
     const restored = heal(target, 2 + statBonus('spi', target.stats.spi));
@@ -139,7 +165,8 @@ function tickDamageOverTime(actor, notes, consume = false) {
   const source = consume ? `Bộc Chú · ${label(actor.id)} chịu` : `${label(actor.id)} chịu`;
   if (poisonDamage) notes.push(`${source} Độc ${poisonDamage}`);
   if (bleedDamage) notes.push(`${source} Xuất huyết ${bleedDamage}`);
-  loseHp(actor, poisonDamage + bleedDamage, notes);
+  // Let Hồi sinh and Bất khuất resolve once for the combined tick.
+  loseHp(actor, poisonDamage + bleedDamage, notes, poisonDamage ? 'poison' : 'bleed');
   return tries;
 }
 
@@ -150,7 +177,7 @@ function resolveCurseProc(battle, notes, rng, tries) {
     for (const damage of tries) {
       if (!damage || roll(rng, 100) >= poisonEchoChance) continue;
       notes.push(`Bồi Độc · ${damage} sát thương Độc`);
-      loseHp(enemy, damage, notes);
+      loseHp(enemy, damage, notes, 'poison');
       return;
     }
   }
@@ -161,6 +188,7 @@ function resolveCurseProc(battle, notes, rng, tries) {
     if (result >= pressure + silence + stun) continue;
     if (result < pressure) {
       enemy.pressure = Math.max(enemy.pressure, 2);
+      impact(enemy, 'pressure', 0, 'ÁP LỰC');
       notes.push('Loạn Chú · Gây 2 Áp lực');
     } else {
       const type = result < pressure + silence ? 'silence' : 'stun';
@@ -203,6 +231,7 @@ function resolveAilments(battle, notes, rng, curseTries) {
     }
     if (target.statusWard) {
       target.statusWard = false;
+      impact(target, 'ward', 0, `Chặn ${name}`);
       notes.push(`${label(id)} dùng Hộ Ấn chặn ${name}`);
       continue;
     }
@@ -218,6 +247,7 @@ function resolveAilments(battle, notes, rng, curseTries) {
     } else {
       target.bleed = { amount: Math.max(amount, target.bleed?.amount ?? 0), rounds: 2 };
     }
+    impact(target, type);
     notes.push(`${label(id)} ${type === 'stun' ? 'bị' : 'nhiễm'} ${name}${type === 'poison' ? ` (${target.poison.length} lớp)` : ''}`);
   }
   for (const actor of Object.values(battle.actors)) actor.statusWard = false;
@@ -253,10 +283,10 @@ export function drinkPuzzlePotion(battle, potion) {
   if (battle.outcome !== 'active' || battle.current !== 'player' || player.stunned || battle.potionUsed ||
       !battle.potions?.[potion.id] || player.hp >= player.maxHp) return battle;
   const state = copy(battle);
-  const restored = heal(state.actors.player, potion.heal);
+  queueRecovery(state.actors.player, potion.heal);
   state.potions = { ...state.potions, [potion.id]: state.potions[potion.id] - 1 };
   state.potionUsed = true;
-  state.message = `Bạn dùng ${potion.title.toLowerCase()} · +${restored} HP.`;
+  state.message = `Bạn dùng ${potion.title.toLowerCase()} · Hồi tối đa ${potion.heal} HP chờ tính.`;
   state.turnActions.push(state.message);
   return state;
 }
@@ -311,6 +341,7 @@ function swordWave(battle, active, target, hit, notes, replies, rng) {
     const chance = Math.max(1, puzzleDodgeChance(target.stats.dex) - (marked ? 8 : 0));
     if (roll(rng, 100) < chance) {
       target.dodged = true;
+      impact(target, 'miss');
       notes.push(`${label(target.id)} né Kiếm nhờ DEX (${chance}%)`);
       careerDodge(active, target, notes, replies, false);
       if (tracked) { active.hunt = true; notes.push('Bám Dấu giữ Dấu Săn'); }
@@ -345,44 +376,98 @@ function swordWave(battle, active, target, hit, notes, replies, rng) {
   }
 }
 
+function isSkillSword(skill, index) {
+  return Boolean(skill && index >= skill.swordIndex && index < skill.swordIndex + skill.swordCount);
+}
+
+export function roundCounters(battle, id) {
+  const actor = battle.actors[id];
+  const skill = battle.roundSkills?.[id];
+  const sword = battle.pending[id].reduce((sum, hit, index) =>
+    hit.type === 'sword' && !isSkillSword(skill, index) ? sum + hit.amount : sum, 0);
+  return { sword, shield: actor.shield, heart: actor.roundRecovery + actor.overflowRecovery,
+    bolt: battle.roundTiles?.[id]?.bolt ?? 0 };
+}
+
+function consumeCounter(battle, actor, from, type, amount) {
+  if (!amount) return;
+  if (battle.impacts.length === from) impact(actor, 'consume');
+  const event = battle.impacts[from];
+  event.consumed = { actor: actor.id, type, amount };
+}
+
 function resolveRound(battle) {
+  for (const actor of Object.values(battle.actors)) actor.roundImpacts = battle.impacts;
   const notes = [];
-  const replies = [];
   const rng = { seed: battle.combatSeed };
   const curseTries = [];
-  for (const id of ['player', 'enemy']) {
+  const { player, enemy } = battle.actors;
+  for (const id of [battle.first, other(battle.first)]) {
     const active = battle.actors[id];
     const target = battle.actors[other(id)];
-    // Prepared attacks still land even if their attacker falls this round.
-    for (const hit of battle.pending[id]) {
+    if (!active.hp || !target.hp) break;
+    const replies = [];
+    const recoveryStart = battle.impacts.length;
+    const restored = heal(active, active.roundRecovery);
+    const overflow = heal(active, active.overflowRecovery);
+    const bonusArmor = active.overflowRecovery - overflow;
+    if (restored + overflow) notes.push(`${label(id)} hồi ${restored + overflow} HP`);
+    if (bonusArmor) {
+      active.shield += bonusArmor;
+      impact(active, 'ward', bonusArmor, `+${bonusArmor} Giáp`);
+      notes.push(`${label(id)} nhận ${bonusArmor} Giáp từ hồi dư`);
+    }
+    consumeCounter(battle, active, recoveryStart, 'heart', active.roundRecovery + active.overflowRecovery);
+    const skill = battle.roundSkills?.[id];
+    const entries = [...battle.pending[id].entries()];
+    const isBoardSword = ([index, hit]) => hit.type === 'sword' && !isSkillSword(skill, index);
+    const swords = entries.filter(isBoardSword);
+    const otherHits = entries.filter((entry) => !isBoardSword(entry));
+    let castShown = false;
+    for (const group of [swords, otherHits]) {
+      if (group === otherHits) consumeCounter(battle, active, battle.impacts.length, 'bolt', battle.roundTiles?.[id]?.bolt);
       if (!target.hp) break;
-      if (hit.type === 'sword') {
-        swordWave(battle, active, target, hit, notes, replies, rng);
-      } else if (hit.type === 'dot') {
-        const tries = tickDamageOverTime(target, notes, true);
-        if (id === 'player') curseTries.push(...tries);
-      } else {
-        const connects = hit.amount > 0 && !target.ward && !target.dodge;
-        if (hit.stunOnHit && connects) {
-          battle.ailments.push({ target: target.id, type: 'stun', chance: hit.stunOnHit });
+      for (const [index, hit] of group) {
+        if (!target.hp) break;
+        if (!castShown && skill && (hit.skillId === skill.id || isSkillSword(skill, index))) {
+          impact(active, 'skill', 0, skill.name);
+          castShown = true;
         }
-        if (hit.amount > 0 && !target.ward && target.dodge) careerDodge(active, target, notes, replies, true);
-        const absorbed = hurt(target, hit.amount, notes);
-        if (id === 'player' && hit.magic && connects && hit.amount > absorbed) curseTries.push(poisonTick(target));
-        careerAbsorption(target, id, absorbed, notes, replies);
+        const hitStart = battle.impacts.length;
+        if (hit.type === 'sword') {
+          swordWave(battle, active, target, hit, notes, replies, rng);
+        } else if (hit.type === 'dot') {
+          const tries = tickDamageOverTime(target, notes, true);
+          if (id === 'player') curseTries.push(...tries);
+        } else {
+          const connects = hit.amount > 0 && !target.ward && !target.dodge;
+          if (hit.stunOnHit && connects) {
+            battle.ailments.push({ target: target.id, type: 'stun', chance: hit.stunOnHit });
+          }
+          if (hit.amount > 0 && !target.ward && target.dodge) careerDodge(active, target, notes, replies, true);
+          const absorbed = hurt(target, hit.amount, notes);
+          if (id === 'player' && hit.magic && connects && hit.amount > absorbed) curseTries.push(poisonTick(target));
+          careerAbsorption(target, id, absorbed, notes, replies);
+        }
+        if (group === swords) consumeCounter(battle, active, hitStart, 'sword', hit.amount);
       }
     }
+    if (target.hp) {
+      for (const { target: defender, amount } of replies) {
+        if (!active.hp) break;
+        hurt(battle.actors[defender], amount, notes);
+      }
+    } else {
+      notes.push(`${label(target.id)} gục trước khi giải quyết phần còn lại`);
+    }
   }
-  const { player, enemy } = battle.actors;
   if (player.shadow && !player.shadowCounter && player.hp > 0 && enemy.hp > 0) {
     const amount = 6 + statBonus('dex', player.stats.dex);
-    replies.push({ target: 'enemy', amount });
-    notes.push(`Ảnh Bộ Phản Sát · đánh trả ${amount} khi chưa phản kích bằng Né`);
+    hurt(enemy, amount, notes);
+    notes.push('Ảnh Bộ Phản Sát · đánh trả khi chưa phản kích bằng Né');
   }
-  for (const { target, amount } of replies) {
-    if (battle.actors[target].hp) hurt(battle.actors[target], amount, notes);
-  }
-  resolveAilments(battle, notes, rng, curseTries);
+  if (player.hp && enemy.hp) resolveAilments(battle, notes, rng, curseTries);
+  else battle.ailments = [];
   if (enemy.siegeChargeRound === battle.round) {
     enemy.siegeChargeRound = 0;
     notes.push('Nạp Lò hết tích lực');
@@ -404,7 +489,10 @@ function resolveRound(battle) {
     }
     const expired = [actor.shield && `${actor.shield} giáp dư`, actor.dodge && `${actor.dodge} lần Né`].filter(Boolean);
     if (expired.length) notes.push(`${label(actor.id)} mất ${expired.join(' và ')} khi hết vòng`);
+    delete actor.roundImpacts;
     actor.shield = 0;
+    actor.roundRecovery = 0;
+    actor.overflowRecovery = 0;
     actor.dodge = 0;
     actor.riposte = 0;
     if (actor.career) {
@@ -489,21 +577,23 @@ export function pushPuzzle(battle, move) {
       active.guarded = true;
       if (active.dodged && ownsSkill(active, 'breath')) {
         active.momentum = true;
-        const restored = heal(active, 1 + statBonus('vit', active.stats.vit));
-        healing += restored;
+        const recovery = 1 + statBonus('vit', active.stats.vit);
+        queueRecovery(active, recovery);
+        healing += recovery;
       }
     }
     if (heart) {
       heartsMatched += heart;
       const extra = !healUsed && branch === 'healer' && active.hp * 2 <= active.maxHp ? 1 + statBonus('spi', active.stats.spi) : 0;
-      const restored = heal(active, heart + (healUsed ? 0 : statBonus('spi', active.stats.spi) + extra));
+      const recovery = heart + (healUsed ? 0 : statBonus('spi', active.stats.spi) + extra);
+      queueRecovery(active, recovery);
       if (extra) {
         const damage = extra + 1;
         state.pending[state.current].push({ type: 'skill', amount: damage, skillId: 'career-nurture' });
         notes.push(`Bồi Dưỡng · ${damage} sát thương phép chờ tính`);
       }
       healUsed = true;
-      healing += restored;
+      healing += recovery;
     }
     if (bolt) {
       active.bolts += bolt;
@@ -595,10 +685,12 @@ export function pushPuzzle(battle, move) {
   state.fx = { waves: history, reshuffled: result.reshuffled };
   const swordDamage = state.pending[state.current].slice(queuedBefore).reduce((sum, hit) => sum + (hit.type === 'sword' ? hit.amount : 0), 0);
   const summary = [`${history.length} đợt ghép`, swordsMatched && `${swordsMatched} Kiếm`, shieldsMatched && `${shieldsMatched} Khiên`,
-    heartsMatched && `${heartsMatched} Tim`, boltsMatched && `+${boltsMatched} Sấm`, healing && `+${healing} HP`,
+    heartsMatched && `${heartsMatched} Tim`, boltsMatched && `+${boltsMatched} Sấm`, healing && `+${healing} HP hồi chờ tính`,
     (hasPressure || notes.includes('Ép Thế kích hoạt')) && `Áp lực ${target.pressure}`,
     swordDamage && `${swordDamage} sát thương Kiếm chờ tính`, ...notes, result.reshuffled && 'Xáo lại bàn'].filter(Boolean).join(' · ');
   state.roundRolls = { ...state.roundRolls, [state.current]: summary };
+  state.roundTiles = { ...state.roundTiles,
+    [state.current]: { sword: swordsMatched, shield: shieldsMatched, heart: heartsMatched, bolt: boltsMatched } };
   state.message = `${label(state.current)} · ${summary}.`;
   return state;
 }
@@ -614,6 +706,7 @@ export function castPuzzle(battle, id, { row } = {}) {
   const notes = [`${label(state.current)} dùng ${skill.name}`];
   if (id === 'career-coop') notes.push(active.petSkill.name);
   state.cast = true;
+  state.roundSkills = { ...state.roundSkills, [active.id]: { id, name: skill.name } };
   active.bolts -= skill.cost;
   if (effect.installMachine) {
     active.machine = { row, expiresRound: state.round + 1 };
@@ -695,9 +788,8 @@ export function castPuzzle(battle, id, { row } = {}) {
   if (effect.heal) {
     const extra = id === 'career-mend' && active.career?.choice === 'aid' && active.hp * 3 <= active.maxHp ?
       2 + statBonus('spi', active.stats.spi) : 0;
-    const restored = heal(active, effect.heal + extra);
-    if (restored) notes.push(`+${restored} HP`);
-    if (effect.overflow) active.shield += effect.heal - restored;
+    queueRecovery(active, effect.heal + extra, effect.overflow);
+    notes.push(`Hồi ${effect.heal + extra} HP chờ tính`);
   }
   if (effect.dotAdvance) {
     state.pending[state.current].push({ type: 'dot', amount: 0, skillId: id });
@@ -730,7 +822,9 @@ export function castPuzzle(battle, id, { row } = {}) {
     notes.push(`−${skill.gold} Vàng · Giao Dịch ${active.trades}/2 · Ném Xu ${effect.coinDamage} sát thương gốc`);
   }
   if (effect.swordWaves) {
+    const swordIndex = state.pending[state.current].length;
     queueSwordWaves(state, effect.swordWaves, notes, effect);
+    Object.assign(state.roundSkills[active.id], { swordIndex, swordCount: state.pending[state.current].length - swordIndex });
     notes.push(`${effect.swordWaves.join(' + ')} sát thương Kiếm chờ tính`);
   }
   if (effect.followUp) {
@@ -792,7 +886,10 @@ export function resolveMerchantOffer(battle, id) {
     notes.push(`Chi Đậm · ×${String(multiplier).replace('.', ',')} · −${price} Vàng`);
   } else if (supply) {
     notes.push(`Buôn Vật Tư · −${price} Vàng`);
-    if (id === 'supply-heal') notes.push(`+${heal(actor, supply.amount)} HP`);
+    if (id === 'supply-heal') {
+      queueRecovery(actor, supply.amount);
+      notes.push(`Hồi ${supply.amount} HP chờ tính`);
+    }
     if (id === 'supply-armor') {
       actor.shield += supply.amount;
       notes.push(`+${supply.amount} Giáp`);
@@ -836,8 +933,10 @@ export function advancePuzzle(battle) {
       return state;
     }
     state.round += 1;
+    state.roundSkills = {};
     state.roundTurns = [];
     state.roundRolls = { player: null, enemy: null };
+    state.roundTiles = {};
   }
   state.turnActions = [];
   const active = state.actors[state.current];

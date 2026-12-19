@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  activeTitle, apply, beginWeeklyBattle, bossAllowance, bossEggForWeek, bosses, bossForWeek, claimWeeklyWin,
-  claimWork, companion, consumePotion, emptyProgress, selectedCareer, settleMerchantSpend, weeklyStock, potions,
+  activeTitle, apply, archiveCharacter, beginWeeklyBattle, bossAllowance, bossEggForWeek, bosses, bossForWeek, claimWeeklyWin,
+  claimWork, companion, consumePotion, emptyProgress, selectedCareer, sharedBossContext, settleMerchantSpend, weeklyStock, potions,
   localDay, nextPromotion, openBattle, profile, restoreProgress, weeklyEncounter, weeklyPath, workRewardLabel, workStatus,
 } from "../../src/interfaces/static/life-journey/game.js";
 import { findMatches, tileCounts, validMoves } from "../../src/interfaces/static/life-journey/board.js";
@@ -178,13 +178,13 @@ test("boss preview uses the same HP, Sấm costs and effects as its combat actor
 
 test("new boss skills use the shown costs and apply their own combat effects", () => {
   const checks = {
-    "enemy-regrow": (battle) => assert.equal(battle.actors.enemy.hp, 13),
+    "enemy-regrow": (battle) => assert.equal(battle.actors.enemy.roundRecovery, 5),
     "enemy-hex": (battle) => assert.equal(battle.actors.player.pressure, 3),
     "enemy-shell": (battle) => assert.equal(battle.actors.enemy.ward, 1),
     "enemy-siege": (battle) => assert.equal(battle.pending.enemy[0].amount, 6),
     "enemy-drain": (battle) => assert.equal(battle.actors.player.bolts, 1),
     "enemy-siphon": (battle) => {
-      assert.equal(battle.actors.enemy.hp, 10);
+      assert.equal(battle.actors.enemy.roundRecovery, 2);
       assert.equal(battle.pending.enemy[0].amount, 3);
     },
     "enemy-riposte": (battle) => {
@@ -193,7 +193,7 @@ test("new boss skills use the shown costs and apply their own combat effects", (
     },
     "enemy-execute": (battle) => assert.equal(battle.pending.enemy[0].amount, 7),
     "enemy-tide": (battle) => {
-      assert.equal(battle.actors.enemy.hp, 10);
+      assert.equal(battle.actors.enemy.roundRecovery, 2);
       assert.equal(battle.actors.enemy.shield, 3);
     },
   };
@@ -398,4 +398,61 @@ test("old journal preserves class, level and EXP bar, then new rewards add at th
   assert.equal(profile(updated).levelXp, 20);
   assert.equal(profile(updated).threshold, 280);
   assert.deepEqual(replay(updated), updated);
+});
+
+
+test("real rewards belong to the claiming character, with one claim and one weekly bonus across the roster", () => {
+  const blank = emptyProgress();
+  const a = claimWork(sharedBossContext(blank, [], now), snapshot, todo.key, "care", now);
+  const availableToB = sharedBossContext(blank, [a], now);
+  assert.equal(claimWork(availableToB, snapshot, todo.key, "work", now), null);
+  assert.equal(profile(a).cha, 3);
+  assert.equal(profile(availableToB).cha, 1);
+  const b = claimWork(availableToB, snapshot, calendar.key, "work", now);
+  assert.equal(profile(b).gold, 10);
+  assert.equal(profile(a).gold, 0);
+  assert.equal(bossAllowance(sharedBossContext(a, [b], now), week).total, 4);
+  const archived = restoreProgress([archiveCharacter(a)]);
+  assert.equal(profile(archived).xp, 0);
+  const afterDeletion = sharedBossContext(b, [archived], now);
+  assert.equal(claimWork(afterDeletion, snapshot, todo.key, "work", now), null);
+});
+
+test("sequential weekly fights share the locked opponents and debit the roster, while rewards remain personal", () => {
+  const blank = emptyProgress();
+  const view = (current, others) => sharedBossContext(current, others, now);
+  const start = (progress) => beginWeeklyBattle(progress, openBattle(progress, now), now);
+  const first = start(view(blank, []));
+  const a = replay(claimWeeklyWin(first.progress, { ...first.battle, outcome: "won", captured: true }));
+  const second = start(view(blank, [a]));
+  assert.equal(second.battle.stage, 1);
+  assert.equal(second.battle.bossId, first.battle.bossId);
+  const b = replay(claimWeeklyWin(second.progress, { ...second.battle, outcome: "won" }));
+  assert.equal(bossAllowance(view(blank, [a, b]), week).used, 0);
+  assert.ok(companion(a, `${week}:0`));
+  assert.equal(companion(b, `${week}:0`), null);
+  const bossStart = start(view(blank, [a, b]));
+  assert.equal(bossStart.battle.stage, 2);
+  const c = replay(claimWeeklyWin(bossStart.progress, { ...bossStart.battle, outcome: "won" }));
+  assert.ok(c.weeklyChests[week]);
+  const archived = restoreProgress([archiveCharacter(c)]);
+  const after = view(a, [b, archived]);
+  assert.equal(bossAllowance(after, week).used, 1);
+  assert.equal(openBattle(after, now), null);
+  assert.equal(after.weeklyChests[week], undefined);
+});
+
+test("level points from new real rewards persist and can be allocated once", () => {
+  let progress = emptyProgress();
+  for (let index = 1; index <= 5; index++) {
+    progress = apply(progress, "work_reward", `todo:${index}`, { day, category: "general" });
+  }
+  assert.equal(profile(progress).level, 2);
+  assert.equal(profile(progress).statPoints, 1);
+  assert.equal(profile(replay(progress)).statPoints, 1);
+  const spent = apply(progress, "allocate_stat", "str");
+  assert.equal(profile(spent).str, 4);
+  assert.equal(profile(spent).statPoints, 0);
+  assert.equal(apply(spent, "allocate_stat", "str"), null);
+  assert.deepEqual(replay(spent), spent);
 });

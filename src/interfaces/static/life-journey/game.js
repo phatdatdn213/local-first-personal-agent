@@ -40,6 +40,7 @@ export const careerTrialPets = ['wolf-scout', 'pearl-shell', 'spring-eel', 'rive
   .map((id) => trialGuardCatalog.find((guard) => guard.id === id));
 const baseBossAttempts = 3;
 const legacyXpPerLevel = 20;
+export const levelUpPoints = (level) => 1 + Math.floor(level / 20);
 const xpToNext = (level) => 100 + 15 * (level - 1);
 const xpForLevel = (level) => {
   const steps = level - 1;
@@ -134,14 +135,14 @@ const weekDisplay = new Intl.DateTimeFormat('vi-VN', {
 export function bossForWeek(week, progress) {
   if (!Number.isSafeInteger(week) || week < 0) return null;
   if (!progress) return bosses[week % 3];
-  const locked = progress.weeklyBosses[week];
+  const locked = (progress.sharedPath?.week === week && progress.sharedPath.bossId) || progress.weeklyBosses[week];
   return locked ? bosses.find(({ id }) => id === locked) : drawBoss(week, progress.rank);
 }
 
 export function weeklyPath(week, progress) {
   const boss = bossForWeek(week, progress);
   if (!boss) return [];
-  const lineup = progress?.weeklyLineups?.[week];
+  const lineup = (progress?.sharedPath?.week === week && progress.sharedPath.guardIds) || progress?.weeklyLineups?.[week];
   if (lineup) return [...boss.guardPools.map((pool, stage) => pool.find(({ id }) => id === lineup[stage])), boss];
   // Older logs lock the boss but predate randomized guard lineups.
   const guards = !progress || progress.weeklyBosses[week] ? boss.guardPools.map(([guard]) => guard) : drawGuards(boss, week);
@@ -149,7 +150,42 @@ export function weeklyPath(week, progress) {
 }
 
 export function weeklyStage(progress, week) {
-  return progress.weeklyWins.includes(week) ? 3 : progress.weeklyGuards[week] ?? 0;
+  const local = progress.weeklyWins.includes(week) ? 3 : progress.weeklyGuards[week] ?? 0;
+  return Math.max(local, progress.sharedPath?.week === week ? progress.sharedPath.stage : 0);
+}
+
+function savedPath(progress, week) {
+  const bossId = progress.weeklyBosses[week];
+  const archived = progress.archivedPaths?.[week];
+  const local = { ...progress, sharedPath: null };
+  const stage = weeklyStage(local, week);
+  if (!bossId || (archived && archived.stage > stage)) return archived;
+  const guardIds = weeklyPath(week, local).slice(0, 2).map(({ id }) => id);
+  return { week, bossId, guardIds, stage, guards: progress.weeklyGuards[week] ?? 0 };
+}
+
+function furthestPath(progresses, week) {
+  return progresses.reduce((latest, progress) => {
+    const path = savedPath(progress, week);
+    return path && (!latest || path.stage > latest.stage) ? path : latest;
+  }, null);
+}
+
+function validSavedPath(path) {
+  if (!path || !Number.isSafeInteger(path.week) || path.week < 0 || ![0, 1, 2, 3].includes(path.stage) ||
+      ![0, 1, 2].includes(path.guards) || path.guards > path.stage || !Array.isArray(path.guardIds) ||
+      path.guardIds.length !== 2) return false;
+  const boss = bosses.find(({ id }) => id === path.bossId);
+  return Boolean(boss?.guardPools.every((pool, stage) => pool.some(({ id }) => id === path.guardIds[stage])));
+}
+
+function joinWeeklyPath(progress, path) {
+  const { week, bossId, guardIds, stage } = path;
+  if (stage === 3 || progress.weeklyWins.includes(week)) return null;
+  return { ...progress, weeklyBosses: { ...progress.weeklyBosses, [week]: bossId },
+    weeklyLineups: { ...progress.weeklyLineups, [week]: guardIds },
+    weeklyGuards: { ...progress.weeklyGuards, [week]: stage },
+    log: [{ action: 'join_weekly_path', path }, ...progress.log] };
 }
 
 export function localDay(now = new Date()) {
@@ -161,16 +197,54 @@ const weekOf = (day) => Math.floor((day + 3) / 7);
 
 export function workStatus(progress, snapshot) {
   const required = snapshot.items.filter((item) => item.required);
-  const completed = required.filter((item) => item.ready && progress.claims[item.key] === snapshot.day).length;
+  const completed = required.filter((item) => item.ready &&
+    (progress.claims[item.key] ?? progress.sharedClaims?.[item.key]) === snapshot.day).length;
   return { completed, total: required.length, full: snapshot.complete_snapshot && required.length > 0 && required.length === completed };
 }
 
+function characterBossUsage(progress, week) {
+  return {
+    used: (progress.weeklyAttempts[week] ?? 0) + (progress.archivedAttempts?.[week] ?? 0),
+    bonus: Boolean(progress.archivedBonusWeeks?.includes(week)) || progress.completeDays.some((day) => weekOf(day) === week),
+  };
+}
+
+export function sharedBossContext(current, others, now = new Date(), currentIndex = 0) {
+  const week = weekOf(localDay(now));
+  const usage = others.map((progress) => characterBossUsage(progress, week));
+  const all = [...others];
+  all.splice(currentIndex, 0, current);
+  const sharedClaims = Object.assign({}, ...others.map((one) => ({ ...one.archivedClaims, ...one.claims })));
+  return { ...current, sharedClaims, sharedPath: furthestPath(all, week), sharedBoss: { week,
+    used: usage.reduce((sum, entry) => sum + entry.used, 0),
+    bonus: usage.some((entry) => entry.bonus) } };
+}
+
 export function bossAllowance(progress, week) {
-  const bonus = progress.completeDays.some((day) => weekOf(day) === week);
-  const used = progress.weeklyAttempts[week] ?? 0;
+  const local = characterBossUsage(progress, week);
+  const shared = progress.sharedBoss?.week === week ? progress.sharedBoss : null;
+  const bonus = local.bonus || Boolean(shared?.bonus);
+  const used = local.used + (shared?.used ?? 0);
   const total = baseBossAttempts + Number(bonus);
   return { used, total, bonus, remaining: Math.max(0, total - used) };
 }
+
+export function archiveCharacter(progress) {
+  const archivedAttempts = { ...progress.archivedAttempts };
+  for (const [week, used] of Object.entries(progress.weeklyAttempts)) {
+    if (used > 0) archivedAttempts[week] = (archivedAttempts[week] ?? 0) + used;
+  }
+  const archivedBonusWeeks = [...new Set([...(progress.archivedBonusWeeks ?? []), ...progress.completeDays.map(weekOf)])];
+  const archivedPaths = { ...progress.archivedPaths };
+  for (const id of Object.keys(progress.weeklyBosses)) {
+    const path = savedPath(progress, Number(id));
+    if (path && (!archivedPaths[id] || path.stage > archivedPaths[id].stage)) archivedPaths[id] = path;
+  }
+  return { action: 'archived_character', archivedAttempts, archivedBonusWeeks, archivedPaths,
+    archivedClaims: { ...progress.archivedClaims, ...progress.claims } };
+}
+
+const workKey = /^(todo|calendar):[1-9]\d{0,15}$/;
 
 export function weeklyEncounter(now = new Date(), progress) {
   const week = weekOf(localDay(now));
@@ -187,14 +261,14 @@ export function emptyProgress() {
     claims: {}, completeDays: [], owned: [], equipped: {}, legacyGear: [], potions: {}, companions: {},
     petId: null, titleId: undefined, won: [], weeklyWins: [], weeklyBosses: {}, weeklyLineups: {},
     weeklyGuards: {}, weeklyAttempts: {}, weeklyAttemptStage: {}, weeklyChests: {},
-    classId: null, rank: 0, careerBase: null, careerBranch: null, careerChoice: null, careerUltimate: false, log: [],
+    classId: null, rank: 0, careerBase: null, careerBranch: null, careerChoice: null, careerUltimate: false, statPoints: 0, log: [],
   };
 }
 
 export function companion(progress, id) {
   const entry = progress.companions[id];
   if (!entry) return null;
-  const guard = weeklyPath(entry.week, progress)[entry.stage];
+  const guard = trialGuardCatalog.find(({ id }) => id === entry.guardId) ?? weeklyPath(entry.week, { ...progress, sharedPath: null })[entry.stage];
   if (!guard) return null;
   return { id, ...entry, guard, ...(entry.rank === null ? {} : companionAbilities(guard, entry.rank)) };
 }
@@ -248,8 +322,21 @@ export function nextPromotion(progress) {
 
 export function restoreProgress(entries) {
   if (!Array.isArray(entries)) return emptyProgress();
-  return entries.reduce((state, entry) =>
-    applyEvent(state, entry?.action, entry?.id, entry, true) ?? state, emptyProgress());
+  return entries.reduce((state, entry) => {
+    if (entry?.action === 'archived_character' && !state.log.length) {
+      const { archivedAttempts, archivedBonusWeeks, archivedPaths, archivedClaims } = entry;
+      if (!archivedAttempts || typeof archivedAttempts !== 'object' || Array.isArray(archivedAttempts) ||
+          !Object.entries(archivedAttempts).every(([week, used]) => /^\d+$/.test(week) && Number.isSafeInteger(used) && used > 0) ||
+          !Array.isArray(archivedBonusWeeks) || !archivedBonusWeeks.every((week) => Number.isSafeInteger(week) && week >= 0) ||
+          !archivedPaths || typeof archivedPaths !== 'object' || Array.isArray(archivedPaths) ||
+          !Object.entries(archivedPaths).every(([week, path]) => validSavedPath(path) && String(path.week) === week) ||
+          !archivedClaims || typeof archivedClaims !== 'object' || Array.isArray(archivedClaims) ||
+          !Object.entries(archivedClaims).every(([key, day]) => workKey.test(key) && Number.isSafeInteger(day) && day >= 0)) return state;
+      return { ...state, archivedAttempts, archivedBonusWeeks, archivedPaths, archivedClaims, log: [entry] };
+    }
+    if (entry?.action === 'join_weekly_path' && validSavedPath(entry.path)) return joinWeeklyPath(state, entry.path) ?? state;
+    return applyEvent(state, entry?.action, entry?.id, entry, true) ?? state;
+  }, emptyProgress());
 }
 
 export function claimWork(progress, snapshot, key, category, now = new Date()) {
@@ -284,6 +371,7 @@ export function profile(progress) {
   const pet = companion(progress, progress.petId);
   if (pet?.skill) total[pet.stat] += pet.boost;
   for (const event of progress.log) {
+    if (event.action === 'allocate_stat') total[event.id] += 1;
     if (event.action === 'work_reward') {
       const quest = workRewardFor(event);
       if (event.steepXp) total.xp += quest.xp;
@@ -307,7 +395,7 @@ export function profile(progress) {
   let level = 1 + Math.floor(legacyXp / legacyXpPerLevel);
   total.xp += xpForLevel(level) + Math.floor(legacyXp % legacyXpPerLevel * xpToNext(level) / legacyXpPerLevel);
   while (total.xp >= xpForLevel(level + 1)) level += 1;
-  return { ...total, level, levelXp: total.xp - xpForLevel(level), threshold: xpToNext(level) };
+  return { ...total, statPoints: progress.statPoints, level, levelXp: total.xp - xpForLevel(level), threshold: xpToNext(level) };
 }
 
 function buildBattle(progress, id, enemyMax, practice) {
@@ -377,9 +465,9 @@ export function beginWeeklyBattle(progress, battle, now = new Date()) {
       path[2]?.id !== battle.bossId) return null;
   if (battle.outcome !== 'active' || battle.attempt) return null;
   const action = ['guard_attempt_1', 'guard_attempt_2', 'boss_attempt'][stage];
-  const guardIds = progress.weeklyBosses[week] ? undefined : path.slice(0, 2).map(({ id }) => id);
+  const guardIds = progress.weeklyBosses[week] || progress.sharedPath?.week === week ? undefined : path.slice(0, 2).map(({ id }) => id);
   const next = apply(progress, action, week, { bossId: battle.bossId, guardIds });
-  return next ? { progress: next, battle: { ...battle, attempt: next.weeklyAttempts[week] } } : null;
+  return next ? { progress: next, battle: { ...battle, potions: next.potions, attempt: next.weeklyAttempts[week] } } : null;
 }
 
 export function claimWeeklyWin(progress, battle) {
@@ -424,7 +512,7 @@ function recordWeeklyBoss(progress, week, action, { chestTier, eggStage }) {
     won: [...progress.won.filter((won) => won !== boss.id), boss.id],
     ...(chestTier !== undefined ? { weeklyChests: { ...progress.weeklyChests, [week]: { tier: chestTier, reward: null } } } : {}),
     ...(eggStage !== undefined ? { companions: { ...progress.companions,
-      [bossEggId(week)]: { week, stage: eggStage, rank: null, source: 'boss' },
+      [bossEggId(week)]: { week, stage: eggStage, guardId: weeklyPath(week, progress)[eggStage].id, rank: null, source: 'boss' },
     } } : {}),
     log: [{ action, id: week,
       ...(chestTier !== undefined ? { chest: true, chestTier } : {}),
@@ -437,6 +525,16 @@ const supplyPrices = new Set(Array.from({ length: 11 }, (_, bonus) => merchantSu
   .flatMap((supplies) => supplies.map(({ price }) => price)));
 
 export function apply(progress, action, id, details = {}) {
+  const path = progress.sharedPath;
+  if (path?.week === id && ['guard_attempt_1', 'guard_attempt_2', 'boss_attempt'].includes(action)) {
+    if (path.stage === 3) return null;
+    const local = savedPath(progress, id);
+    if (local?.bossId !== path.bossId || local.stage !== path.stage ||
+        local.guardIds.some((guard, index) => guard !== path.guardIds[index])) {
+      progress = joinWeeklyPath(progress, path);
+      if (!progress) return null;
+    }
+  }
   return applyEvent(progress, action, id, details, false);
 }
 
@@ -445,6 +543,23 @@ function xpCurveEvent(details, replay) {
 }
 
 function applyEvent(progress, action, id, details, replay) {
+  const next = reduceEvent(progress, action, id, details, replay);
+  if (!next || !['work_reward', 'open_chest'].includes(action) || (replay && details.levelPointReward !== 2)) return next;
+  const before = profile(progress).level;
+  const after = profile(next).level;
+  if (after <= before) return next;
+  let levelPoints = 0;
+  for (let level = before + 1; level <= after; level += 1) levelPoints += levelUpPoints(level);
+  const [event, ...history] = next.log;
+  return { ...next, statPoints: next.statPoints + levelPoints,
+    log: [{ ...event, levelPointReward: 2, levelPoints }, ...history] };
+}
+
+function reduceEvent(progress, action, id, details, replay) {
+  if (action === 'allocate_stat') {
+    if (!Object.hasOwn(stats, id) || progress.statPoints < 1) return null;
+    return { ...progress, statPoints: progress.statPoints - 1, log: [{ action, id }, ...progress.log] };
+  }
   if (action === 'hatch_pet') {
     const egg = companion(progress, id);
     if (egg?.rank !== null) return null;
@@ -551,8 +666,9 @@ function applyEvent(progress, action, id, details, replay) {
   if (action === 'work_reward') {
     const { day, category } = details;
     if (!Number.isSafeInteger(day) || day < 0 || typeof id !== 'string' ||
-        !/^(todo|calendar):[1-9]\d{0,15}$/.test(id) || typeof category !== 'string' ||
-        !Object.hasOwn(workRewards, category) || Object.hasOwn(progress.claims, id)) return null;
+        !workKey.test(id) || typeof category !== 'string' ||
+        !Object.hasOwn(workRewards, category) || Object.hasOwn(progress.claims, id) ||
+        (!replay && Object.hasOwn(progress.sharedClaims ?? {}, id))) return null;
     const rewardVersion = category === 'work' && (!replay || details.rewardVersion === workRewardVersion)
       ? { rewardVersion: workRewardVersion } : {};
     return {
@@ -566,7 +682,11 @@ function applyEvent(progress, action, id, details, replay) {
   }
   const attemptStage = ['guard_attempt_1', 'guard_attempt_2', 'boss_attempt'].indexOf(action);
   if (attemptStage !== -1) {
-    if (!bossForWeek(id) || weeklyStage(progress, id) !== attemptStage || !bossAllowance(progress, id).remaining) return null;
+    const allowance = bossAllowance(progress, id);
+    const sharedBonus = replay ? details.sharedBonus === true :
+      allowance.bonus && !characterBossUsage(progress, id).bonus;
+    const restoredBonus = replay && sharedBonus && allowance.used < baseBossAttempts + 1;
+    if (!bossForWeek(id) || weeklyStage(progress, id) !== attemptStage || (!allowance.remaining && !restoredBonus)) return null;
     const savedBoss = replay && bosses.find((boss) => boss.id === details.bossId && boss.tier === progress.rank);
     const expectedBoss = progress.weeklyBosses[id] ?? (details.bossId === undefined ?
       bossForWeek(id).id : savedBoss?.id ?? bossForWeek(id, progress).id);
@@ -586,7 +706,7 @@ function applyEvent(progress, action, id, details, replay) {
       weeklyBosses: { ...progress.weeklyBosses, [id]: expectedBoss },
       ...(lineup ? { weeklyLineups: { ...progress.weeklyLineups, [id]: lineup } } : {}),
       weeklyAttemptStage: { ...progress.weeklyAttemptStage, [id]: attemptStage },
-      log: [{ action, id, ...(details.bossId ? { bossId: expectedBoss } : {}), ...(lineup ? { guardIds: lineup } : {}) }, ...progress.log],
+      log: [{ action, id, ...(details.bossId ? { bossId: expectedBoss } : {}), ...(lineup ? { guardIds: lineup } : {}), ...(sharedBonus ? { sharedBonus: true } : {}) }, ...progress.log],
     };
   }
   if (action === 'weekly_guard_1' || action === 'weekly_guard_2') {
@@ -602,7 +722,7 @@ function applyEvent(progress, action, id, details, replay) {
     return {
       ...progress, ...refunded, weeklyGuards: { ...progress.weeklyGuards, [id]: expected + 1 },
       weeklyBosses: { ...progress.weeklyBosses, [id]: progress.weeklyBosses[id] ?? bossForWeek(id).id },
-      companions: captured ? { ...progress.companions, [`${id}:${expected}`]: { week: id, stage: expected, rank: null } } : progress.companions,
+      companions: captured ? { ...progress.companions, [`${id}:${expected}`]: { week: id, stage: expected, guardId: weeklyPath(id, progress)[expected].id, rank: null } } : progress.companions,
       log: [{ action, id, ...(captured ? { captured } : {}) }, ...progress.log],
     };
   }
