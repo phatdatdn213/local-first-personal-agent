@@ -1,9 +1,9 @@
 import {
-  activeTitle, apply, beginWeeklyBattle, bossAllowance, bossEggDropChance, bossEggForWeek, bossForWeek,
+  activeTitle, apply, archiveCharacter, beginWeeklyBattle, bossAllowance, bossEggDropChance, bossEggForWeek, bossForWeek,
   bosses, careerTrialPets, chestTiers, claimWeeklyWin, claimWork, classes, companion, consumePotion,
-  emptyProgress, guardGold, items, localDay, openBattle, openCareerTrial, opponentTrials,
+  emptyProgress, guardGold, items, levelUpPoints, localDay, openBattle, openCareerTrial, opponentTrials,
   potions, profile, promotionLevels, restoreProgress, selectedCareer, settleMerchantSpend, shopPrice,
-  stats, vocationName, weeklyEncounter, weeklyPath, weeklyStage, weeklyStock, workRewardLabel, workRewards, workStatus,
+  sharedBossContext, stats, vocationName, weeklyEncounter, weeklyPath, weeklyStage, weeklyStock, workRewardLabel, workRewards, workStatus,
 } from './game.js';
 import { api } from '../js/api.js';
 import { size, tileNames, tileSymbols, tileTypes } from './board.js';
@@ -13,16 +13,26 @@ import { ailmentNames, bossStunChances, bossWardRound, enemySkillPreview, puzzle
 import {
   advancePuzzle, attemptCapture, canCapture, captureChance, captureHpLimit, castPuzzle, chooseMove,
   drinkPuzzlePotion, enemyPuzzle, enemySkillChoice, pressureFromCha, puzzleDodgeChance, puzzleMaxHp,
-  pushPuzzle, pushSeconds, resolveMerchantOffer, skillOptions, skillSeconds, startPuzzle,
+  pushPuzzle, pushSeconds, resolveMerchantOffer, skillOptions, skillSeconds, startPuzzle, roundCounters, visibleAilments,
 } from './puzzle.js';
 
+import { careerPortrait } from './portraits.js';
+import { battleEffects, impactEffect, replayImpacts } from './battle-effects.js';
+
+const comboFrameMs = 360;
+const impactFrameMs = 1400;
+const finalEffectMs = 1800;
 const storageKey = 'tro-li-life-journey-v1';
+const rosterKey = `${storageKey}:characters`;
+const defaultCharacter = { id: 'original', name: 'Nhà phiêu lưu' };
 const character = document.querySelector('#character');
 const content = document.querySelector('#panel');
 const notice = document.querySelector('#notice');
 const dialog = document.querySelector('#confirm');
 const titleDialog = document.querySelector('#title-picker');
 const titleSelect = document.querySelector('#title-select');
+const characterDialog = document.querySelector('#character-dialog');
+const characterName = document.querySelector('#character-name');
 const statHelp = document.querySelector('#stat-help');
 const tabs = [...document.querySelectorAll('.tabs button')];
 const workCategory = document.querySelector('#work-category');
@@ -30,14 +40,20 @@ const rewardOptions = Object.entries(workRewards).map(([category, reward]) => ({
   category, label: `${reward.title} · ${workRewardLabel(category)}`,
 }));
 for (const { category, label } of rewardOptions) workCategory.add(new Option(label, category));
+let roster = readRoster();
+let activeCharacterId = roster.active;
 let progress = readProgress();
 let panel = 'quests';
 let pending;
 let battle;
 let battleStarted = false;
+let settlingBattle = false;
 let battleJournalSize;
 let clock;
 let animation;
+let actorEffects;
+let impactPlayback;
+let choosingMachineRow = false;
 let lastTick = performance.now();
 let displayedWeek;
 let displayedDay;
@@ -48,6 +64,8 @@ let requestRevision = 0;
 let claiming = false;
 let careerSelection = { baseId: 'scholar', branchId: 'thunder', choiceId: 'conduit', level: 120, opponentId: 'mirror', trialPetId: 'equipped', trialPetRank: 2 };
 let weeklyMimic;
+let selectedStat;
+let editingCharacter;
 
 const escapeText = (value) => String(value).replace(/[&<>"']/g, (character) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -93,21 +111,122 @@ const sprites = {
   hunter: ['...a.....a...','...aa...aa...','...abaaaaba..','...abbbbbba..','..abdbbbdba..','..abbbbbbaa..','.aabcccccaa..','..aaaadaa....','..abbbbbba...','.abbbbbbbba..','..aabbbaa....','...aa.aa.....'],
 };
 
-function sprite(id) {
-  return `<span class="sprite sprite-${id}" aria-hidden="true">${sprites[id].join('').split('').map((pixel) => `<i class="px-${pixel === '.' ? 'empty' : pixel}"></i>`).join('')}</span>`;
+function sprite(id, appearance) {
+  const rows = appearance?.rows ?? sprites[id];
+  const look = appearance ? ` look-${appearance.look}` : '';
+  return `<span class="sprite sprite-${id}${look}" aria-hidden="true">${[...rows.join('')].map((pixel) => `<i class="px-${pixel === '.' ? 'empty' : pixel}"></i>`).join('')}</span>`;
 }
 
-function readProgress() {
+function readRoster() {
+  const fallback = { active: defaultCharacter.id, characters: [defaultCharacter], archives: [] };
   try {
-    return restoreProgress(JSON.parse(localStorage.getItem(storageKey)));
+    const saved = JSON.parse(localStorage.getItem(rosterKey));
+    if (!Array.isArray(saved?.characters)) return fallback;
+    const characters = saved.characters.filter((entry) => entry &&
+      (entry.id === defaultCharacter.id || (typeof entry.id === 'string' && /^[0-9a-f-]{36}$/.test(entry.id))) &&
+      typeof entry.name === 'string' && entry.name.trim() && entry.name.length <= 24);
+    if (!characters.length) return fallback;
+    const active = characters.some(({ id }) => id === saved.active) ? saved.active : characters[0].id;
+    const archives = Array.isArray(saved.archives) ? saved.archives : [];
+    return { characters, active, archives };
+  } catch {
+    return fallback;
+  }
+}
+
+function characterStorageKey(id = activeCharacterId) {
+  return id === defaultCharacter.id ? storageKey : `${storageKey}:character:${id}`;
+}
+
+function characterLocked() {
+  return !persistent || claiming || settlingBattle || battle?.outcome === 'active';
+}
+
+function saveRoster(next) {
+  try {
+    localStorage.setItem(rosterKey, JSON.stringify(next));
+    roster = next;
+    return true;
+  } catch {
+    notice.textContent = 'Trình duyệt đang chặn lưu danh sách nhân vật.';
+    return false;
+  }
+}
+
+function showCharacter(id) {
+  activeCharacterId = id;
+  progress = readProgress();
+  clearBattle();
+  weeklyMimic = null;
+  render();
+  character.querySelector('.character-switch summary')?.focus();
+}
+
+function activateCharacter(id, name) {
+  if (characterLocked()) return false;
+  const latest = readRoster();
+  const selection = name ? { id, name } : latest.characters.find((entry) => entry.id === id);
+  if (!selection) return false;
+  const next = { ...latest, active: id, characters: name ? [...latest.characters, selection] : latest.characters };
+  if (!saveRoster(next)) return false;
+  showCharacter(id);
+  notice.textContent = name ? `Đã tạo nhân vật ${selection.name}.` : `Đang chơi ${selection.name}.`;
+  return true;
+}
+
+function renameCharacter(id, name) {
+  if (characterLocked() || id !== activeCharacterId) return false;
+  const latest = readRoster();
+  if (!latest.characters.some((entry) => entry.id === id)) return false;
+  const characters = latest.characters.map((entry) => entry.id === id ? { id, name } : entry);
+  if (!saveRoster({ ...latest, characters })) return false;
+  render();
+  notice.textContent = `Đã đổi tên thành ${name}.`;
+  character.querySelector('.character-switch summary')?.focus();
+  return true;
+}
+
+function deleteCharacter(id) {
+  if (characterLocked() || id !== activeCharacterId) return;
+  const latest = readRoster();
+  const selected = latest.characters.find((entry) => entry.id === id);
+  const characters = latest.characters.filter((entry) => entry.id !== id);
+  if (!selected || !characters.length) return;
+  const archive = archiveCharacter(readProgress());
+  const next = { ...latest, active: characters[0].id, characters, archives: [...latest.archives, archive] };
+  if (!saveRoster(next)) return;
+  try {
+    localStorage.removeItem(characterStorageKey(id));
+  } catch {
+    notice.textContent = 'Đã bỏ nhân vật khỏi danh sách. Trình duyệt chưa xóa được dữ liệu cũ.';
+    showCharacter(next.active);
+    return;
+  }
+  showCharacter(next.active);
+  notice.textContent = `Đã xóa ${selected.name}.`;
+}
+
+function readCharacterJournal(id) {
+  try {
+    return restoreProgress(JSON.parse(localStorage.getItem(characterStorageKey(id))));
   } catch {
     return emptyProgress();
   }
 }
 
+function readProgress() {
+  const latest = readRoster();
+  const current = readCharacterJournal(activeCharacterId);
+  const others = latest.characters.filter(({ id }) => id !== activeCharacterId)
+    .map(({ id }) => readCharacterJournal(id));
+  others.push(...latest.archives.map((archive) => restoreProgress([archive])));
+  return sharedBossContext(current, others, undefined, latest.characters.findIndex(({ id }) => id === activeCharacterId));
+}
+
 function saveProgress() {
+  if (!readRoster().characters.some(({ id }) => id === activeCharacterId)) return;
   try {
-    localStorage.setItem(storageKey, JSON.stringify([...progress.log].reverse()));
+    localStorage.setItem(characterStorageKey(), JSON.stringify([...progress.log].reverse()));
   } catch {
     persistent = false;
     document.querySelector('footer span').textContent = 'Trình duyệt đang chặn lưu. Tiến độ chỉ giữ trong tab này.';
@@ -139,9 +258,9 @@ function renderQuests() {
     .map((entry) => [entry.id, entry]));
   const cards = work.items.map((item) => {
     const calendar = item.kind === 'calendar';
-    const claimed = Object.hasOwn(progress.claims, item.key);
+    const claimed = Object.hasOwn(progress.claims, item.key) || Object.hasOwn(progress.sharedClaims ?? {}, item.key);
     const description = `${calendar ? 'Lịch nội bộ' : 'Todo'} · ${item.required ? 'Tính mục tiêu hôm nay' : 'Thưởng thêm'}`;
-    const action = claimed ? '<span class="done">✓ Đã nhận</span>' :
+    const action = claimed ? `<span class="done">✓ ${Object.hasOwn(progress.claims, item.key) ? 'Đã nhận' : 'Đã nhận cho nhân vật khác'}</span>` :
       item.ready ? `<button class="primary" data-action="work_reward" data-id="${item.key}">${calendar ? 'Xác nhận buổi lịch' : 'Nhận thưởng'}</button>` :
         `<span class="done">${calendar ? 'Chưa kết thúc' : 'Chưa hoàn thành trong Trợ lý'}</span>`;
     const receipt = claimedRewards.get(item.key);
@@ -285,7 +404,8 @@ function renderCareerTrial() {
     ${careerTrialPets.some(({ id }) => id === trialPetId) ? select('trialPetRank', 'Hạng pet mẫu',
       hatchRanks.map(({ rarity }, id) => ({ id, title: rarities[rarity] })), trialPetRank) : ''}</div>
     ${mimic ? `<p>Bản sao ${mimic.name} · ${mimic.description}</p>` : ''}
-    <p>Chỉ số trận thử · ${Object.keys(stats).map((stat) => `${stat.toUpperCase()} ${setup.attributes[stat]}`).join(' · ')} · ${puzzleMaxHp(setup.attributes.vit)} HP</p>
+    <div class="career-preview-portrait">${sprite('hero', careerPortrait(setup.career))}
+    <p><strong>${setup.vocation}</strong><br>Chỉ số trận thử · ${Object.keys(stats).map((stat) => `${stat.toUpperCase()} ${setup.attributes[stat]}`).join(' · ')} · ${puzzleMaxHp(setup.attributes.vit)} HP</p></div>
     <ul class="combat-skills">${[...careerSkills(setup.career), ...(petSkill ? [{ ...petSkill,
       description: `+${setup.pet.boost} ${setup.pet.stat.toUpperCase()} khi mang. ${petSkill.description}` }] : [])].map(({ name, cost, description, gold, unavailable }) =>
       `<li><div><strong>${name}</strong><small>${description}</small></div><span>${unavailable ? 'Chưa có bản sao' : gold ? `${gold} Vàng` : cost ? `${cost} Sấm` : 'Nội tại'}</span></li>`).join('')}</ul>
@@ -375,7 +495,7 @@ function renderBosses() {
       <strong><span aria-hidden="true">${opponent.icon ?? ''}</span> ${opponent.title}</strong><span>${index < stage ? '✓ Đã vượt qua' : index === stage ? 'Sẵn sàng' : 'Đang khóa'}</span>
       ${index < 2 && opponent.role ? `<small>${opponent.role} · Ưu tiên ghép ${tileNames[opponent.focus]}</small>` : ''}</li>`).join('');
   const action = stage === 3 ? '<span class="done">✓ Đã hạ boss tuần này</span>' :
-    !allowance.remaining ? '<span class="done">Đã hết lượt tuần</span>' :
+    !allowance.remaining ? '<span class="done">Đã hết lượt chung tuần</span>' :
       `<button class="primary" data-action="fight">${stage === 2 ? 'Đánh boss' : `Đánh lính ${stage + 1}`}</button>`;
   const bonusText = allowance.bonus ? 'Đã mở lượt thứ 4 từ nhiệm vụ ngày.' : 'Hoàn tất nhiệm vụ một ngày để mở lượt thứ 4.';
   const preview = openBattle(progress);
@@ -390,13 +510,13 @@ function renderBosses() {
     <div class="chips"><span class="chip gold">🧰 Rương boss tuần</span><span class="chip">Mỗi lính +${guardGold} vàng</span><span class="chip">${boss.badge}</span></div>
     <details><summary>Tỉ lệ rương</summary><p>${odds}. Mở rương trước khi sang tuần mới.</p></details>
     <p>${bossEggDropChance}% rớt trứng của một trong hai lính tuần này khi thắng boss.</p>
-    <p>Còn ${allowance.remaining}/${allowance.total} lượt chặng tuần · ${bonusText}</p>
+    <p>Còn ${allowance.remaining}/${allowance.total} lượt chung tuần · ${bonusText}</p>
     ${stage < 2 && allowance.remaining ? `<p>Thu phục lính còn tối đa ${captureHpLimit}% HP để lấy trứng · Tỉ lệ hiện tại ${captureChance(profile(progress).cha)}%</p>` : ''}
     <div class="battle-buttons">${action}</div>${mimic}</div>${sprite(boss.sprite)}</div>
     ${renderChest(week, boss)}
     ${renderBossEgg(week)}
     ${opponentBrief(boss, 'Kỹ năng boss', boss.stats, boss.skills)}
-    <ol class="collection rank-track" aria-label="Tiến độ chặng Boss tuần">${stages}</ol>`;
+    <ol class="collection rank-track" aria-label="Tiến độ chặng Boss tuần chung">${stages}</ol>`;
 }
 
 function opponentBrief(opponent, heading, attributes, skillIds) {
@@ -440,61 +560,64 @@ function renderBattle() {
   const thunderMeter = thunder && (player.career.level === 120
     ? `Thiên Lôi · ${player.bolts}/10 Sấm · Tụ Điện ${player.charges}/2 · ${puzzleSkillEffect('career-thunder', player, battle).damage} sát thương dự kiến`
     : `Tụ Điện ${player.charges}/2`);
+  const alerts = [stance, warning, quakeWarning, thunderWarning, wardWarning, cleanseWarning, thunderMeter]
+    .filter(Boolean).map((message) => `<p>${message}</p>`).join('');
   const headingText = active ? `Vòng ${battle.round} · ${battle.current === 'player' ? 'Lượt bạn' : 'Lượt đối thủ'}` :
     eggReceived ? 'Thu phục thành công' : battle.outcome === 'won' ? 'Chiến thắng' : battle.outcome === 'draw' ? 'Hòa · Cả hai hết HP' : 'Bạn đã hết HP';
-  const status = active ? !battleStarted ? `DEX ${player.stats.dex} – ${enemy.stats.dex} · ${battle.message} ${pushSeconds} giây mỗi nước đẩy.` :
+  const status = impactPlayback ? `Đang tính đợt ${impactPlayback.index + 1}/${impactPlayback.frames.length}` : active ? !battleStarted ? `DEX ${player.stats.dex} – ${enemy.stats.dex} · ${battle.message} ${pushSeconds} giây mỗi nước đẩy.` :
     battle.merchantOffer ? 'Chọn phần nối tiếp của Ném Xu hoặc ném thường.' :
     battle.actors[battle.current].stunned ? battle.message :
     animation ? 'Đang tính combo…' : battle.current === 'enemy' ? enemyIntent() :
-      battle.phase === 'push' ? 'Dịch một hàng hoặc cột để ghép từ 3 ấn.' : 'Dùng kỹ năng hoặc kết thúc lượt.' :
+      battle.phase === 'push' ? 'Dịch một hàng hoặc cột để ghép từ 3 ấn.' : 'Bấm số để dùng kỹ năng hoặc Esc để bỏ qua.' :
     battle.outcome === 'won' ? battle.practice ? 'Đã hoàn thành trận tập.' :
       isGuard ? `${eggReceived ? 'Đã nhận trứng · ' : ''}+${guardGold} vàng · Hoàn lại 1 lượt · Đã mở trận tiếp theo.` : `Đã mở danh hiệu ${boss.badge}.` :
       battle.practice ? 'Bạn có thể đánh lại trận tập.' : 'Đã dùng 1 lượt. Về chặng tuần để xem số lượt còn lại.';
-  return heading(boss.title, headingText) +
-    (!active && !battle.practice && !isGuard && battle.outcome === 'won' ? renderChest(battle.week, boss) + renderBossEgg(battle.week) : '') +
-    `${active && stance ? `<p class="battle-intel">${stance}</p>` : ''}
-    ${active && warning ? `<p class="battle-intel">${warning}</p>` : ''}
-    ${active && quakeWarning ? `<p class="battle-intel">${quakeWarning}</p>` : ''}
-    ${active && thunderWarning ? `<p class="battle-intel">${thunderWarning}</p>` : ''}
-    ${active && wardWarning ? `<p class="battle-intel">${wardWarning}</p>` : ''}
-    ${active && cleanseWarning ? `<p class="battle-intel">${cleanseWarning}</p>` : ''}
-    ${thunderMeter ? `<p class="battle-intel">${thunderMeter}</p>` : ''}
-    ${active ? '<p class="battle-intel round-rule">Mỗi ô Khiên cho 2 Giáp. Giáp hấp thụ dần qua từng đợt và hết hiệu lực cuối vòng.</p>' : ''}
-    <div class="battle-controls"><div class="puzzle-turn"><p class="battle-intel">${status}</p>${active && battleStarted && !animation ? '<span id="puzzle-clock" class="puzzle-clock"></span>' : ''}
+  return heading(boss.title, headingText) + `
+    <div class="battle-controls"><div class="puzzle-turn"><p class="battle-intel">${status}</p>
     ${!battleStarted ? `<button class="primary" data-start-puzzle>${battle.practice ? 'Bắt đầu' : isGuard ? 'Bắt đầu · Thắng lính hoàn lượt' : 'Bắt đầu · Dùng 1 lượt boss'}</button>` : ''}</div>
-    <div class="arena puzzle-arena">${fighter(player, battle.vocation, 'hero', battle.pet)}${puzzleBoard()}${fighter(enemy, boss.title, boss.sprite)}</div>
+    <div class="arena puzzle-arena">
+      ${renderBattleClock()}
+      ${fighter(player, battle.vocation, 'hero', battle.pet, careerPortrait(player.career, player.classId, player.druidForm))}
+      ${puzzleBoard()}${fighter(enemy, boss.title, boss.sprite)}
+    </div>
     <p class="puzzle-legend">${tileTypes.map((type) => `<span class="tile-${type}">${tileSymbols[type]} ${tileNames[type]}</span>`).join('')}<span>Túi: ${battle.grid.bag.length} ô</span></p>
     <div class="battle-buttons">
     ${eggReceived ? `<button class="secondary" data-pet-inventory="${eggReceived.id}">Về Trang bị mở trứng</button>` : ''}
-    ${active && battleStarted && battle.current === 'player' && !player.stunned && battle.phase === 'skill' && !animation && !battle.merchantOffer ? '<button class="secondary" data-end-puzzle>Kết thúc lượt</button>' : ''}
-    <button class="text-button" data-leave-battle>${active ? 'Rời trận' : battle.practice ? 'Về Chức nghiệp' : !battle.practice && isGuard && battle.outcome === 'won' ? 'Tiếp tục chặng' : 'Về Boss tuần'}</button></div>
-    ${active && player.career?.branch?.id === 'merchant' ? `<p class="battle-intel">${battle.practice ? 'Ví trận thử' : 'Ví'} · ${player.merchantGold} Vàng · Giao Dịch ${player.trades}/2</p>${renderMerchantOffer(player)}` : ''}
-    ${active && battleStarted ? renderCurrentRound() : ''}
-    ${battleStarted ? renderLastRound(battle.lastRound) : ''}
+    ${canSkipSkill() ? `<button class="secondary" data-end-puzzle aria-keyshortcuts="Escape">${battle.cast ? 'Kết thúc lượt' : 'Bỏ qua dùng phép'} <kbd>Esc</kbd></button>` : ''}
+    <button class="text-button" data-leave-battle>${active ? 'Rời trận' : battle.practice && (battle.career || !battle.opponent) ? 'Về Chức nghiệp' : !battle.practice && isGuard && battle.outcome === 'won' ? 'Tiếp tục chặng' : 'Về Boss tuần'}</button></div>
+    ${active && player.career?.branch?.id === 'merchant' ? `<p class="battle-intel">${battle.practice ? 'Ví trận tập' : 'Ví'} · ${player.merchantGold} Vàng · Giao Dịch ${player.trades}/2</p>${renderMerchantOffer(player)}` : ''}
     ${active ? renderPotions() : ''}
     ${active && isGuard && !battle.practice ? `<div class="battle-buttons"><button class="secondary" data-capture
-      ${battleStarted && !animation && canCapture(battle) ? '' : 'disabled'}>Thu phục · ${captureChance(player.stats.cha)}%</button>
-      <p class="battle-intel">${battle.captureTried ? 'Thu phục thất bại. Bạn vẫn có thể thắng bằng cách đánh bại lính.' :
-        `Dùng lượt kỹ năng khi lính còn tối đa ${captureHpLimit}% HP. Thử một lần mỗi trận.`}</p></div>` : ''}
-    ${active ? renderAbilities() : ''}</div>
-    ${active && battle.opponent ? opponentBrief(boss, isGuard ? 'Lối đánh của lính' : 'Kỹ năng boss', enemy.stats, boss.skills ?? enemy.skillIds) : ''}`;
+      ${battleStarted && !animation && !impactPlayback && canCapture(battle) ? '' : 'disabled'}>Thu phục · ${captureChance(player.stats.cha)}%</button>
+      ${battle.captureTried ? '<p class="battle-intel">Thu phục thất bại.</p>' : ''}</div>` : ''}
+    ${battleStarted ? `<div class="battle-history">${renderLastRound(battle.lastRound)}</div>` : ''}
+    ${!active && !battle.practice && !isGuard && battle.outcome === 'won' ? renderChest(battle.week, boss) + renderBossEgg(battle.week) : ''}
+    ${active && (alerts || battle.opponent) ? `<details class="fight-details"><summary>Thông tin đối thủ và luật trận</summary>
+      ${alerts}<p>Mỗi ô Khiên cho 2 Giáp và đỡ đòn ngay trong vòng. Sấm cũng tính khi ghép.
+      Cuối vòng, bên đi trước hồi HP và đánh trước. Bên đi sau chỉ hồi và đánh nếu còn HP.</p>
+      ${battle.opponent ? opponentBrief(boss, isGuard ? 'Lối đánh của lính' : 'Kỹ năng boss', enemy.stats, boss.skills ?? enemy.skillIds) : ''}
+    </details>` : ''}</div>`;
+
 }
 
-function renderCurrentRound() {
-  const sides = [['player', 'Bạn'], ['enemy', 'Đối thủ']].map(([id, name]) => {
-    const turn = battle.roundTurns.find(({ actor }) => actor === id);
-    const actions = turn?.actions ?? (battle.current === id ? battle.turnActions : []);
-    const roll = battle.roundRolls[id];
-    const actor = battle.actors[id];
-    const status = [actor.pressure && `Đang chịu Áp lực ${actor.pressure}`, actor.ward && `Chặn ${actor.ward}`,
-      actor.dodge && `Né ${actor.dodge}`, actor.career?.branch?.id === 'strategist'
-        ? `Sơ hở ${actor.openings}/2` : actor.openings && `Sơ hở ${actor.openings}`, actor.hunt && 'Có Dấu Săn',
-      actor.career?.branch?.id === 'rebound' && `Dư Chấn ${actor.aftershock}/10${actor.aftershock === 10 ? ' · Chấn Địa có 8% Choáng khi trúng' : ''}`].filter(Boolean).join(' · ');
-    return `<div><dt>${name}</dt><dd><p>${roll ?? (turn ? 'Đã kết thúc lượt' : 'Chưa ghép ô')}</p>
-      ${actions.map((message) => `<p>${message}</p>`).join('')}${status ? `<p>${status}</p>` : ''}</dd></div>`;
-  }).join('');
-  return `<section class="turn-history current-round" aria-label="Diễn biến vòng hiện tại"><h3>Vòng hiện tại · Vòng ${battle.round}</h3>
-    <dl>${sides}</dl></section>`;
+function renderRoundTiles(side) {
+  const frame = impactPlayback?.frames[impactPlayback.index];
+  const matching = frame?.actors[side].counters ?? (battle.outcome === 'active' ? roundCounters(battle, side) : {});
+  const units = { sword: 'sát thương Kiếm', shield: 'Giáp', heart: 'HP chờ hồi', bolt: 'Sấm đã ghép' };
+  const chips = tileTypes.filter((type) => matching[type] > 0).map((type) =>
+    `<span class="round-chip tile-${type}" aria-label="${matching[type]} ${units[type]}">
+      <span aria-hidden="true">${tileSymbols[type]}</span> ×${matching[type]}</span>`).join('');
+  return `<div class="round-tiles round-tiles-${side}" ${chips ?
+    `role="group" aria-label="Điểm vòng của ${side === 'player' ? 'bạn' : 'đối thủ'}"` : 'aria-hidden="true"'}>${chips}</div>`;
+}
+
+function renderBattleClock() {
+  const running = battleStarted && battle.outcome === 'active' && !animation && !impactPlayback;
+  const label = !battleStarted ? 'Chờ bắt đầu' : animation || impactPlayback ? 'Đang xử lý' :
+    battle.outcome !== 'active' ? 'Đã kết thúc' :
+      `${battle.current === 'player' ? 'Lượt bạn' : 'Lượt đối thủ'} · ${battle.phase === 'push' ? 'Đẩy ô' : 'Kỹ năng'}`;
+  return `<div class="battle-clock${running ? '' : ' is-paused'}"><span>${label}</span>
+    <strong id="puzzle-clock" role="timer">${running ? '' : '—'}</strong></div>`;
 }
 
 function renderLastRound(round) {
@@ -521,7 +644,7 @@ function renderPotions() {
   const available = potions.filter(({ id }) => battle.potions?.[id] > 0);
   if (battle.potionUsed) return '<p class="battle-intel">Đã dùng bình máu trong trận này.</p>';
   if (!available.length) return '';
-  const disabled = !battleStarted || animation || !canDrinkPotion();
+  const disabled = !battleStarted || animation || impactPlayback || !canDrinkPotion();
   return `<section class="battle-potions"><h3>Bình máu</h3><div class="battle-buttons">${available.map(({ id, title, heal }) =>
     `<button class="secondary" data-potion="${id}" ${disabled ? 'disabled' : ''}>${title} · +${heal} HP · Còn ${battle.potions[id]}</button>`).join('')}</div>
     ${battle.practice ? '<p class="battle-intel">Dùng thử từ túi. Bình chỉ bị trừ khi dùng trong trận tuần.</p>' : ''}</section>`;
@@ -550,17 +673,31 @@ function ailmentText(actor) {
   ].filter(Boolean).join(' · ');
 }
 
-function fighter(actor, name, portrait, pet) {
-  const effects = ailmentText(actor);
-  return `<div class="fighter ${actor.id === 'enemy' ? 'foe' : ''}">${sprite(portrait)}<span>${name}</span>
-    <progress aria-label="HP ${name}" value="${actor.hp}" max="${actor.maxHp}"></progress><b>${actor.hp}/${actor.maxHp} HP</b>
+function fighter(actor, name, portrait, pet, appearance) {
+  const frame = impactPlayback?.frames[impactPlayback.index];
+  const displayed = frame?.actors[actor.id];
+  const shown = displayed ? { ...actor, ...displayed.ailments } : actor;
+  const effects = ailmentText(shown);
+  const stateGlow = shown.stunned ? ' status-stun' : shown.silenced ? ' status-silence' :
+    shown.poison.length ? ' status-poison' : shown.bleed ? ' status-bleed' : '';
+  const effect = frame ? (frame.event.actor === actor.id && frame.event.kind !== 'consume' ? impactEffect(frame.event) : null) :
+    actorEffects && performance.now() < actorEffects.until ? actorEffects.byActor[actor.id] : null;
+  const hp = displayed?.hp ?? actor.hp;
+  const armored = (displayed?.armor ?? actor.shield) > 0;
+  const impact = effect ? `<span class="battle-effect effect-${effect.kind}" aria-hidden="true">
+    <i></i>${effect.text ? `<b>${effect.text}</b>` : ''}</span>` : '';
+  return `<div class="fighter ${actor.id === 'enemy' ? 'foe' : ''}">${renderRoundTiles(actor.id)}<span class="fighter-portrait${stateGlow}${armored ? ' has-armor' : ''}${effect ? ` impact-${effect.kind}` : ''}">
+    ${sprite(portrait, appearance)}${impact}</span><span>${name}</span>
+    <progress aria-label="HP ${name}" value="${hp}" max="${actor.maxHp}"></progress><b>${hp}/${actor.maxHp} HP</b>
     <div class="puzzle-meter">ϟ ${actor.bolts} Sấm</div>${pet?.skill ? `<span>🐾 ${pet.guard.title} · ${rarities[pet.rarity]}</span>` : ''}
+    ${actor.career?.branch?.id === 'strategist' ? `<span>Sơ hở ${actor.openings}/2</span>` : ''}
+    ${actor.career?.branch?.id === 'rebound' ? `<span>Dư Chấn ${actor.aftershock}/10</span>` : ''}
     ${actor.petCommand ? '<span>Có Hiệu Lệnh</span>' : ''}${actor.holyPower !== undefined ? `<span>Thánh Lực ${actor.holyPower}/${holyPowerLimit}</span>` : ''}
     ${actor.druidForm ? `<span>${druidFormNames[actor.druidForm]}</span>` : ''}
     ${actor.machine ? `<span>Máy hàng ${'ABCDE'[actor.machine.row]}</span>` : ''}
     ${actor.machinePower ? '<span>Có Dư Điện</span>' : ''}
     ${actor.career?.mimic ? `<span>${actor.mimicSpent ? 'Đã dùng bản sao' : actor.mimicReady ? 'Đã ghi' : 'Đang chờ'} · ${actor.career.mimic.name}</span>` : ''}
-    ${effects ? `<span>${effects}</span>` : ''}</div>`;
+    ${effects ? `<span class="fighter-ailments">${effects}</span>` : ''}${renderFighterSkills(actor.id)}</div>`;
 }
 
 function enemyIntent() {
@@ -575,7 +712,7 @@ function enemyIntent() {
 function puzzleBoard() {
   const frame = animation?.waves[animation.index];
   const board = frame?.board ?? battle.grid.board;
-  const enabled = battleStarted && !animation && !battle.merchantOffer && battle.outcome === 'active' && battle.current === 'player' && !battle.actors.player.stunned && battle.phase === 'push';
+  const enabled = battleStarted && !animation && !impactPlayback && !battle.merchantOffer && battle.outcome === 'active' && battle.current === 'player' && !battle.actors.player.stunned && battle.phase === 'push';
   const direction = {
     'row:-1': ['←', 'trái'], 'row:1': ['→', 'phải'],
     'column:-1': ['↑', 'lên'], 'column:1': ['↓', 'xuống'],
@@ -594,21 +731,73 @@ function puzzleBoard() {
   return `<div class="puzzle-grid" role="group" aria-label="Bàn đấu 5×5"><i></i>${columns(-1)}<i></i>${rows}<i></i>${columns(1)}<i></i></div>`;
 }
 
-function renderAbilities() {
-  const skills = skillOptions(battle, 'player');
-  if (!skills.length) return '<p class="battle-intel">Tân thủ chưa có kỹ năng dùng Sấm.</p>';
-  return `<ul class="combat-skills">${skills.map((skill) => {
-    const status = skill.spent ? 'Đã dùng' : skill.unavailable ? 'Chưa có bản sao' : skill.passive ? 'Nội tại' : skill.gold ? `${skill.gold} Vàng` : `${skill.cost} Sấm`;
-    const disabled = battleStarted && !animation && skill.ready ? '' : 'disabled';
-    const action = skill.id === 'career-install-machine' ?
-      `<div class="machine-rows" role="group" aria-label="Lắp Máy · ${status}">${Array.from({ length: size }, (_, row) =>
-        `<button class="secondary" data-cast="${skill.id}" data-machine-row="${row}" ${disabled} aria-label="Lắp Máy hàng ${'ABCDE'[row]} · ${status}">${'ABCDE'[row]}</button>`).join('')}<small>${status}</small></div>` :
-      `<button class="secondary" data-cast="${skill.id}" ${disabled} aria-label="Dùng ${skill.name} · ${status}">${status}</button>`;
-    return `<li><div><strong>${skill.name}</strong><small>${skill.description}</small></div>${skill.passive || skill.spent || skill.unavailable ? `<span>${status}</span>` : action}</li>`;
-  }).join('')}</ul>`;
+function skillSlots(side) {
+  let number = 0;
+  return skillOptions(battle, side).map((skill) => ({ ...skill, number: skill.passive ? 0 : ++number }));
+}
+
+function renderFighterSkills(side) {
+  const player = side === 'player';
+  const skills = skillSlots(side);
+  const used = battle.roundSkills?.[side];
+  if (!skills.length) return '';
+  const usable = battleStarted && !animation && !impactPlayback;
+  const slots = skills.map((skill) => {
+    const cost = skill.passive ? 'Nội tại' : skill.gold ? `${skill.gold} Vàng` : skill.cost ? `${skill.cost} Sấm` : '0 Sấm';
+    const actor = battle.actors[side];
+    const missing = skill.gold && actor.merchantGold < skill.gold ? 'Chưa đủ vàng' :
+      actor.bolts < skill.cost ? 'Chưa đủ Sấm' : 'Chưa đủ điều kiện';
+    const state = skill.id === used?.id ? 'Vừa dùng' : skill.spent ? 'Đã dùng' : skill.unavailable ? 'Chưa có bản sao' :
+      skill.passive ? 'Tự kích hoạt' : !battleStarted ? 'Chờ bắt đầu' : skill.ready && usable ? 'Sẵn sàng' :
+        battle.current !== side ? 'Chờ lượt' : missing;
+    const id = `tip-${side}-${skill.id}`;
+    const playable = player && !skill.passive;
+    const action = playable ? `data-cast="${skill.id}" aria-keyshortcuts="${skill.number}" aria-disabled="${!usable || !skill.ready}"` : '';
+    const spent = state === 'Vừa dùng' || state === 'Đã dùng';
+    return `<span class="skill-slot"><button type="button" class="skill-key${skill.passive ? ' is-passive' : ''}${state === 'Sẵn sàng' ? ' is-ready' : ''}${spent ? ' is-spent' : ''}"
+      ${action} aria-label="${playable ? 'Dùng ' : ''}${skill.name} · ${cost}" aria-describedby="${id}">${skill.passive ? 'NT' : skill.number}</button>
+      <span id="${id}" class="skill-tooltip" role="tooltip"><strong>${skill.name}</strong>
+        <small>${cost} · ${state}</small><span>${skill.description}</span></span></span>`;
+  }).join('');
+  const chooseRow = player && choosingMachineRow && usable && skills.some(({ id, ready }) => id === 'career-install-machine' && ready);
+  const rows = chooseRow ? `<div class="machine-picker" role="group" aria-label="Chọn hàng để Lắp Máy">
+    <span>Đặt máy vào hàng</span><div>${Array.from({ length: size }, (_, row) =>
+      `<button type="button" class="skill-key is-ready" data-cast="career-install-machine" data-machine-row="${row}" aria-label="Lắp Máy hàng ${'ABCDE'[row]}">${'ABCDE'[row]}</button>`).join('')}</div></div>` : '';
+  return `<div class="fighter-skills" role="group" aria-label="Kỹ năng ${player ? 'của bạn' : 'đối thủ'}">
+    <div class="fighter-skill-keys">${slots}</div>${rows}</div>
+    ${used ? `<p class="skill-callout">Dùng ${used.name}</p>` : ''}`;
+}
+
+function canSkipSkill() {
+  return panel === 'boss' && battleStarted && battle?.outcome === 'active' &&
+    battle.current === 'player' && battle.phase === 'skill' && !battle.merchantOffer &&
+    !battle.actors.player.stunned && !animation && !impactPlayback;
+}
+
+function skipPlayerSkill() {
+  if (!canSkipSkill()) return false;
+  const round = battle.round;
+  tickPuzzle();
+  return canSkipSkill() && battle.round === round && setPuzzle(advancePuzzle(battle));
+}
+
+function usePlayerSkill(id, row) {
+  if (panel !== 'boss' || !battleStarted || battle?.outcome !== 'active' || battle.current !== 'player' || animation || impactPlayback) return false;
+  const before = battle;
+  tickPuzzle();
+  if (battle !== before || !skillSlots('player').some((skill) => skill.id === id && skill.ready)) return false;
+  if (id === 'career-install-machine' && row === undefined) {
+    choosingMachineRow = !choosingMachineRow;
+    render();
+    content.querySelector(choosingMachineRow ? '[data-machine-row="0"]' : '[data-cast="career-install-machine"]')?.focus();
+    return true;
+  }
+  return setPuzzle(castPuzzle(battle, id, { row }));
 }
 
 function describe(action, id, details = {}) {
+  if (action === 'allocate_stat') return { icon: stats[id].icon, title: stats[id].label, label: 'Phân điểm', description: `+1 ${id.toUpperCase()}` };
+  if (action === 'join_weekly_path') return { icon: '↪', title: 'Chặng Boss tuần', label: 'Tiếp tục chặng chung', description: 'Dùng đội hình đã khóa trong tuần.' };
   if (action.startsWith('career_')) {
     const base = careerBases.find((entry) => entry.id === id);
     const branch = careerBranches.find((entry) => entry.id === id);
@@ -673,10 +862,23 @@ function describe(action, id, details = {}) {
   return { icon: boss.icon, title: boss.title, label: 'Thắng boss', description: `${details.chest ? 'Đã nhận rương' : `+${boss.gold} vàng`} · Danh hiệu: ${boss.badge}` };
 }
 
+function levelRewardText(event) {
+  if (event.levelPoints) return ` · Thưởng lên cấp +${event.levelPoints} điểm chỉ số`;
+  return event.levelGold ? ` · Thưởng lên cấp +${event.levelGold} vàng` : '';
+}
+
+function levelUpMessage(before, after, event) {
+  if (after <= before) return '';
+  const next = careerNext(progress);
+  const career = next && next.level > before && next.level <= after ?
+    (progress.careerBase ? ' · Có thể thăng chức' : ' · Có thể chọn nghề') : '';
+  return ` · Lên cấp ${after}!${levelRewardText(event)}${career}`;
+}
+
 function renderLog() {
   const cards = progress.log.map((entry) => {
     const event = describe(entry.action, entry.id, entry);
-    return row(event.icon, event.title, `${event.label} · ${event.description}`, '', '');
+    return row(event.icon, event.title, `${event.label} · ${event.description}${levelRewardText(entry)}`, '', '');
   }).join('');
   const won = new Set(progress.won);
   const collection = Array.from({ length: promotionLevels.length + 1 }, (_, tier) => {
@@ -694,18 +896,48 @@ function renderLog() {
 
 function render() {
   const hero = profile(progress);
+  const activeCharacter = roster.characters.find(({ id }) => id === activeCharacterId);
+  const lockCharacter = characterLocked();
+  const characterOptions = roster.characters.map(({ id, name }) =>
+    `<option value="${id}" ${id === activeCharacterId ? 'selected' : ''}>${escapeText(name)}</option>`).join('');
   const currentClass = progress.careerBase ? null : classes.find(({ id }) => id === progress.classId);
   const title = activeTitle(progress);
+  const appearance = careerPortrait(selectedCareer(progress), progress.classId);
   const titleLabel = title ? `✦ ${title.badge}` : progress.won.length ? '◇ Chọn danh hiệu' : '◇ Danh hiệu chưa mở';
+  const canPromote = (careerNext(progress)?.level ?? Infinity) <= hero.level;
   character.innerHTML = `
-    <div class="portrait"><span class="level">Cấp ${hero.level}</span><span class="balance">◈ ${hero.gold} vàng</span>${sprite('hero')}</div>
-    <div class="character-body"><h2>Nhà phiêu lưu</h2>
-    <div class="character-class"><button class="text-button" data-class-link>${currentClass ? `${currentClass.icon} ` : ''}${vocationName(progress)}</button><span>♥ ${puzzleMaxHp(hero.vit)} HP tối đa</span></div>
-    ${(careerNext(progress)?.level ?? Infinity) <= hero.level ? `<button class="title-link earned" data-class-link>↑ Có thể ${progress.careerBase ? 'thăng chức' : 'chọn nghề'}</button>` : ''}
-    <button class="title-link ${title ? 'earned' : ''}" data-title-link aria-haspopup="dialog" aria-label="Chọn danh hiệu · ${titleLabel}">${titleLabel}</button>
-    <div class="xp-caption"><span>Kinh nghiệm</span><span>${hero.levelXp}/${hero.threshold} EXP</span></div>
-    <progress aria-label="EXP tới cấp tiếp theo" value="${hero.levelXp}" max="${hero.threshold}"></progress>
-    <div class="stats">${Object.entries(stats).map(([key, info]) => `<button type="button" class="stat ${key}" data-stat="${key}" aria-haspopup="dialog"><span>${info.icon} ${key.toUpperCase()}</span><strong>${hero[key]}</strong><small>${info.label}</small></button>`).join('')}</div>
+    <header class="character-hero">
+      <div class="portrait"><span class="level">Cấp ${hero.level}</span>${sprite('hero', appearance)}</div>
+      <div class="character-identity">
+        <h2>${escapeText(activeCharacter.name)}</h2>
+        <button class="character-vocation" data-class-link>${currentClass ? `${currentClass.icon} ` : ''}${vocationName(progress)} <span aria-hidden="true">›</span></button>
+        ${canPromote ? `<button class="title-link earned" data-class-link>↑ Có thể ${progress.careerBase ? 'thăng chức' : 'chọn nghề'}</button>` : ''}
+      </div>
+    </header>
+    <div class="character-body">
+      <dl class="character-vitals">
+        <div><dt><span aria-hidden="true">♥</span> HP tối đa</dt><dd>${puzzleMaxHp(hero.vit)}</dd></div>
+        <div><dt><span aria-hidden="true">◈</span> Vàng</dt><dd>${hero.gold}</dd></div>
+      </dl>
+      <div class="character-experience">
+        <div class="xp-caption"><span>Kinh nghiệm</span><span>${hero.levelXp} / ${hero.threshold} EXP</span></div>
+        <progress aria-label="EXP tới cấp tiếp theo" value="${hero.levelXp}" max="${hero.threshold}"></progress>
+        ${hero.statPoints ? `<p class="level-reward">${hero.statPoints} điểm chưa dùng · Bấm chỉ số để cộng</p>` :
+          hero.level >= progress.levelRewardThrough ? `<p class="level-reward">Cấp ${hero.level + 1} · Thưởng +${levelUpPoints(hero.level + 1)} điểm chỉ số</p>` : ''}
+      </div>
+      <h3 class="character-stats-heading">Chỉ số</h3>
+      <div class="stats">${Object.entries(stats).map(([key, info]) => `<button type="button" class="stat ${key}" data-stat="${key}" aria-haspopup="dialog"><span><span aria-hidden="true">${info.icon}</span> ${key.toUpperCase()}</span><strong>${hero[key]}</strong><small>${info.label}</small></button>`).join('')}</div>
+      <button class="character-title title-link ${title ? 'earned' : ''}" data-title-link aria-haspopup="dialog" aria-label="Chọn danh hiệu · ${titleLabel}"><span>${titleLabel}</span><span aria-hidden="true">›</span></button>
+      <details class="character-switch">
+        <summary>Quản lý nhân vật</summary>
+        <label class="equipment-slot">Đổi nhân vật<select data-character-select ${lockCharacter ? 'disabled' : ''}>${characterOptions}</select></label>
+        <div class="character-actions">
+          <button class="secondary" data-create-character ${lockCharacter ? 'disabled' : ''}>Tạo nhân vật</button>
+          <button class="text-button" data-rename-character ${lockCharacter ? 'disabled' : ''}>Đổi tên</button>
+          ${roster.characters.length > 1 ? `<button class="text-button" data-delete-character ${lockCharacter ? 'disabled' : ''}>Xóa nhân vật</button>` : ''}
+        </div>
+        ${battle?.outcome === 'active' ? '<small>Rời trận để đổi nhân vật.</small>' : ''}
+      </details>
     </div>`;
   const renderers = { quests: renderQuests, class: renderClasses, shop: renderShop, boss: renderBosses, gear: renderEquipment, log: renderLog };
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
@@ -717,17 +949,21 @@ function prompt(action, id, button) {
   const item = action === 'work_reward' ? work?.items.find((entry) => entry.key === id && entry.ready) : null;
   if (action === 'work_reward' && (!item || claiming)) return;
   const week = button.dataset.week === undefined ? undefined : Number(button.dataset.week);
-  pending = { action, id, button, week, day: item ? work.day : undefined };
+  pending = { action, id, button, week, characterId: activeCharacterId, day: item ? work.day : undefined };
   const event = item ? {
     title: item.title,
     description: item.kind === 'calendar'
       ? 'Xác nhận bạn đã thực hiện buổi này. Phần thưởng chỉ lưu trong Hành trình.'
       : 'Todo đã hoàn thành trong Trợ lý. Chọn nhóm để nhận phần thưởng.',
+  } : action === 'delete_character' ? {
+    title: `Xóa ${roster.characters.find((entry) => entry.id === id).name}?`,
+    description: 'Tiến độ, trang bị và pet của nhân vật sẽ bị xóa vĩnh viễn. Chặng Boss tuần chung được giữ.',
   } : describe(action, id, { week });
   document.querySelector('#dialog-title').textContent = event.title;
+  const recipient = item ? ` Nhân vật nhận thưởng: ${roster.characters.find(({ id: key }) => key === activeCharacterId).name}.` : '';
   document.querySelector('#dialog-description').textContent = action.startsWith('career_')
-    ? `${event.description} Lựa chọn này giữ nguyên trong suốt lượt chơi.` : event.description;
-  document.querySelector('#dialog-accept').textContent = { work_reward: 'Xác nhận nhận thưởng', career_base: 'Chốt nghề', buy_weekly: 'Xác nhận mua', buy_potion: 'Xác nhận mua', sell_gear: 'Xác nhận bán' }[action] ?? 'Xác nhận';
+    ? `${event.description} Lựa chọn này giữ nguyên trong suốt lượt chơi.` : event.description + recipient;
+  document.querySelector('#dialog-accept').textContent = { work_reward: 'Xác nhận nhận thưởng', career_base: 'Chốt nghề', buy_weekly: 'Xác nhận mua', buy_potion: 'Xác nhận mua', sell_gear: 'Xác nhận bán', delete_character: 'Xóa nhân vật' }[action] ?? 'Xác nhận';
   document.querySelector('#category-field').hidden = !item;
   workCategory.value = 'general';
   dialog.returnValue = '';
@@ -737,6 +973,7 @@ function prompt(action, id, button) {
 for (const tab of tabs) tab.addEventListener('click', () => {
   if (tab.disabled) return;
   panel = tab.dataset.panel;
+  if (persistent) progress = readProgress();
   if (panel === 'quests') void loadWork();
   else render();
 });
@@ -747,6 +984,9 @@ function clearBattle() {
   battleJournalSize = undefined;
   clock = undefined;
   animation = undefined;
+  actorEffects = undefined;
+  impactPlayback = undefined;
+  choosingMachineRow = false;
 }
 
 function equipPet(id) {
@@ -773,17 +1013,43 @@ function setPuzzle(next) {
     progress = charged;
     saveProgress();
   }
+  if (next.impacts?.length) {
+    const actors = Object.fromEntries(Object.entries(previous.actors).map(([id, actor]) => [id, {
+      hp: actor.hp, armor: actor.shield, ailments: visibleAilments(actor), counters: roundCounters(previous, id),
+    }]));
+    const frames = replayImpacts(actors, next.impacts);
+    impactPlayback = { frames, index: 0, elapsed: 0 };
+    actorEffects = undefined;
+  } else {
+    const byActor = battleEffects(previous, next);
+    for (const id of ['player', 'enemy']) {
+      const used = next.roundSkills?.[id];
+      if (used && used !== previous.roundSkills?.[id]) byActor[id] = { kind: 'skill', text: used.name };
+    }
+    if (Object.keys(byActor).length) actorEffects = { byActor, until: performance.now() + finalEffectMs };
+  }
   battle = next;
+  choosingMachineRow = false;
   if (next.fx?.waves.length && typeof window !== 'undefined') {
     animation = { waves: next.fx.waves.slice(0, 8), elapsed: 0, index: 0 };
   }
   if (next.outcome === 'won' && previous.outcome === 'active' && !next.practice) {
-    if (persistent) progress = readProgress();
-    const rewarded = claimWeeklyWin(progress, next);
-    if (rewarded) {
-      progress = rewarded;
-      saveProgress();
-    }
+    const characterId = activeCharacterId;
+    settlingBattle = true;
+    lockWeeklyAttempts(() => {
+      settlingBattle = false;
+      if (activeCharacterId !== characterId) return;
+      if (persistent) progress = readProgress();
+      const rewarded = next.week === weeklyEncounter().week ? claimWeeklyWin(progress, next) : null;
+      if (rewarded) {
+        progress = rewarded;
+        saveProgress();
+      } else {
+        notice.textContent = 'Chặng chung đã thay đổi. Trận này không có thêm phần thưởng.';
+        if (battle === next) clearBattle();
+      }
+      render();
+    });
   }
   lastTick = performance.now();
   render();
@@ -792,14 +1058,19 @@ function setPuzzle(next) {
 }
 
 function syncPuzzleClock() {
-  if (!battleStarted || animation || battle?.outcome !== 'active') return;
+  if (!battleStarted || animation || impactPlayback || battle?.outcome !== 'active') return;
   const key = `${battle.round}:${battle.current}:${battle.phase}`;
   if (clock?.key !== key) {
-    const duration = (battle.phase === 'push' ? pushSeconds : skillSeconds) * 1000;
+    const duration = (battle.actors[battle.current].stunned ? 1 : battle.phase === 'push' ? pushSeconds : skillSeconds) * 1000;
     clock = { key, left: duration, duration };
   }
   const display = content.querySelector('#puzzle-clock');
-  if (display) display.textContent = `${Math.ceil(clock.left / 1000)}s`;
+  if (display) {
+    const seconds = Math.ceil(clock.left / 1000);
+    const label = `${seconds}s`;
+    if (display.textContent !== label) display.textContent = label;
+    display.setAttribute?.('data-urgent', String(seconds <= 5));
+  }
 }
 
 function tickPuzzle() {
@@ -809,14 +1080,33 @@ function tickPuzzle() {
   if (!battleStarted || !battle || panel !== 'boss' || document.hidden) return;
   if (animation) {
     animation.elapsed += elapsed;
-    const frame = Math.floor(animation.elapsed / 210);
+    const frame = Math.floor(animation.elapsed / comboFrameMs);
     if (frame >= animation.waves.length) {
       animation = undefined;
       render();
       syncPuzzleClock();
     } else if (frame !== animation.index) {
       animation.index = frame;
-      content.innerHTML = renderBattle();
+      // Keep the fighter elements while tiles animate so their effects play once.
+      const grid = content.querySelector('.puzzle-grid');
+      if (grid && 'outerHTML' in grid) grid.outerHTML = puzzleBoard();
+      else content.innerHTML = renderBattle();
+    }
+    return;
+  }
+  if (impactPlayback) {
+    impactPlayback.elapsed += elapsed;
+    const frames = impactPlayback.frames;
+    const last = impactPlayback.index === frames.length - 1;
+    const duration = frames[impactPlayback.index].event.kind === 'consume' ? 600 : last ? finalEffectMs : impactFrameMs;
+    if (impactPlayback.elapsed >= duration) {
+      if (last) impactPlayback = undefined;
+      else {
+        impactPlayback.index += 1;
+        impactPlayback.elapsed = 0;
+      }
+      render();
+      syncPuzzleClock();
     }
     return;
   }
@@ -826,12 +1116,63 @@ function tickPuzzle() {
   syncPuzzleClock();
   if (clock.left === 0) {
     setPuzzle(advancePuzzle(battle));
+  } else if (battle.actors[battle.current].stunned) {
+    return;
   } else if (battle.current === 'enemy' && clock.duration - clock.left >= 780) {
     setPuzzle(enemyPuzzle(battle));
   } else if (battle.phase === 'skill' && clock.duration - clock.left >= 550 &&
       !battle.merchantOffer && !canDrinkPotion() && !canCapture(battle) && !skillOptions(battle, battle.current).some(({ ready }) => ready)) {
     setPuzzle(advancePuzzle(battle));
   }
+}
+
+function lockWeeklyAttempts(action) {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) {
+    action();
+    return;
+  }
+  void locks.request(rosterKey, action).catch(() => {
+    settlingBattle = false;
+    render();
+    notice.textContent = 'Chưa thể cập nhật lượt tuần. Thử lại từ màn Boss tuần.';
+  });
+}
+
+function startBattle() {
+  if (persistent) progress = readProgress();
+  if (!battle.practice && battleJournalSize !== progress.log.length) {
+    const setup = openBattle(progress, undefined, battle.career?.mimic?.id);
+    if (setup?.id === battle.id && setup.week === battle.week && setup.bossId === battle.bossId) {
+      battle = startPuzzle(setup);
+      battleJournalSize = progress.log.length;
+      render();
+      notice.textContent = 'Tiến độ đã thay đổi. Xem lại thông tin trận rồi bấm Bắt đầu.';
+      content.querySelector('[data-start-puzzle]')?.focus();
+      return;
+    }
+    clearBattle();
+    render();
+    notice.textContent = 'Chặng tuần đã thay đổi. Hãy chọn lại trận.';
+    return;
+  }
+  const started = beginWeeklyBattle(progress, battle);
+  if (!started) {
+    clearBattle();
+    render();
+    notice.textContent = 'Trận đã thay đổi hoặc bạn đã hết lượt tuần. Xem lại chặng tuần.';
+    return;
+  }
+  if (started.progress !== progress) {
+    progress = started.progress;
+    saveProgress();
+  }
+  battle = started.battle;
+  battleStarted = true;
+  lastTick = performance.now();
+  render();
+  syncPuzzleClock();
+  content.querySelector('[data-push]:enabled')?.focus();
 }
 
 content.addEventListener('click', (event) => {
@@ -861,39 +1202,12 @@ content.addEventListener('click', (event) => {
     return;
   }
   if (event.target.closest('button[data-start-puzzle]') && battle && !battleStarted) {
-    if (persistent) progress = readProgress();
-    if (!battle.practice && battleJournalSize !== progress.log.length) {
-      const setup = openBattle(progress, undefined, battle.career?.mimic?.id);
-      if (setup?.id === battle.id && setup.week === battle.week && setup.bossId === battle.bossId) {
-        battle = startPuzzle(setup);
-        battleJournalSize = progress.log.length;
-        render();
-        notice.textContent = 'Tiến độ đã thay đổi. Xem lại thông tin trận rồi bấm Bắt đầu.';
-        content.querySelector('[data-start-puzzle]')?.focus();
-        return;
-      }
-      clearBattle();
-      render();
-      notice.textContent = 'Chặng tuần đã thay đổi. Hãy chọn lại trận.';
-      return;
-    }
-    const started = beginWeeklyBattle(progress, battle);
-    if (!started) {
-      clearBattle();
-      render();
-      notice.textContent = 'Trận đã thay đổi hoặc bạn đã hết lượt tuần. Xem lại chặng tuần.';
-      return;
-    }
-    if (started.progress !== progress) {
-      progress = started.progress;
-      saveProgress();
-    }
-    battle = started.battle;
-    battleStarted = true;
-    lastTick = performance.now();
-    render();
-    syncPuzzleClock();
-    content.querySelector('[data-push]:enabled')?.focus();
+    const preview = battle;
+    const start = () => {
+      if (battle === preview && !battleStarted) startBattle();
+    };
+    if (battle.practice) start();
+    else lockWeeklyAttempts(start);
     return;
   }
   if (event.target.closest('button[data-leave-battle]')) {
@@ -922,7 +1236,16 @@ content.addEventListener('click', (event) => {
   const push = event.target.closest('button[data-push]');
   const cast = event.target.closest('button[data-cast]');
   const end = event.target.closest('button[data-end-puzzle]');
-  if ((push || cast || end) && battleStarted && battle?.outcome === 'active' && !animation) {
+  if (cast) {
+    if (cast.getAttribute?.('aria-disabled') !== 'true') usePlayerSkill(cast.dataset.cast,
+      cast.dataset.machineRow === undefined ? undefined : Number(cast.dataset.machineRow));
+    return;
+  }
+  if (end) {
+    skipPlayerSkill();
+    return;
+  }
+  if (push && battleStarted && battle?.outcome === 'active' && !animation && !impactPlayback) {
     const before = battle;
     tickPuzzle();
     if (battle !== before || battle.current !== 'player') return;
@@ -931,10 +1254,6 @@ content.addEventListener('click', (event) => {
       if (!setPuzzle(pushPuzzle(battle, { axis, index: Number(index), step: Number(step) }))) {
         notice.textContent = 'Nước này không tạo dãy từ 3 ô. Thử một hướng khác.';
       } else notice.textContent = '';
-    } else if (cast && !cast.disabled) {
-      setPuzzle(castPuzzle(battle, cast.dataset.cast, { row: Number(cast.dataset.machineRow) }));
-    } else if (end && battle.phase === 'skill') {
-      setPuzzle(advancePuzzle(battle));
     }
     return;
   }
@@ -961,13 +1280,15 @@ content.addEventListener('click', (event) => {
     if (battle?.outcome === 'active') return;
     if (persistent) progress = readProgress();
     const week = Number(button.dataset.id);
+    const beforeLevel = profile(progress).level;
     const next = apply(progress, 'open_chest', week);
     if (next) {
       progress = next;
       saveProgress();
     }
     render();
-    if (next) notice.textContent = chestRewardText(next.weeklyChests[week].reward);
+    if (next) notice.textContent = chestRewardText(next.weeklyChests[week].reward) +
+      levelUpMessage(beforeLevel, profile(next).level, next.log[0]);
     else if (week !== weeklyEncounter().week) notice.textContent = 'Rương này đã hết hạn khi sang tuần mới.';
     tabs.find((tab) => tab.dataset.panel === panel).focus();
     return;
@@ -1030,16 +1351,46 @@ content.addEventListener('change', (event) => {
   content.querySelector(`[data-equip-position="${position}"]`)?.focus();
 });
 
+character.addEventListener('change', (event) => {
+  const select = event.target.closest('[data-character-select]');
+  if (select && select.value !== activeCharacterId && !activateCharacter(select.value)) select.value = activeCharacterId;
+});
+
 character.addEventListener('click', (event) => {
+  const deletion = event.target.closest('[data-delete-character]');
+  if (deletion) {
+    if (!characterLocked() && roster.characters.length > 1) prompt('delete_character', activeCharacterId, deletion);
+    return;
+  }
+  const rename = event.target.closest('[data-rename-character]');
+  if (rename || event.target.closest('[data-create-character]')) {
+    if (characterLocked()) return;
+    editingCharacter = rename ? activeCharacterId : null;
+    const heading = rename ? 'Đổi tên nhân vật' : 'Tạo nhân vật';
+    document.querySelector('#character-dialog-title').textContent = heading;
+    document.querySelector('#character-submit').textContent = rename ? 'Lưu tên' : 'Tạo nhân vật';
+    characterName.value = rename ? roster.characters.find(({ id }) => id === activeCharacterId).name : '';
+    characterName.setCustomValidity('');
+    characterDialog.returnValue = '';
+    characterDialog.showModal();
+    return;
+  }
   const statButton = event.target.closest('button[data-stat]');
   if (statButton) {
+    if (persistent) progress = readProgress();
     const key = statButton.dataset.stat;
+    selectedStat = key;
+    const plus = document.querySelector('#allocate-stat');
+    plus.hidden = !profile(progress).statPoints;
+    plus.disabled = battle?.outcome === 'active';
+    plus.textContent = `Cộng 1 ${key.toUpperCase()}`;
     const stat = stats[key];
     document.querySelector('#stat-help-title').textContent = `${key.toUpperCase()} · ${stat.label}`;
     const hero = profile(progress);
     const current = key === 'dex' ? ` Tỉ lệ né hiện tại của bạn là ${puzzleDodgeChance(hero.dex)}%.` :
       key === 'cha' ? ` Hiện tại bạn tạo ${pressureFromCha(hero.cha)} Áp lực khi ghép dãy và có ${captureChance(hero.cha)}% tỉ lệ thu phục.` : '';
     document.querySelector('#stat-help-text').textContent = stat.help + current;
+    statHelp.returnValue = '';
     statHelp.showModal();
     return;
   }
@@ -1059,6 +1410,34 @@ character.addEventListener('click', (event) => {
   tabs.find((tab) => tab.dataset.panel === panel).focus();
 });
 
+characterDialog.addEventListener('submit', (event) => {
+  if (event.submitter?.value === 'cancel') return;
+  event.preventDefault();
+  const name = characterName.value.trim();
+  if (!name || name.length > 24) {
+    characterName.setCustomValidity('Nhập tên từ 1 đến 24 ký tự.');
+    characterName.reportValidity();
+    return;
+  }
+  const saved = editingCharacter ? renameCharacter(editingCharacter, name) : activateCharacter(crypto.randomUUID(), name);
+  if (saved) characterDialog.close();
+});
+
+characterName.addEventListener('input', () => characterName.setCustomValidity(''));
+
+statHelp.addEventListener('close', () => {
+  if (statHelp.returnValue !== 'allocate' || !selectedStat || battle?.outcome === 'active') return;
+  if (persistent) progress = readProgress();
+  const next = apply(progress, 'allocate_stat', selectedStat);
+  if (next) {
+    progress = next;
+    saveProgress();
+    notice.textContent = `+1 ${selectedStat.toUpperCase()} · Còn ${profile(progress).statPoints} điểm chỉ số`;
+  }
+  render();
+  character.querySelector(`[data-stat="${selectedStat}"]`)?.focus();
+});
+
 titleDialog.addEventListener('close', () => {
   if (titleDialog.returnValue === 'wear') {
     if (persistent) progress = readProgress();
@@ -1074,10 +1453,14 @@ titleDialog.addEventListener('close', () => {
 
 dialog.addEventListener('close', async () => {
   if (!pending) return;
-  const { action, id, button, day, week: purchaseWeek } = pending;
+  const { action, id, button, day, week: purchaseWeek, characterId } = pending;
   pending = undefined;
-  if (dialog.returnValue !== 'accept') {
+  if (dialog.returnValue !== 'accept' || activeCharacterId !== characterId) {
     button.focus();
+    return;
+  }
+  if (action === 'delete_character') {
+    lockWeeklyAttempts(() => deleteCharacter(id));
     return;
   }
   if (persistent) progress = readProgress();
@@ -1098,8 +1481,18 @@ dialog.addEventListener('close', async () => {
     category = document.querySelector('#work-category').value;
     try {
       const snapshot = await workSnapshot();
-      if (persistent) progress = readProgress();
-      if (snapshot.day === day) next = claimWork(progress, snapshot, id, category);
+      const claim = () => {
+        if (activeCharacterId !== characterId || !readRoster().characters.some(({ id: key }) => key === characterId)) return;
+        if (persistent) progress = readProgress();
+        if (snapshot.day === day) next = claimWork(progress, snapshot, id, category);
+        if (next) {
+          progress = next;
+          saveProgress();
+        }
+      };
+      const locks = globalThis.navigator?.locks;
+      if (locks) await locks.request(rosterKey, claim);
+      else claim();
       work = snapshot;
       if (!next) {
         render();
@@ -1117,18 +1510,44 @@ dialog.addEventListener('close', async () => {
   }
   if (!next) return;
   progress = next;
-  saveProgress();
+  if (action !== 'work_reward') saveProgress();
   render();
   const after = profile(progress);
   const receipt = action === 'work_reward'
     ? progress.log.find((entry) => entry.action === action && entry.id === id)
     : progress.log[0];
   const event = describe(action, id, receipt);
-  notice.textContent = `${event.label}. ${event.description}${after.level > before.level ? ` · Lên cấp ${after.level}!` : ''}`;
-  if (after.level > before.level && (careerNext(progress)?.level ?? Infinity) <= after.level) notice.textContent += progress.careerBase ? ' · Có thể thăng chức.' : ' · Có thể chọn nghề.';
+  notice.textContent = `${event.label}. ${event.description}${levelUpMessage(before.level, after.level, receipt)}`;
   if (!hadBonus && bossAllowance(progress, week).bonus) notice.textContent += ' · Mở thêm 1 lượt Boss tuần!';
   if (!persistent) notice.textContent += ' · Chỉ lưu trong tab này.';
   (button.isConnected ? button : tabs.find((tab) => tab.dataset.panel === panel)).focus();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (panel !== 'boss' || !battleStarted || battle?.current !== 'player' || event.repeat ||
+      event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
+      event.target?.closest?.('input, select, textarea, dialog, [contenteditable]')) return;
+  if (choosingMachineRow) {
+    const key = event.key.toUpperCase();
+    if (/^[A-E]$/.test(key) && usePlayerSkill('career-install-machine', 'ABCDE'.indexOf(key))) {
+      event.preventDefault();
+      return;
+    }
+    if (key === 'ESCAPE') {
+      choosingMachineRow = false;
+      render();
+      content.querySelector('[data-cast="career-install-machine"]')?.focus();
+      event.preventDefault();
+      return;
+    }
+  }
+  if (event.key === 'Escape') {
+    if (skipPlayerSkill()) event.preventDefault();
+    return;
+  }
+  if (!/^[1-9]$/.test(event.key)) return;
+  const skill = skillSlots('player').find(({ number }) => number === Number(event.key));
+  if (skill && usePlayerSkill(skill.id)) event.preventDefault();
 });
 
 void loadWork();
@@ -1139,6 +1558,12 @@ function refreshWeeklyBoss() {
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener?.('storage', (event) => {
+    if (event.key !== rosterKey) return;
+    roster = readRoster();
+    if (!roster.characters.some(({ id }) => id === activeCharacterId)) showCharacter(roster.active);
+    else render();
+  });
   window.setInterval(refreshWeeklyBoss, 30_000);
   window.setInterval(tickPuzzle, 80);
   document.addEventListener('visibilitychange', () => {
