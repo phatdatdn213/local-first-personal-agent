@@ -165,7 +165,9 @@ test("mount owns the complete static Tasks structure and supports rollback destr
   panel.ownerDocument = documentRef;
   panel.querySelector = () => null;
   const mounted = view.mountTodoView(panel);
-  const notifications = panel.children.find((node) => node.tagName === "details");
+  const notifications = panel.children.find(
+    (node) => node.tagName === "details" && node.id !== view.TODO_VIEW_IDS.repeatRules,
+  );
   assert.equal(notifications.children[0].textContent, "Thông báo nhắc việc");
   const toolbar = notifications.children[1];
   const ids = [...panel.children, ...toolbar.children].map((node) => node.id);
@@ -176,6 +178,7 @@ test("mount owns the complete static Tasks structure and supports rollback destr
     view.TODO_VIEW_IDS.reminderAlerts,
     view.TODO_VIEW_IDS.todoList,
     view.TODO_VIEW_IDS.createForm,
+    view.TODO_VIEW_IDS.repeatRules,
   ]) {
     assert.ok(ids.includes(id));
   }
@@ -185,6 +188,8 @@ test("mount owns the complete static Tasks structure and supports rollback destr
     view.TODO_VIEW_IDS.createDescription,
     view.TODO_VIEW_IDS.createDue,
     view.TODO_VIEW_IDS.createStatus,
+    view.TODO_VIEW_IDS.repeatWeekday,
+    view.TODO_VIEW_IDS.repeatMonthday,
   ]) {
     assert.match(form.innerHTML, new RegExp(`id="${id}"`, "u"));
   }

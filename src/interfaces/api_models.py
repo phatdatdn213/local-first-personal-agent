@@ -60,6 +60,10 @@ class TodoProposalRequest(BaseModel):
     title: str = Field(default="", max_length=256)
     description: str = Field(default="", max_length=MAX_REMOTE_TODO_DESCRIPTION_CHARS)
     due_at: str | None = Field(default=None, max_length=64)
+    daily: Literal["start", "stop"] | None = None
+    repeat_interval: Literal["daily", "weekly", "monthly"] | None = None
+    repeat_on: int | None = Field(default=None, strict=True, ge=1, le=31)
+    repeat_rule_id: int | None = Field(default=None, strict=True, ge=1)
 
 
 class TodoProposalResponse(BaseModel):

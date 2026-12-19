@@ -9,12 +9,80 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import datetime
-from typing import Any
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Any, Literal
 
 MAX_TODO_TITLE_CHARS = 256
 MAX_SQLITE_ROWID = (1 << 63) - 1
 MAX_TODO_TIMESTAMP_CHARS = 64
+TodoRepeatInterval = Literal["daily", "weekly", "monthly"]
+TODO_REPEAT_LABELS: dict[TodoRepeatInterval, str] = {
+    "daily": "Hằng ngày",
+    "weekly": "Hằng tuần",
+    "monthly": "Hằng tháng",
+}
+
+_FOOD_TODO_LINK = re.compile(
+    r"food-(?:(?:group|step):BK-\d{4}-\d+:[a-z0-9-]+|repeat:food-[a-z-]+:\d{4}-\d{2}(?:-\d{2})?)"
+)
+FOOD_REPEAT_INTERVALS: dict[str, TodoRepeatInterval] = {
+    "food-tim-lien-he-brand": "daily",
+    "food-tong-ket-thang": "monthly",
+}
+_FOOD_RULE_PREFIX = "food-repeat-rule:"
+_FOOD_HOUR = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
+
+
+@dataclass(frozen=True)
+class FoodRepeatRule:
+    identity: str
+    title: str
+    reminder: str
+
+    @property
+    def interval(self) -> TodoRepeatInterval:
+        return FOOD_REPEAT_INTERVALS[self.identity]
+
+    @property
+    def description(self) -> str:
+        return f"{_FOOD_RULE_PREFIX}{self.identity}:{self.reminder}"
+
+
+def parse_food_repeat_rule(description: str) -> tuple[str, str] | None:
+    if not description.startswith(_FOOD_RULE_PREFIX):
+        return None
+    identity, separator, reminder = description.removeprefix(_FOOD_RULE_PREFIX).partition(":")
+    if not separator or identity not in FOOD_REPEAT_INTERVALS:
+        return None
+    if reminder and not _FOOD_HOUR.fullmatch(reminder):
+        return None
+    return identity, reminder
+
+
+def food_repeat_occurrence(identity: str, day: date) -> str:
+    period = (
+        (day.replace(day=1) - timedelta(days=1)).isoformat()[:7]
+        if FOOD_REPEAT_INTERVALS[identity] == "monthly"
+        else day.isoformat()
+    )
+    return f"food-repeat:{identity}:{period}"
+
+
+def split_food_todo_description(description: str) -> tuple[str, str]:
+    """Keep the booking link on its own line so normal Todo edits preserve it."""
+    first_line, _, notes = description.partition("\n")
+    if _FOOD_TODO_LINK.fullmatch(first_line):
+        return first_line, notes
+    return "", description
+
+
+def todo_description_after_edit(existing: str, proposed: str) -> str:
+    marker, _ = split_food_todo_description(existing)
+    if not marker:
+        return proposed
+    _, notes = split_food_todo_description(proposed)
+    return f"{marker}\n{notes}" if notes else marker
 
 TODO_ID_ACTION_ROUTE_NAMES: dict[str, str] = {
     "complete_todo": "todo_complete",

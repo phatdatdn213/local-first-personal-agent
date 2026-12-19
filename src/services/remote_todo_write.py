@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+import sqlite3
 import unicodedata
 import uuid
 from dataclasses import dataclass
@@ -11,8 +12,16 @@ from time import monotonic
 from typing import Any
 
 from src.core.approval import RiskLevel
-from src.core.approval_presentation import build_approval_presentation
-from src.core.todo_request import MAX_TODO_TITLE_CHARS
+from src.core.approval_presentation import (
+    build_approval_presentation,
+    build_daily_todo_presentation,
+)
+from src.core.todo_request import (
+    MAX_TODO_TITLE_CHARS,
+    TODO_REPEAT_LABELS,
+    TodoRepeatInterval,
+    todo_description_after_edit,
+)
 from src.core.types import AgentInteractionResult, DataClassification, SessionMode
 from src.services.todos import TodoService, normalize_todo_timestamp
 
@@ -48,6 +57,10 @@ class _PendingTodo:
     description: str
     due_at: str | None
     created_at: float
+    daily: str | None = None
+    repeat_interval: TodoRepeatInterval = "daily"
+    repeat_on: int | None = None
+    repeat_rule_id: int | None = None
 
     def arguments(self) -> dict[str, Any]:
         values: dict[str, Any] = {}
@@ -58,11 +71,21 @@ class _PendingTodo:
         return values
 
     def public_dict(self) -> dict[str, Any]:
-        presentation = build_approval_presentation(
-            _TOOL_NAMES[self.action],
-            self.arguments(),
-            risk=RiskLevel.LOCAL_WRITE.value,
-            scope=f"todo:{self.action}",
+        presentation = (
+            build_daily_todo_presentation(
+                title=self.title,
+                description=self.description,
+                stop=self.daily == "stop",
+                interval=self.repeat_interval,
+                repeat_on=self.repeat_on,
+            )
+            if self.daily
+            else build_approval_presentation(
+                _TOOL_NAMES[self.action],
+                self.arguments(),
+                risk=RiskLevel.LOCAL_WRITE.value,
+                scope=f"todo:{self.action}",
+            )
         )
         if not presentation.can_approve:
             raise RemoteTodoWriteError("remote_todo_preview_unavailable", 409)
@@ -91,6 +114,7 @@ class RemoteTodoWriteService:
         backup_snapshot_id: str,
         ttl_seconds: float = REMOTE_TODO_SESSION_TTL_SECONDS,
         max_sessions: int = REMOTE_TODO_MAX_SESSIONS,
+        daily_enabled: bool = False,
     ) -> None:
         if len(backup_snapshot_id) != 32 or any(
             character not in "0123456789abcdef" for character in backup_snapshot_id
@@ -101,6 +125,7 @@ class RemoteTodoWriteService:
         self._todos = todos
         self._ttl_seconds = ttl_seconds
         self._max_sessions = max_sessions
+        self._daily_enabled = daily_enabled
         self._sessions: dict[str, _RemoteSession] = {}
         self._consumed_receipts: dict[str, float] = {}
         self._lock = RLock()
@@ -183,12 +208,42 @@ class RemoteTodoWriteService:
         due_at: object = None,
         todo_id: object = None,
         session_id: str | None = None,
+        daily: str | None = None,
+        repeat_interval: TodoRepeatInterval | None = None,
+        repeat_on: int | None = None,
+        repeat_rule_id: int | None = None,
     ) -> tuple[str, AgentInteractionResult]:
         if not isinstance(action, str) or action not in REMOTE_TODO_ACTIONS:
             raise RemoteTodoWriteError("remote_todo_action_denied", 403)
+        if repeat_interval is not None and (
+            daily != "start" or repeat_interval not in TODO_REPEAT_LABELS
+        ):
+            raise RemoteTodoWriteError("remote_todo_daily_invalid", 422)
+        if repeat_interval in {"weekly", "monthly"}:
+            maximum = 7 if repeat_interval == "weekly" else 31
+            if type(repeat_on) is not int or not 1 <= repeat_on <= maximum:
+                raise RemoteTodoWriteError("remote_todo_repeat_day_invalid", 422)
+        elif repeat_on is not None:
+            raise RemoteTodoWriteError("remote_todo_repeat_day_invalid", 422)
+        if repeat_rule_id is not None and (daily != "stop" or todo_id is not None):
+            raise RemoteTodoWriteError("remote_todo_daily_invalid", 422)
+        if daily is not None and (
+            not self._daily_enabled
+            or (daily, action) not in {("start", "create_todo"), ("stop", "update_todo")}
+            or due_at is not None
+            or (daily == "start" and todo_id is not None)
+        ):
+            raise RemoteTodoWriteError("remote_todo_daily_invalid", 422)
         item_id: int | None = None
         expected: dict[str, Any] | None = None
-        if action != "create_todo":
+        if repeat_rule_id is not None:
+            rule_id = self._todo_id(repeat_rule_id)
+            expected = next(
+                (rule for rule in self._todos.repeat_rules() if rule["id"] == rule_id), None
+            )
+            if expected is None:
+                raise RemoteTodoWriteError("remote_todo_not_found", 404)
+        elif action != "create_todo":
             item_id = self._todo_id(todo_id)
             expected = self._todos.get(item_id)
             if expected is None:
@@ -199,9 +254,12 @@ class RemoteTodoWriteService:
                 "archive_todo": "completed",
                 "restore_todo": "archived",
             }[action]
-            if expected.get("status") != required_status:
+            if daily == "stop":
+                if item_id not in self._todos.daily_rule_ids():
+                    raise RemoteTodoWriteError("remote_todo_not_found", 404)
+            elif expected.get("status") != required_status:
                 raise RemoteTodoWriteError("remote_todo_transition_denied", 409)
-        if action in {"create_todo", "update_todo"}:
+        if action in {"create_todo", "update_todo"} and daily != "stop":
             normalized_title = self._plain_text(title, maximum=MAX_TODO_TITLE_CHARS, field="title")
             normalized_description = self._plain_text(
                 description, maximum=MAX_REMOTE_TODO_DESCRIPTION_CHARS, field="description"
@@ -238,6 +296,10 @@ class RemoteTodoWriteService:
                 description=normalized_description,
                 due_at=normalized_due,
                 created_at=now,
+                daily=daily,
+                repeat_interval=repeat_interval or "daily",
+                repeat_on=repeat_on,
+                repeat_rule_id=repeat_rule_id,
             )
             session.pending = pending
             public = pending.public_dict()
@@ -270,6 +332,31 @@ class RemoteTodoWriteService:
             self._consumed_receipts[action_id] = now
 
         expected = pending.expected or {}
+        if pending.daily is not None:
+            try:
+                if pending.daily == "start":
+                    self._todos.start_daily(
+                        pending.title,
+                        pending.description,
+                        pending.repeat_interval,
+                        pending.repeat_on,
+                    )
+                elif pending.repeat_rule_id is not None:
+                    if not self._todos.stop_repeat_rule(pending.repeat_rule_id):
+                        raise ValueError("daily_todo_rule_changed")
+                elif pending.todo_id is None or not self._todos.stop_daily(pending.todo_id):
+                    raise ValueError("daily_todo_rule_changed")
+            except (ValueError, sqlite3.Error) as error:
+                raise RemoteTodoWriteError("remote_todo_daily_write_failed", 409) from error
+            with self._lock:
+                self._write_count += 1
+                self._action_counts[pending.action] = self._action_counts.get(pending.action, 0) + 1
+            return self._result(
+                response=f"Đã bật lặp {TODO_REPEAT_LABELS[pending.repeat_interval].lower()}."
+                if pending.daily == "start"
+                else "Đã dừng lặp công việc.",
+                finished=True,
+            )
         expected_values = {
             "expected_title": expected.get("title"),
             "expected_description": expected.get("description") or "",
@@ -313,6 +400,11 @@ class RemoteTodoWriteService:
         )
         if pending.action == "restore_todo":
             expected_status = "completed" if expected.get("completed") else "active"
+        expected_description = pending.description
+        if pending.action == "update_todo":
+            expected_description = todo_description_after_edit(
+                expected_values["expected_description"], pending.description
+            )
         if (
             current is None
             or current.get("status") != expected_status
@@ -320,7 +412,7 @@ class RemoteTodoWriteService:
                 current.get(key) != value
                 for key, value in {
                     "title": pending.title,
-                    "description": pending.description,
+                    "description": expected_description,
                     "due_at": pending.due_at,
                 }.items()
             )

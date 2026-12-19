@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 from fastapi import APIRouter, Depends, Header, HTTPException
 from src.config.settings import Settings
+from src.core.access_profile import AccessProfile
 from src.memory.store import DataStore
 from src.interfaces.api_models import TodoProposalRequest, TodoProposalResponse
 from src.core.access_profile import todo_action_allowed
@@ -26,19 +27,34 @@ def create_todos_router(
 ) -> APIRouter:
     router = APIRouter()
 
+    if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
+
+        @router.get("/todos/repeat-rules", dependencies=[Depends(verify_api_key)])
+        def repeat_rules() -> list[dict[str, Any]]:
+            return TodoService(current_store()).repeat_rules()
+
     @router.get("/todos", dependencies=[Depends(verify_api_key)])
     def list_todos(
         include_completed: bool = False,
         include_archived: bool = False,
         status: TodoStatus | None = None,
     ) -> list[dict[str, Any]]:
-        stored = TodoService(current_store()).list(
+        service = TodoService(current_store())
+        stored = service.list(
             include_completed=include_completed,
             include_archived=include_archived,
             status=status,
         )
+        if _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE:
+            repeat_intervals = service.repeat_intervals()
+            for todo in stored:
+                if todo["id"] in repeat_intervals:
+                    todo["daily_repeat"] = True
+                    todo["repeat_interval"] = repeat_intervals[todo["id"]]
         if status not in {TodoStatus.COMPLETED, TodoStatus.ARCHIVED}:
-            projections = read_workspace_todo_projections(_settings.workspace_work_knowledge_root)
+            projections = read_workspace_todo_projections(
+                _settings.workspace_work_knowledge_root, include_food=False
+            )
             stored.extend(
                 row
                 for row in projections
@@ -66,6 +82,10 @@ def create_todos_router(
                 description=req.description,
                 due_at=req.due_at,
                 session_id=x_session_id,
+                daily=req.daily,
+                repeat_interval=req.repeat_interval,
+                repeat_on=req.repeat_on,
+                repeat_rule_id=req.repeat_rule_id,
             )
         except RemoteTodoWriteError as error:
             raise remote_todo_error(error) from None

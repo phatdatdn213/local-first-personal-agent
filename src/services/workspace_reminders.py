@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -13,13 +15,28 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from src.core.approval_presentation import (
+    build_food_group_presentation,
+    build_food_repeat_presentation,
     build_workspace_reminder_presentation,
     build_workspace_todo_presentation,
 )
 from src.core.types import AgentInteractionResult, DataClassification, SessionMode
+from src.core.todo_request import (
+    FoodRepeatRule,
+    parse_food_repeat_rule,
+    split_food_todo_description,
+)
 from src.services.todos import TodoService, TodoStatus, normalize_todo_timestamp
 from src.services.workspace_vaults import (
+    FOOD_BOOKING_ID,
+    FOOD_GROUPS,
+    FOOD_PAYMENT_LABELS,
+    FOOD_POSTING_LABELS,
+    FoodBooking,
     read_ai_crm_review_schedule,
+    read_food_bookings,
+    read_food_repeat_results,
+    read_food_repeat_rules,
     read_reminder_source,
     read_workspace_todo_projections,
 )
@@ -50,6 +67,10 @@ class _VaultTodo:
     description: str
     review_day: date | None = None
     completion_evidence: str | None = None
+    food: FoodBooking | None = None
+    repeat_rule: FoodRepeatRule | None = None
+    repeat_period: str = ""
+    repeat_previous: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +79,8 @@ class _TodoPreview:
     previous: dict[str, Any] | None
     created_at: float
     public: dict[str, Any]
+    food_mode: str = ""
+    food_project: int | None = None
 
 
 def vault_todo_marker(projection_id: int) -> str:
@@ -69,7 +92,13 @@ class WorkspaceReminderService:
     TTL = 10 * 60
     MAX_PENDING = 8
 
-    def __init__(self, todos: TodoService, roots: dict[str, Path | None], timezone: str) -> None:
+    def __init__(
+        self,
+        todos: TodoService,
+        roots: dict[str, Path | None],
+        timezone: str,
+        food_project: Callable[[], int | None] | None = None,
+    ) -> None:
         self._todos = todos
         self._roots = dict(roots)
         self._timezone = ZoneInfo(timezone)
@@ -77,6 +106,7 @@ class WorkspaceReminderService:
         self._todo_pending: dict[str, _TodoPreview] = {}
         self._rejected: dict[str, _VaultTodo] = {}
         self._lock = RLock()
+        self._food_project = food_project or (lambda: None)
 
     @classmethod
     def owns_session(cls, identity: str) -> bool:
@@ -189,8 +219,10 @@ class WorkspaceReminderService:
         ):
             if day >= now.date():
                 continue
-            if status == "can_cham":
-                if due > now.date() or (due == now.date() and now.hour < 8):
+            if status in {"can_cham", "dang_cham"}:
+                # The vault supplies the workday, including moves for holidays.
+                # At 08:00 on a workday, show sessions scheduled to be reviewed by then.
+                if due > now.date() or now.weekday() == 6 or now.hour < 8:
                     continue
             elif status != "da_cham" or evidence is None:
                 continue
@@ -202,14 +234,216 @@ class WorkspaceReminderService:
                 review_day=day,
                 completion_evidence=evidence,
             )
-        for row in read_workspace_todo_projections(self._roots.get("work_knowledge")):
-            marker = vault_todo_marker(int(str(row["id"])))
+        work_root = self._roots.get("work_knowledge")
+        result.update(self._food_repeat_targets(work_root))
+        for booking in read_food_bookings(work_root):
+            marker = self._food_marker(booking)
             result[marker] = _VaultTodo(
-                str(row["title"]),
-                normalize_todo_timestamp(row["due_at"], field_name="due_at"),
+                self._food_title(booking),
+                f"{booking.due}T23:59:00+07:00" if booking.due else None,
+                marker,
+                food=booking,
+            )
+        for projection in read_workspace_todo_projections(work_root, include_food=False):
+            marker = vault_todo_marker(int(str(projection["id"])))
+            result[marker] = _VaultTodo(
+                str(projection["title"]),
+                normalize_todo_timestamp(projection["due_at"], field_name="due_at"),
                 marker,
             )
         return result
+
+    def _food_repeat_targets(self, root: Path | None) -> dict[str, _VaultTodo]:
+        if root is None:
+            return {}
+        stored_rules: dict[str, list[dict[str, Any]]] = {}
+        for row in self._todos.food_repeat_rules():
+            parsed = parse_food_repeat_rule(row["description"])
+            if parsed is not None:
+                stored_rules.setdefault(parsed[0], []).append(row)
+
+        targets = {}
+        for rule in read_food_repeat_rules(root):
+            matches = stored_rules.get(rule.identity, [])
+            if len(matches) > 1:
+                continue
+            previous = matches[0] if matches else None
+            if previous and (
+                not previous["active"]
+                or (previous["title"], previous["description"]) == (rule.title, rule.description)
+            ):
+                continue
+            key = f"food-repeat-setup:{rule.identity}"
+            targets[key] = _VaultTodo(
+                rule.title, None, key, repeat_rule=rule, repeat_previous=previous,
+            )
+
+        if not stored_rules:
+            return targets
+        occurrences: dict[str, list[dict[str, Any]]] = {}
+        for todo in self._todos.list(status=TodoStatus.ALL):
+            marker, _ = split_food_todo_description(todo.get("description") or "")
+            parts = marker.split(":")
+            if len(parts) != 3 or parts[0] != "food-repeat" or parts[1] not in stored_rules:
+                continue
+            occurrences.setdefault(marker, []).append(todo)
+        candidates = [
+            (marker, items[0])
+            for marker, items in occurrences.items()
+            if len(items) == 1 and not items[0]["completed"]
+        ]
+        candidates.sort(key=lambda pair: pair[1]["due_at"] or "", reverse=True)
+        relevant = dict(candidates[:160])
+        for marker, evidence in read_food_repeat_results(root, list(relevant)).items():
+            todo = relevant[marker]
+            targets[marker] = _VaultTodo(
+                todo["title"], todo["due_at"], marker,
+                completion_evidence=evidence,
+                repeat_period=marker.rsplit(":", 1)[-1],
+                repeat_previous=todo,
+            )
+        return targets
+
+    @staticmethod
+    def _food_marker(booking: FoodBooking) -> str:
+        return f"food-group:{booking.booking}:{booking.group}"
+
+    @staticmethod
+    def _food_title(booking: FoodBooking) -> str:
+        label = FOOD_GROUPS.get(booking.group)
+        return f"{booking.title} · {label}"[:256] if label else booking.title
+
+    @staticmethod
+    def _approved_food_group(todo: dict[str, Any] | None) -> str:
+        marker, _ = split_food_todo_description((todo.get("description") or "") if todo else "")
+        return marker.rsplit(":", 1)[-1] if marker.startswith("food-group:") else ""
+
+    @staticmethod
+    def _food_links(
+        booking: FoodBooking, todos: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        prefixes = (f"food-group:{booking.booking}:", f"food-step:{booking.booking}:")
+        legacy = vault_todo_marker(booking.projection_id)
+        return [
+            item
+            for item in todos
+            if (item.get("description") or "").startswith(prefixes)
+            or item.get("description") == legacy
+        ]
+
+    @classmethod
+    def _food_plan(
+        cls, booking: FoodBooking, linked: list[dict[str, Any]]
+    ) -> tuple[str, dict[str, Any] | None, str]:
+        active = [item for item in linked if item["status"] == "active"]
+        if len(active) > 1:
+            return "", None, "Có nhiều Todo đang mở cho booking"
+        previous = active[0] if active else None
+        if booking.issue:
+            return "", previous, booking.issue
+        if booking.status == "Hoàn tất":
+            return ("complete" if previous else ""), previous, ""
+        if not booking.group:
+            return "", previous, "Todo đang mở nhưng hồ sơ thiếu nhóm" if previous else ""
+        marker = cls._food_marker(booking)
+        previous_marker, _ = split_food_todo_description(previous["description"] if previous else "")
+        previous_group = cls._approved_food_group(previous)
+        if booking.group == "nhan-thanh-toan" and booking.payment == "da_du":
+            if previous_group == booking.group:
+                return "payment_complete", previous, ""
+            if previous:
+                return "", previous, "Đã thu đủ tiền. Cần đối soát Todo đang mở với nhóm trong vault."
+            return "", None, ""
+        if previous_marker == marker:
+            return "", previous, ""
+        if previous_group == "nhan-thanh-toan" and booking.payment != "da_du":
+            return "", previous, "Todo thanh toán còn mở và khoản thu chưa được xác nhận đủ"
+        if (
+            previous_group == "dang-bai"
+            and booking.group == "nhan-thanh-toan"
+            and booking.posting != "da_dang"
+        ):
+            return "", previous, "Todo đăng bài còn mở và mốc đăng chưa được xác nhận"
+        matching = [
+            item for item in linked
+            if split_food_todo_description(item["description"])[0]
+            in {marker, booking.legacy_step_marker}
+        ]
+        if any(item["status"] != "active" for item in matching):
+            return "", previous, "Nhóm đã có Todo trong lịch sử. Cần duyệt cách mở lại."
+        if previous and previous_group not in FOOD_GROUPS:
+            if previous_marker and previous_marker == booking.legacy_step_marker:
+                return "bind", previous, ""
+            return "", previous, "Cần đối soát nhóm của Todo cũ"
+        if linked and previous is None and not any(
+            cls._approved_food_group(item) for item in linked
+        ):
+            return "", None, "Cần đối soát nhóm của Todo cũ trong lịch sử"
+        if booking.status == "Đang chờ":
+            return ("complete" if previous else ""), previous, ""
+        return ("advance" if previous else "create"), previous, ""
+
+    def food_progress(self, *, include_local_details: bool = False) -> list[dict[str, Any]]:
+        root = self._roots.get("work_knowledge")
+        if root is None:
+            return []
+        bookings = read_food_bookings(root)
+        seen = {booking.booking for booking in bookings}
+        todos = self._todos.list(status=TodoStatus.ALL)
+        rows = []
+        for booking in bookings:
+            linked = self._food_links(booking, todos)
+            mode, previous, issue = self._food_plan(booking, linked)
+            if not (
+                mode or previous or issue or booking.posting or booking.payment
+                or (booking.group and booking.status == "Đang chờ")
+            ):
+                continue
+            last_approved = max(
+                (item for item in linked if self._approved_food_group(item)),
+                key=lambda item: item["id"],
+                default=None,
+            )
+            approved_group = self._approved_food_group(previous or last_approved)
+            rows.append({
+                "booking": booking.booking,
+                "title": self._food_title(booking),
+                "group": booking.group,
+                "approved_group": approved_group,
+                "approved_group_label": FOOD_GROUPS.get(approved_group, ""),
+                "todo_id": previous["id"] if previous else None,
+                "status": booking.status,
+                "step": booking.step,
+                "due": booking.due,
+                "dang_bai": booking.posting or None,
+                "thanh_toan": booking.payment or None,
+                "posting_label": FOOD_POSTING_LABELS[booking.posting],
+                "payment_label": FOOD_PAYMENT_LABELS[booking.payment],
+                "issue": issue,
+                **({
+                    "detail": booking.detail,
+                    "waiting_for": booking.waiting_for,
+                    "url": booking.url,
+                    "evidence": booking.evidence,
+                } if include_local_details else {}),
+            })
+        for todo in todos:
+            identity, _ = split_food_todo_description(todo.get("description") or "")
+            marker = identity.split(":", 2)
+            if (
+                todo["status"] == "active"
+                and len(marker) == 3
+                and marker[0] in {"food-group", "food-step"}
+                and FOOD_BOOKING_ID.fullmatch(marker[1])
+                and marker[1] not in seen
+            ):
+                seen.add(marker[1])
+                rows.append({
+                    "booking": marker[1],
+                    "title": marker[1],
+                    "issue": "Không đọc được hồ sơ của Todo đang mở",
+                })
+        return rows
 
     @staticmethod
     def _review_matches(target: _VaultTodo, todos: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -249,7 +483,7 @@ class WorkspaceReminderService:
             refreshed: dict[str, _TodoPreview] = {}
             todos = (
                 self._todos.list(status=TodoStatus.ALL)
-                if any(target.review_day for target in targets.values())
+                if any(target.review_day or target.food for target in targets.values())
                 else []
             )
             for marker, target in targets.items():
@@ -257,7 +491,18 @@ class WorkspaceReminderService:
                     break
                 if marker in self._rejected:
                     continue
-                if target.review_day:
+                food_mode = ""
+                food_project = None
+                if target.repeat_rule or target.repeat_period:
+                    previous = target.repeat_previous
+                elif target.food:
+                    food_mode, previous, _ = self._food_plan(
+                        target.food, self._food_links(target.food, todos)
+                    )
+                    if not food_mode:
+                        continue
+                    food_project = self._food_project()
+                elif target.review_day:
                     matches = self._review_matches(target, todos)
                     if target.completion_evidence:
                         if len(matches) != 1 or matches[0]["status"] != "active":
@@ -279,21 +524,56 @@ class WorkspaceReminderService:
                     ):
                         continue
                 existing = pending.get(marker)
-                if existing and existing[1].target == target and existing[1].previous == previous:
+                if (
+                    existing
+                    and existing[1].target == target
+                    and existing[1].previous == previous
+                    and (
+                        existing[1].food_mode == food_mode
+                        and existing[1].food_project == food_project
+                    )
+                ):
                     refreshed[existing[0]] = existing[1]
                     continue
-                presentation = build_workspace_todo_presentation(
-                    title=previous["title"]
-                    if target.completion_evidence and previous
-                    else target.title,
-                    due_at=target.due_at,
-                    previous=previous,
-                    review_day=target.review_day.isoformat() if target.review_day else None,
-                    complete=target.completion_evidence is not None,
+                presentation = (
+                    build_food_repeat_presentation(
+                        title=target.title,
+                        rule=target.repeat_rule,
+                        period=target.repeat_period,
+                        updating=bool(previous),
+                    )
+                    if target.repeat_rule or target.repeat_period
+                    else build_food_group_presentation(
+                        booking=target.food.booking,
+                        previous=previous["title"] if previous else None,
+                        next_title=target.title if food_mode in {"bind", "create", "advance"} else None,
+                        previous_group=self._approved_food_group(previous),
+                        next_group=target.food.group,
+                        previous_step=target.food.previous_step,
+                        next_step=target.food.step,
+                        status=target.food.status,
+                        posting=FOOD_POSTING_LABELS[target.food.posting],
+                        payment=FOOD_PAYMENT_LABELS[target.food.payment],
+                        due=target.food.due,
+                        mode=food_mode,
+                        project=food_project is not None,
+                    )
+                    if target.food
+                    else build_workspace_todo_presentation(
+                        title=previous["title"]
+                        if target.completion_evidence and previous
+                        else target.title,
+                        due_at=target.due_at,
+                        previous=previous,
+                        review_day=target.review_day.isoformat() if target.review_day else None,
+                        complete=target.completion_evidence is not None,
+                    )
                 ).to_public_dict()
                 key = self.PREFIX + "todo-" + uuid.uuid4().hex
                 public = {"id": key, "allow_always": False, "presentation": presentation}
-                refreshed[key] = _TodoPreview(target, previous, monotonic(), public)
+                refreshed[key] = _TodoPreview(
+                    target, previous, monotonic(), public, food_mode, food_project
+                )
             self._todo_pending = refreshed
             return [
                 {"session_id": key, "pending_approval": preview.public}
@@ -313,7 +593,26 @@ class WorkspaceReminderService:
                 self._rejected[target.description] = target
                 return
             previous = preview.previous
-            if target.review_day:
+            if target.repeat_rule:
+                try:
+                    self._todos.save_food_repeat(target.repeat_rule, previous)
+                except (sqlite3.Error, ValueError) as error:
+                    raise WorkspaceReminderError("workspace_todo_changed") from error
+                applied = True
+            elif target.repeat_period and previous is not None:
+                applied = self._todos.complete_if_matches(
+                    previous["id"],
+                    expected_title=previous["title"],
+                    expected_description=previous["description"],
+                    expected_due_at=previous["due_at"],
+                    expected_archived_at=previous["archived_at"],
+                )
+            elif preview.food_mode:
+                try:
+                    applied = self._approve_food_group(preview)
+                except sqlite3.Error as error:
+                    raise WorkspaceReminderError("workspace_todo_changed") from error
+            elif target.review_day:
                 matches = self._review_matches(target, self._todos.list(status=TodoStatus.ALL))
                 if target.completion_evidence:
                     if previous is None or matches != [previous]:
@@ -351,6 +650,27 @@ class WorkspaceReminderService:
                 )
             if not applied:
                 raise WorkspaceReminderError("workspace_todo_changed")
+
+    def _approve_food_group(self, preview: _TodoPreview) -> bool:
+        target = preview.target
+        booking = target.food
+        assert booking is not None
+        linked = self._food_links(booking, self._todos.list(status=TodoStatus.ALL))
+        mode, previous, _ = self._food_plan(booking, linked)
+        if mode != preview.food_mode or previous != preview.previous:
+            return False
+        if self._food_project() != preview.food_project:
+            return False
+        return self._todos.apply_food_group(
+            booking=booking.booking,
+            legacy_marker=vault_todo_marker(booking.projection_id),
+            previous=previous,
+            next_title=target.title if mode in {"bind", "create", "advance"} else None,
+            next_marker=target.description,
+            next_due=target.due_at,
+            project_id=preview.food_project,
+            bind=mode == "bind",
+        )
 
     def _consume(self, session_id: str, action_id: str) -> _Preview:
         with self._lock:

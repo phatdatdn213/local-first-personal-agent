@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
+from src.core.todo_request import FoodRepeatRule, TodoRepeatInterval
 from src.memory.repositories import (
     ActivityRepository,
     CalendarRepository,
@@ -182,6 +183,63 @@ class DataStore:
     def get_todo(self, todo_id: int) -> dict[str, Any] | None:
         return self._todos.get(todo_id)
 
+    def start_daily_todo(
+        self, title: str, description: str, day: str, interval: TodoRepeatInterval = "daily",
+        repeat_on: int | None = None,
+    ) -> int:
+        return self._todos.start_daily(title, description, day, interval, repeat_on)
+
+    def todo_repeat_rules(self) -> list[dict[str, Any]]:
+        return self._todos.repeat_rules()
+
+    def food_repeat_rules(self) -> list[dict[str, Any]]:
+        return self._todos.food_repeat_rules()
+
+    def save_food_repeat(self, rule: FoodRepeatRule, day: str, expected: dict[str, Any] | None) -> None:
+        self._todos.start_daily(
+            rule.title, rule.description, day, rule.interval,
+            1 if rule.interval == "monthly" else None,
+            food_rule=rule, expected_food_rule=expected,
+        )
+
+    def stop_todo_repeat_rule(self, rule_id: int) -> bool:
+        return self._todos.stop_repeat_rule(rule_id)
+
+    def todo_repeat_intervals(self) -> dict[int, str]:
+        return self._todos.repeat_intervals()
+
+    def apply_food_todo_group(
+        self,
+        *,
+        booking: str,
+        legacy_marker: str,
+        previous: dict[str, Any] | None,
+        next_title: str | None,
+        next_marker: str,
+        next_due: str | None,
+        project_id: int | None,
+        bind: bool = False,
+    ) -> bool:
+        return self._todos.apply_food_group(
+            booking=booking,
+            legacy_marker=legacy_marker,
+            previous=previous,
+            next_title=next_title,
+            next_marker=next_marker,
+            next_due=next_due,
+            project_id=project_id,
+            bind=bind,
+        )
+
+    def daily_todo_rule_ids(self) -> set[int]:
+        return self._todos.daily_rule_ids()
+
+    def stop_daily_todo(self, todo_id: int) -> bool:
+        return self._todos.stop_daily(todo_id)
+
+    def refresh_daily_todos(self, day: str) -> None:
+        self._todos.refresh_daily(day)
+
     def insert_todo_unique_description(
         self,
         title: str,
@@ -301,8 +359,12 @@ class DataStore:
     def get_project(self, project_id: int) -> dict[str, Any] | None:
         return self._projects.get(project_id)
 
-    def find_unique_project_id(self, *, title: str, data_class: str) -> int | None:
-        return self._projects.find_unique_id(title=title, data_class=data_class)
+    def find_unique_project_id(
+        self, *, title: str, data_class: str, active_only: bool = False
+    ) -> int | None:
+        return self._projects.find_unique_id(
+            title=title, data_class=data_class, active_only=active_only
+        )
 
     def get_project_page(
         self,

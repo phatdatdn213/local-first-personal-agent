@@ -276,11 +276,36 @@ Nếu đổi tên mục tiêu hoặc tên bị trùng, báo cáo trở lại dan
 
 Khi dashboard 8000 làm mới **Cần quyết định**, nó đọc bảng trong
 `20_PROJECTS/AI_CRM/LICH_CHAM_PHIEN.md` của Personal OS. Từ 08:00 giờ Việt Nam
-vào ngày hạn ghi trong bảng, hàng `can_cham` có thể tạo đề xuất Todo nếu chưa
-có việc khớp. Hàng `da_cham` chỉ tạo đề xuất hoàn thành khi báo cáo liên kết
+vào ngày chấm ghi trong bảng, hàng `can_cham` hoặc `dang_cham` có thể tạo đề
+xuất Todo nếu chưa có việc khớp. Bình thường, thứ Ba đến thứ Bảy chấm phiên
+ngày trước đó, Chủ nhật nghỉ và thứ Hai chấm riêng hai phiên thứ Bảy và Chủ
+nhật. Trợ lý dùng ngày đã ghi trong vault khi dời lịch do ngày lễ.
+Hàng `da_cham` chỉ tạo đề xuất hoàn thành khi báo cáo liên kết
 xác nhận đúng ngày phiên, đã duyệt và đã ghi kết quả, và chỉ khi khớp đúng một
-Todo đang mở. Trợ lý kiểm tra lại nguồn khi duyệt. Lịch hạn và ngày nghỉ dùng
-mốc đã ghi trong bảng; các ngày phiên mới cần có dòng tương ứng trong vault.
+Todo đang mở. Trợ lý kiểm tra lại nguồn khi duyệt. Các ngày phiên mới cần có
+dòng tương ứng trong vault.
+
+Với Food, mỗi booking `loai: booking` trong `10-Cong-viec/Food/BK-*.md` dùng
+cặp `(id, nhom_todo)` để liên kết Todo. Các nhóm là `chot-booking`,
+`san-xuat-clip`, `dang-bai` và `nhan-thanh-toan`. Mục **Tiến độ booking
+Food** trong **Cần quyết định** hiển thị `buoc_id`, trạng thái, hạn hiện
+tại và hai mốc riêng `dang_bai`, `thanh_toan`. Trường trống hoặc thiếu hiển
+thị **Chưa xác minh**. Dashboard local hiển thị thêm việc cụ thể, người
+đang chờ, bằng chứng chuyển bước và liên kết Obsidian khi có.
+
+Các bước trong cùng nhóm dùng chung mã Todo. Khi nhóm mới đang làm, một lần
+duyệt có thể đóng Todo cũ và tạo Todo mới trong cùng giao dịch. Nhóm mới đang
+chờ chỉ đề xuất đóng Todo cũ. Hồ sơ hoàn tất chỉ đề xuất đóng Todo đang mở.
+Khi vault ghi `thanh_toan: da_du`, Trợ lý đề xuất đóng Todo **Nhận thanh
+toán** đang mở nếu hồ sơ vẫn ở nhóm đó. Todo **Đăng bài** vẫn mở trong lúc
+chờ bài lên sóng, còn thiếu bài hoặc còn việc bàn giao. Mốc `dang_bai: da_dang`
+xác nhận đã có bài công khai. Agent Food xác minh đã đăng đủ và bàn giao
+theo cam kết trước khi ghi `Hoàn tất`. Trợ lý kiểm tra cả hai mốc trước
+khi đề xuất đóng Todo còn lại của booking hoàn tất.
+Todo cũ khớp mã booking và mã bước có thể được gắn nhóm sau khi duyệt, giữ
+mã Todo và lịch sử. Trường hợp liên kết chưa rõ, hồ sơ có lỗi hoặc nhóm đã
+đóng xuất hiện lại sẽ được đưa ra đối soát. Nếu có đúng một mục tiêu **Food**
+đang mở loại **Chỉ trên máy**, lần duyệt có thể gắn Todo vào mục tiêu đó.
 
 Ở dashboard chính cổng 8000, lần tải và các lần làm mới **Cần quyết định**
 kiểm tra Work Knowledge đã cấu hình. Hồ sơ **Đang làm** chưa liên kết có thể
@@ -303,6 +328,32 @@ riêng. Runtime 8000 dùng các thiết lập `WORKSPACE_*_ROOT` của Trợ lý
 trong Strategist Lab dùng ngày từ vault và giờ do bạn chọn. Duyệt một lần tạo
 hoặc cập nhật đúng một Todo gắn ghi chú, hiển thị trong **Lịch & nhắc**.
 Dashboard cần mở để phát thông báo Todo đúng giờ.
+
+### Công việc lặp theo lịch
+
+Trên dashboard 8000, mở **Công việc → Tạo công việc**, nhập tên, chọn
+**Hằng ngày**, **Hằng tuần** hoặc **Hằng tháng** trong ô **Lặp lại**.
+Chọn thứ hoặc ngày trong tháng khi cần, để trống Thời hạn rồi duyệt một lần.
+Trợ lý lưu lịch trong SQLite đã có sao lưu và tạo lượt đầu vào ngày khớp
+lịch kể từ lúc duyệt. Mỗi lượt có hạn cuối ngày theo giờ Việt Nam, không
+nhắc giờ. Tháng thiếu ngày đã chọn dùng ngày cuối tháng. Các lượt bỏ lỡ không được tạo
+bù. Lượt chưa xong chuyển vào Lưu trữ sau ngày đến hạn. Lượt hoàn thành
+giữ nguyên lịch sử.
+Bấm **Dừng lặp** trong **Lịch lặp đã thiết lập** hoặc trên lượt gần nhất
+rồi duyệt để ngừng tạo các lượt sau.
+
+Hai lịch định kỳ Food được đọc từ `40-Quy-trinh/Lich-dinh-ky-Food/` trong Work
+Knowledge. Duyệt thiết lập một lần ở **Cần quyết định** để tạo lượt tìm liên hệ
+hằng ngày và lượt tổng kết tháng trước vào ngày 1. Mỗi lượt dùng `ma_viec + ky`
+làm mã đối chiếu. Giờ nhắc lấy từ lịch đã duyệt, áp dụng qua cơ chế nhắc Todo
+của dashboard. Đổi tên hoặc giờ trong vault tạo bản duyệt cập nhật cho các
+lượt sau trên cùng một lịch. Khi dừng lặp, Trợ lý giữ lịch sử và dừng tạo lượt.
+
+Trợ lý đọc kết quả từ `60-Review/YYYY-MM-DD-food-tim-lien-he-brand.md` hoặc
+`60-Review/YYYY-MM-Food.md`. Chỉ hồ sơ có `trang_thai: hoan_tat` và đúng mã,
+kỳ mới sinh đề xuất hoàn thành. Lượt đã vào Lưu trữ vẫn có thể được hoàn thành
+sau khi duyệt. Mỗi lần làm mới kiểm tra tối đa 160 lượt Food chưa hoàn thành
+gần đây.
 
 ## Cài đặt
 

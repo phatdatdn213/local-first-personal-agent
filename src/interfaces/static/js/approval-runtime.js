@@ -51,7 +51,10 @@ export function createApprovalRuntime({
   const submitted = new Set();
   const resultPanel = documentRef?.getElementById?.("actionCenterResult");
   const resultMessage = documentRef?.getElementById?.("actionCenterResultMessage");
+  const foodProgress = documentRef?.getElementById?.("foodProgress");
+  const foodProgressList = documentRef?.getElementById?.("foodProgressList");
   let resultAuthRevision = currentState.authRevision;
+  let foodAuthRevision = currentState.authRevision;
 
   function publishStatus(actionId, message) {
     const target = statusByAction.get(actionId);
@@ -102,11 +105,53 @@ export function createApprovalRuntime({
 
   function render(items, options) {
     const count = controller?.render(items, options) ?? 0;
+    if (foodAuthRevision !== currentState.authRevision) renderFoodProgress([]);
     if (resultPanel && resultMessage) {
       if (resultAuthRevision !== currentState.authRevision) resultMessage.textContent = "";
       resultPanel.hidden = count > 0 || !resultMessage.textContent;
     }
     return count;
+  }
+
+  function renderFoodProgress(rows) {
+    if (!foodProgress || !foodProgressList) return;
+    foodAuthRevision = currentState.authRevision;
+    const cards = rows.map((row) => {
+      const card = documentRef.createElement("article");
+      const title = documentRef.createElement("h4");
+      title.textContent = row.title;
+      const meta = documentRef.createElement("p");
+      meta.className = "meta";
+      meta.textContent = [
+        row.booking, row.status, row.step,
+        row.status ? (row.due ? `Hạn ${row.due}` : "Chưa có hạn") : "",
+        row.todo_id ? `Todo #${row.todo_id}` : "",
+      ].filter(Boolean).join(" · ");
+      card.append(title, meta);
+      for (const text of [
+        row.posting_label && `Đăng bài · ${row.posting_label}`,
+        row.payment_label && `Thanh toán · ${row.payment_label}`,
+        row.approved_group && row.approved_group !== row.group
+          ? `Nhóm đã duyệt · ${row.approved_group_label}` : "",
+        row.detail,
+        row.waiting_for ? `Chờ · ${row.waiting_for}` : "",
+        row.issue,
+        row.evidence,
+      ].filter(Boolean)) {
+        const line = documentRef.createElement("p");
+        line.textContent = text;
+        card.append(line);
+      }
+      if (typeof row.url === "string" && row.url.startsWith("obsidian://open?")) {
+        const link = documentRef.createElement("a");
+        link.href = row.url;
+        link.textContent = "Mở hồ sơ trong Obsidian";
+        card.append(link);
+      }
+      return card;
+    });
+    foodProgressList.replaceChildren(...cards);
+    foodProgress.hidden = !cards.length;
   }
 
   async function resolveApproval(
@@ -319,6 +364,11 @@ export function createApprovalRuntime({
           ? await apiRequest("/workspace-todo-proposals", { omitSession: true })
           : [],
       );
+      const food = foodProgress && requestAllowed("/workspace-food-progress")
+        ? await apiRequest("/workspace-food-progress", { omitSession: true }).catch(
+            () => [{ title: "Chưa tải được tiến độ booking Food" }],
+          )
+        : [];
       const combined = [...approvals, ...secretary.approvals, ...workspace.approvals];
       if (new Set(combined.map((item) => item?.id)).size !== combined.length) {
         throw new Error("Duplicate approval identity.");
@@ -332,6 +382,7 @@ export function createApprovalRuntime({
       ) {
         secretarySessionByActionId = new Map([...secretary.sessions, ...workspace.sessions]);
         render(combined, { preserveEmpty: true });
+        renderFoodProgress(Array.isArray(food) ? food : []);
       }
       return combined;
     } catch (error) {

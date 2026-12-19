@@ -555,8 +555,16 @@ def build_route_matrix(
     data_deletion_enabled: bool = False,
     tailnet_local_chat_enabled: bool = False,
     workspace_todo_sync_enabled: bool = False,
+    food_progress_enabled: bool = False,
+    todo_repeat_rules_enabled: bool = False,
 ) -> tuple[RouteContract, ...]:
     matrix = APPLICATION_ROUTE_MATRIX + static_asset_route_matrix(static_dir)
+    if todo_repeat_rules_enabled:
+        matrix += (
+            _route(
+                "GET", "/todos/repeat-rules", RouteCategory.DOMAIN_READ, tailnet_work_shared=True
+            ),
+        )
     if workspace_todo_sync_enabled:
         matrix += (
             _route(
@@ -564,6 +572,12 @@ def build_route_matrix(
                 "/workspace-todo-proposals",
                 RouteCategory.DOMAIN_READ,
                 tailnet_work_shared=True,
+            ),
+        )
+    if food_progress_enabled:
+        matrix += (
+            _route(
+                "GET", "/workspace-food-progress", RouteCategory.DOMAIN_READ, tailnet_work_shared=True
             ),
         )
     if tailnet_local_chat_enabled:

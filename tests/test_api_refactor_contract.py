@@ -51,6 +51,26 @@ def test_routes_methods_payloads_responses_and_schema_names_match_r0_with_additi
     schemas["ClearDailyTargetAction"] = clear
 
     after = create_app(make_test_settings(tmp_path)).openapi()
+    todo_request_ref = after["paths"]["/todos/proposals"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"]["$ref"]
+    todo_request_schema = after["components"]["schemas"][todo_request_ref.rsplit("/", 1)[-1]]
+    assert todo_request_schema["properties"].pop("daily") == {
+        "anyOf": [{"type": "string", "enum": ["start", "stop"]}, {"type": "null"}],
+        "title": "Daily",
+    }
+    assert todo_request_schema["properties"].pop("repeat_interval") == {
+        "anyOf": [{"type": "string", "enum": ["daily", "weekly", "monthly"]}, {"type": "null"}],
+        "title": "Repeat Interval",
+    }
+    assert todo_request_schema["properties"].pop("repeat_on") == {
+        "anyOf": [{"type": "integer", "minimum": 1, "maximum": 31}, {"type": "null"}],
+        "title": "Repeat On",
+    }
+    assert todo_request_schema["properties"].pop("repeat_rule_id") == {
+        "anyOf": [{"type": "integer", "minimum": 1}, {"type": "null"}],
+        "title": "Repeat Rule Id",
+    }
     assert after["components"]["schemas"].pop("ProjectVaultReport")["required"] == [
         "title",
         "day",

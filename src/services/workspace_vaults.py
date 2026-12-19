@@ -7,12 +7,16 @@ import re
 import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from json import JSONDecoder
 from datetime import UTC, date, datetime, time, timedelta
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from typing import Literal
 from urllib.parse import parse_qs, urlencode, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from src.core.todo_request import FOOD_REPEAT_INTERVALS, FoodRepeatRule, parse_food_repeat_rule
 
 MAX_NOTE_BYTES = 256 * 1024
 MAX_DIRECTORY_ENTRIES = 512
@@ -153,6 +157,7 @@ def _frontmatter(text: str) -> dict[str, str]:
         if delimiter and key in {
             "trang_thai",
             "buoc_tiep_theo",
+            "buoc_id",
             "cho_ai",
             "han",
             "tailnet_calendar",
@@ -162,6 +167,169 @@ def _frontmatter(text: str) -> dict[str, str]:
                 raise ValueError("duplicate_property")
             values[key] = value.strip().strip("\"'")
     return values
+
+
+FOOD_GROUPS = {
+    "chot-booking": "Chốt booking, nhận brief, lên lịch quay",
+    "san-xuat-clip": "Quay, dựng, lồng tiếng",
+    "dang-bai": "Đăng bài",
+    "nhan-thanh-toan": "Nhận thanh toán",
+}
+FOOD_POSTING_LABELS = {
+    "": "Chưa xác minh",
+    "chua_dang": "Chưa đăng",
+    "da_dang": "Đã đăng",
+}
+FOOD_PAYMENT_LABELS = {
+    "": "Chưa xác minh",
+    "chua": "Chưa nhận thanh toán",
+    "mot_phan": "Đã nhận một phần",
+    "da_du": "Đã nhận đủ",
+}
+FOOD_BOOKING_ID = re.compile(r"BK-\d{4}-\d+")
+_FOOD_STEP_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,47}")
+_FOOD_JOURNAL_TRANSITION = re.compile(r"`([a-z0-9._-]+)`\s*→\s*`([a-z0-9._-]+)`")
+
+
+@dataclass(frozen=True)
+class FoodBooking:
+    booking: str
+    projection_id: int
+    title: str
+    url: str
+    group: str = ""
+    status: str = ""
+    posting: str = ""
+    payment: str = ""
+    step: str = ""
+    detail: str = ""
+    waiting_for: str = ""
+    due: str = ""
+    previous_step: str = ""
+    evidence: str = ""
+    issue: str = ""
+
+    @property
+    def legacy_step_marker(self) -> str:
+        return f"food-step:{self.booking}:{sha256(self.step.encode()).hexdigest()}" if self.step else ""
+
+
+def _food_fields(note: str, keys: frozenset[str] = frozenset({
+    "loai", "id", "nhom_todo", "trang_thai", "buoc_id", "buoc_tiep_theo",
+    "han", "cho_ai", "tieu_de_tailnet", "tailnet_title", "dang_bai", "thanh_toan",
+})) -> dict[str, str]:
+    lines = note.splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ValueError("missing_frontmatter")
+    values = {}
+    for line in lines[1 : lines.index("---", 1)]:
+        key, _, value = line.partition(":")
+        if key not in keys:
+            continue
+        if key in values:
+            raise ValueError("duplicate_property")
+        value = value.strip()
+        if value.startswith('"'):
+            # Obsidian emits double-quoted strings with JSON-compatible escapes.
+            decoded, end = JSONDecoder().raw_decode(value)
+            suffix = value[end:].lstrip()
+            if suffix and not suffix.startswith("#"):
+                raise ValueError("invalid_food_property")
+            value = decoded
+        elif value.startswith("'"):
+            quoted = re.fullmatch(r"'((?:[^']|'')*)'\s*(?:#.*)?", value)
+            if quoted is None:
+                raise ValueError("invalid_food_property")
+            value = quoted[1].replace("''", "'")
+        elif value.startswith(("[", "{", "|", ">", "&", "*", "!")):
+            raise ValueError("unsupported_food_property")
+        else:
+            value = re.split(r"(?:^|\s+)#", value, maxsplit=1)[0].rstrip()
+            if value.casefold() in {"null", "~"}:
+                value = ""
+        values[key] = value
+    return values
+
+
+def read_food_repeat_rules(root: Path | None) -> list[FoodRepeatRule]:
+    if root is None:
+        return []
+    rules = []
+    try:
+        with _open_vault(root) as vault:
+            for identity, interval in FOOD_REPEAT_INTERVALS.items():
+                try:
+                    fields = _food_fields(
+                        vault.read(f"40-Quy-trinh/Lich-dinh-ky-Food/{identity}.md"),
+                        frozenset({
+                            "loai", "id", "ten", "tan_suat", "mui_gio",
+                            "gio_nhac", "ngay_trong_thang", "quy_tac_ky",
+                        }),
+                    )
+                except (OSError, ValueError):
+                    continue
+                monthly = interval == "monthly"
+                expected = {
+                    "loai": "lich_dinh_ky",
+                    "id": identity,
+                    "tan_suat": "hang_thang" if monthly else "hang_ngay",
+                    "mui_gio": "Asia/Ho_Chi_Minh",
+                    "ngay_trong_thang": "1" if monthly else "",
+                    "quy_tac_ky": "thang_truoc" if monthly else "ngay_hien_tai",
+                }
+                title = _plain(fields.get("ten", ""), 160)
+                rule = FoodRepeatRule(identity, title, fields.get("gio_nhac", ""))
+                if title and all(fields.get(k, "") == v for k, v in expected.items()):
+                    if parse_food_repeat_rule(rule.description) is not None:
+                        rules.append(rule)
+    except (OSError, ValueError):
+        return []
+    return rules
+
+
+def read_food_repeat_results(root: Path | None, markers: list[str]) -> dict[str, str]:
+    """Resolve only canonical result paths for known, existing Todo occurrences."""
+    if root is None or not markers:
+        return {}
+    evidence = {}
+    try:
+        with _open_vault(root) as vault:
+            for marker in markers:
+                prefix, _, rest = marker.partition(":")
+                identity, _, period = rest.partition(":")
+                if prefix != "food-repeat" or identity not in FOOD_REPEAT_INTERVALS:
+                    continue
+                monthly = FOOD_REPEAT_INTERVALS[identity] == "monthly"
+                pattern = r"\d{4}-\d{2}" if monthly else r"\d{4}-\d{2}-\d{2}"
+                if not re.fullmatch(pattern, period):
+                    continue
+                suffix = "Food" if monthly else identity
+                try:
+                    note = vault.read(f"60-Review/{period}-{suffix}.md")
+                    fields = _food_fields(note, frozenset({"ma_viec", "ky", "trang_thai"}))
+                except (OSError, ValueError):
+                    continue
+                if fields == {"ma_viec": identity, "ky": period, "trang_thai": "hoan_tat"}:
+                    evidence[marker] = sha256(note.encode()).hexdigest()
+    except (OSError, ValueError):
+        return {}
+    return evidence
+
+
+def _food_journal(note: str, booking: str, step: str) -> tuple[str, str]:
+    if not step:
+        return "", ""
+    try:
+        section = _section(note, "Nhật ký quyết định")
+    except ValueError:
+        return "", ""
+    for line in reversed(section.splitlines()):
+        if booking not in line.split(" · "):
+            continue
+        match = _FOOD_JOURNAL_TRANSITION.search(line)
+        if match and match[2] == step and _FOOD_STEP_ID.fullmatch(match[1]):
+            return match[1], _plain(line.lstrip("- "), 450)
+    return "", ""
 
 
 def _link(cell: str, prefix: str) -> str:
@@ -241,13 +409,17 @@ def _personal_os(vault: Vault, *, ai_crm_only: bool = False) -> dict[str, list[d
     }
 
 
-def _work_knowledge(vault: Vault) -> dict[str, list[dict[str, str]]]:
+def _work_knowledge(
+    vault: Vault, *, include_food: bool = True
+) -> dict[str, list[dict[str, str]]]:
     work = []
     notes_read = 0
     for category in vault.names("10-Cong-viec", directories=True)[:MAX_ROWS]:
         directory = f"10-Cong-viec/{category}"
         for name in vault.names(directory):
             if not re.fullmatch(r"(?:BK|TR|PB|EX)-\d{4}-\d+\.md", name):
+                continue
+            if not include_food and category == "Food" and name.startswith("BK-"):
                 continue
             notes_read += 1
             if notes_read > MAX_WORK_NOTES:
@@ -769,9 +941,11 @@ def _projection_timestamp(day: str) -> str:
     return f"{day}T00:00:00+07:00" if _day(day) else "1970-01-01T00:00:00+07:00"
 
 
-def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]]:
+def read_workspace_todo_projections(
+    root: Path | None, *, include_food: bool = True
+) -> list[dict[str, object]]:
     """Project actionable Work Knowledge identities as immutable Todo-shaped rows."""
-    snapshot = _snapshot(root, _work_knowledge)
+    snapshot = _snapshot(root, lambda vault: _work_knowledge(vault, include_food=include_food))
     groups = snapshot.get("groups")
     if snapshot.get("status") != "ready" or not isinstance(groups, dict):
         return []
@@ -786,7 +960,8 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
                 continue
             note_id = row.get("note_id")
             try:
-                identity = PurePosixPath(_item_path(row)).stem
+                path = PurePosixPath(_item_path(row))
+                identity = path.stem
             except (KeyError, ValueError):
                 continue
             if (
@@ -818,6 +993,94 @@ def read_workspace_todo_projections(root: Path | None) -> list[dict[str, object]
                 }
             )
     return projected
+
+
+def read_food_bookings(root: Path | None) -> list[FoodBooking]:
+    """Read bounded booking snapshots, retaining invalid identities for reconciliation."""
+    if root is None:
+        return []
+    result = []
+    claimed_ids: dict[str, int] = {}
+    try:
+        with _open_vault(root) as vault:
+            directory = "10-Cong-viec/Food"
+            paths = [
+                name for name in vault.names(directory)
+                if FOOD_BOOKING_ID.fullmatch(name.removesuffix(".md"))
+            ]
+            if len(paths) > MAX_WORK_NOTES:
+                return []
+            for name in paths:
+                booking = name.removesuffix(".md")
+                path = f"{directory}/{name}"
+                item = vault.item(path, booking)
+                projection_id = _projection_id("work_knowledge", item["note_id"])
+                try:
+                    note = vault.read(path)
+                    fields = _food_fields(note)
+                except (OSError, ValueError):
+                    result.append(FoodBooking(
+                        booking, projection_id, booking, item["url"], issue="Không đọc được hồ sơ"
+                    ))
+                    continue
+                kind = fields.get("loai", "")
+                if kind and kind != "booking":
+                    continue
+                identity = fields.get("id", "")
+                if FOOD_BOOKING_ID.fullmatch(identity):
+                    claimed_ids[identity] = claimed_ids.get(identity, 0) + 1
+                group = fields.get("nhom_todo", "")
+                step = fields.get("buoc_id", "")
+                status = fields.get("trang_thai", "")
+                posting = fields.get("dang_bai", "")
+                payment = fields.get("thanh_toan", "")
+                due_raw = fields.get("han", "")
+                due = _day(due_raw)
+                previous_step, evidence = _food_journal(note, booking, step)
+                issue = ""
+                if kind != "booking" or identity != booking:
+                    issue = "Loại hồ sơ hoặc mã booking không khớp"
+                elif group and group not in FOOD_GROUPS:
+                    issue = "Nhóm Todo chưa được hỗ trợ"
+                elif status not in {"Đang làm", "Đang chờ", "Hoàn tất"}:
+                    issue = "Trạng thái booking cần kiểm tra"
+                elif posting not in FOOD_POSTING_LABELS or payment not in FOOD_PAYMENT_LABELS:
+                    issue = "Mốc đăng bài hoặc thanh toán cần kiểm tra"
+                elif status == "Hoàn tất" and (posting != "da_dang" or payment != "da_du"):
+                    issue = "Hồ sơ ghi hoàn tất nhưng chưa xác nhận cả hai mốc"
+                elif status != "Hoàn tất" and (
+                    (group and not step) or (step and not _FOOD_STEP_ID.fullmatch(step))
+                    or (due_raw and not due)
+                ):
+                    issue = "Mã bước hoặc hạn cần kiểm tra"
+                result.append(FoodBooking(
+                    booking=booking,
+                    projection_id=projection_id,
+                    title=_plain(
+                        fields.get("tieu_de_tailnet") or fields.get("tailnet_title")
+                        or _heading(note, booking), 160
+                    ) or booking,
+                    url=item["url"],
+                    group=group if group in FOOD_GROUPS else "",
+                    status=status if status in {
+                        "Đang làm", "Đang chờ", "Hoàn tất", "Mới", "Hủy", "Dừng", "Cần đối soát",
+                    } else "",
+                    posting=posting if posting in FOOD_POSTING_LABELS else "",
+                    payment=payment if payment in FOOD_PAYMENT_LABELS else "",
+                    step=step if _FOOD_STEP_ID.fullmatch(step) else "",
+                    detail=_plain(fields.get("buoc_tiep_theo", ""), 450),
+                    waiting_for=_plain(fields.get("cho_ai", ""), 120) if status == "Đang chờ" else "",
+                    due=due,
+                    previous_step=previous_step,
+                    evidence=evidence,
+                    issue=issue,
+                ))
+    except (OSError, ValueError):
+        return []
+    return [
+        replace(row, issue="Trùng mã booking") if claimed_ids.get(row.booking, 0) > 1 else row
+        for row in result
+    ]
 
 
 def read_workspace_note_projections(

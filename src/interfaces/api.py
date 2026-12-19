@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
+import sqlite3
 
 from collections.abc import Callable, Iterable, Mapping
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from secrets import compare_digest
 from typing import Any, cast
@@ -294,6 +296,10 @@ def create_app(
         _settings.workspace_work_knowledge_root is not None
         or _settings.workspace_personal_os_root is not None
     )
+    food_progress_enabled = _settings.workspace_work_knowledge_root is not None and (
+        workspace_todo_sync_enabled or _settings.access_profile is AccessProfile.LOCAL_FULL
+    )
+    daily_todos_enabled = _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
     tailnet_local_chat = (
         enable_tailnet_local_chat
         and _settings.access_profile is AccessProfile.TAILNET_WORK_WRITE
@@ -332,11 +338,23 @@ def create_app(
         )
         store, profile_store = create_store(_settings)
         app.state.store = store
+
+        def food_project_id() -> int | None:
+            try:
+                return store.find_unique_project_id(
+                    title="Food", data_class="local_only", active_only=True
+                )
+            except ProjectSchemaUnavailableError:
+                return None
+
         app.state.workspace_reminders = (
             WorkspaceReminderService(
-                TodoService(store), workspace_roots, _settings.scheduler_timezone
+                TodoService(store),
+                workspace_roots,
+                _settings.scheduler_timezone,
+                food_project=food_project_id,
             )
-            if workspace_reminders_enabled or workspace_todo_sync_enabled
+            if workspace_reminders_enabled or workspace_todo_sync_enabled or food_progress_enabled
             else None
         )
         if deletion_backup is not None:
@@ -421,6 +439,7 @@ def create_app(
             app.state.remote_todo_write_service = RemoteTodoWriteService(
                 TodoService(store),
                 backup_snapshot_id=_settings.remote_write_backup_snapshot_id,
+                daily_enabled=daily_todos_enabled,
             )
             app.state.remote_project_write_service = RemoteProjectWriteService(
                 ProjectService(store),
@@ -481,7 +500,24 @@ def create_app(
                 ttl_seconds=_settings.session_ttl_minutes * 60,
             )
             app.state.scheduler = boot_scheduler
-        yield
+
+        async def refresh_daily_todos() -> None:
+            service = TodoService(store)
+            while True:
+                try:
+                    await asyncio.to_thread(service.refresh_daily)
+                except sqlite3.Error:
+                    emit_event("todo.daily_refresh_failed", status="error")
+                await asyncio.sleep(30)
+
+        daily_task = asyncio.create_task(refresh_daily_todos()) if daily_todos_enabled else None
+        try:
+            yield
+        finally:
+            if daily_task is not None:
+                daily_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await daily_task
         active_sessions = cast(SessionManager | None, getattr(app.state, "sessions", None))
         active_scheduler = cast(
             SchedulerService | None,
@@ -528,6 +564,8 @@ def create_app(
         data_deletion_enabled=deletion_backup is not None,
         tailnet_local_chat_enabled=tailnet_local_chat,
         workspace_todo_sync_enabled=workspace_todo_sync_enabled,
+        food_progress_enabled=food_progress_enabled,
+        todo_repeat_rules_enabled=daily_todos_enabled,
     )
 
     @app.middleware("http")
@@ -733,6 +771,14 @@ def create_app(
             dependencies=[Depends(verify_approval_access)],
             response_model=list[TodoProposalResponse],
         )
+
+    if food_progress_enabled:
+
+        @app.get("/workspace-food-progress", dependencies=[Depends(verify_approval_access)])
+        def workspace_food_progress() -> list[dict[str, Any]]:
+            return current_workspace_reminders().food_progress(
+                include_local_details=_settings.access_profile is AccessProfile.LOCAL_FULL
+            )
 
     def workspace_reminder_error(error: WorkspaceReminderError) -> HTTPException:
         messages = {

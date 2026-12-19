@@ -83,12 +83,15 @@ class ProjectRepository(Repository):
             "has_more": len(rows) > limit,
         }
 
-    def find_unique_id(self, *, title: str, data_class: str) -> int | None:
+    def find_unique_id(
+        self, *, title: str, data_class: str, active_only: bool = False
+    ) -> int | None:
         with self._connect() as connection:
             self._require_schema(connection)
             rows = connection.execute(
-                "SELECT id FROM projects WHERE title = ? AND data_class = ? LIMIT 2",
-                (title, data_class),
+                """SELECT id FROM projects WHERE title = ? AND data_class = ?
+                   AND (? = 0 OR status IN ('active', 'paused')) LIMIT 2""",
+                (title, data_class, active_only),
             ).fetchall()
         return int(rows[0]["id"]) if len(rows) == 1 else None
 

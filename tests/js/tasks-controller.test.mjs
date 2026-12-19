@@ -65,6 +65,7 @@ const source = rawSource
     '"./features/tasks/requests.js"',
     stub(`
       export const fetchTodos = async () => globalThis.__tasksTest.fetchedTodos;
+      export const fetchRepeatRules = async () => [];
       export const stageTodoProposal = async (payload) => globalThis.__tasksTest.stageResult(payload);
     `),
   )
